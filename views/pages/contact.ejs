@@ -19,15 +19,17 @@
               <% contactDetails.forEach((detail) => { %>
                 <dt><%= detail.label %></dt>
                 <dd>
-                  <% if (detail.value) { %>
-                    <%= detail.value %>
+                  <% if (detail.lines.length) { %>
+                    <% detail.lines.forEach((line, i) => { %><%- i ? '<br>' : '' %><% if (line.href) { %><a href="<%= line.href %>"><%= line.text %></a><% } else { %><%= line.text %><% } %><% }) %>
                   <% } else { %>
                     <span class="placeholder-value">[<%= detail.placeholder %>]</span>
                   <% } %>
                 </dd>
               <% }) %>
             </dl>
-            <p class="notice mt-4 mb-0">Bracketed details are placeholders awaiting confirmation from SRCA.</p>
+            <% if (contactDetails.some((detail) => !detail.lines.length)) { %>
+              <p class="notice mt-4 mb-0">Bracketed details are placeholders awaiting confirmation from SRCA.</p>
+            <% } %>
           </aside>
         </div>
 

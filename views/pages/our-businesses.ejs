@@ -25,6 +25,7 @@
                 <span><%= business.location %></span>
               </p>
               <h2 class="business-profile__title" id="business-<%= business.slug %>-title"><%= business.name %></h2>
+              <p class="business-profile__label">What it does</p>
               <p><%= business.whatItDoes %></p>
 
               <dl class="business-facts">
@@ -33,7 +34,7 @@
                   <dd><%= business.employees %></dd>
                 </div>
                 <div>
-                  <dt>Started</dt>
+                  <dt>Start date</dt>
                   <dd><%= business.startedLabel %></dd>
                 </div>
                 <div>

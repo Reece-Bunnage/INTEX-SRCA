@@ -103,6 +103,12 @@ router.get('/impact', (req, res) => {
   });
 });
 
+// Pillar pages used to live at /impact/<pillar>; keep those links working.
+router.get('/impact/:pillar', (req, res, next) => {
+  if (!findPillar(req.params.pillar)) return next();
+  res.redirect(301, `/our-work/${req.params.pillar}`);
+});
+
 // ------------------------------------------------------- Accountability
 
 router.get('/accountability', (req, res) => {

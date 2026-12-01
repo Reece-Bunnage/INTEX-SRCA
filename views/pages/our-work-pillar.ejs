@@ -24,31 +24,14 @@
     </div>
   </section>
 
-  <!-- Results -->
-  <% if (stat) { %>
-    <section class="section section--tight" aria-labelledby="results-title">
-      <div class="container">
-        <div class="pillar-result">
-          <h2 class="visually-hidden" id="results-title">Results</h2>
-          <p class="pillar-result__value"><%= stat.value %></p>
-          <div>
-            <p class="pillar-result__label"><%= stat.label %></p>
-            <p class="pillar-result__note"><%= stat.note %> From approved field entries, <%= results.period %>, as of <%= results.asOf %>.</p>
-          </div>
-          <span class="demo-tag">Demo data</span>
-        </div>
-      </div>
-    </section>
-  <% } %>
-
-  <!-- Goals -->
-  <section class="section" aria-labelledby="goals-title">
+  <!-- Goals (SRCA Company Profile) -->
+  <section class="section pt-0" aria-labelledby="goals-title">
     <div class="container">
       <div class="row gy-4 gx-lg-5">
         <div class="col-lg-4">
-          <p class="eyebrow">Goals</p>
-          <h2 class="section-title" id="goals-title">What we’re working toward</h2>
-          <span class="placeholder-chip">Proposed goals · awaiting SRCA confirmation</span>
+          <p class="eyebrow">What we’re working toward</p>
+          <h2 class="section-title" id="goals-title">Goals</h2>
+          <span class="status-chip status-chip--draft">From the SRCA Company Profile</span>
         </div>
         <div class="col-lg-8">
           <ol class="goal-list">
@@ -64,24 +47,40 @@
     </div>
   </section>
 
-  <!-- Projects (and businesses for job creation) -->
+  <!-- Projects: programs from the Company Profile, then places on the map -->
   <section class="section section--tint" aria-labelledby="projects-title">
     <div class="container">
       <div class="section-head">
         <div>
-          <p class="eyebrow"><%= pillar.slug === 'job-creation' ? 'Businesses' : 'Projects' %></p>
-          <h2 class="section-title" id="projects-title"><%= pillar.slug === 'job-creation' ? 'SRCA businesses' : 'Where this work happens' %></h2>
+          <p class="eyebrow">What SRCA does</p>
+          <h2 class="section-title" id="projects-title">Projects</h2>
         </div>
-        <a class="link-arrow" href="/impact">See everything on the impact map</a>
+        <span class="status-chip status-chip--draft">From the SRCA Company Profile</span>
       </div>
       <div class="row g-4">
-        <% places.forEach((place) => { %>
+        <% pillar.programs.forEach((program) => { %>
           <div class="col-md-6 col-lg-4">
-            <%- include('../partials/place-card', { place, anchor: false }) %>
+            <article class="story-card">
+              <h3><%= program.name %></h3>
+              <p><%= program.summary %></p>
+            </article>
           </div>
         <% }) %>
       </div>
-      <p class="results-note">Photos of projects come from approved field entries. Until then, illustrations stand in.</p>
+
+      <% if (places.length) { %>
+        <div class="section-head mt-5">
+          <h3 class="subsection-title mb-0"><%= pillar.slug === 'job-creation' ? 'SRCA businesses on the impact map' : 'On the impact map' %></h3>
+          <a class="link-arrow" href="/impact">See everything on the impact map</a>
+        </div>
+        <div class="row g-4">
+          <% places.forEach((place) => { %>
+            <div class="col-md-6 col-lg-4">
+              <%- include('../partials/place-card', { place, anchor: false }) %>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
     </div>
   </section>
 
@@ -90,8 +89,8 @@
     <div class="container">
       <div class="section-head">
         <div>
-          <p class="eyebrow">Photos</p>
-          <h2 class="section-title" id="photos-title">From the field</h2>
+          <p class="eyebrow">From the field</p>
+          <h2 class="section-title" id="photos-title">Photos</h2>
         </div>
       </div>
       <% if (pillarPhotos.approved.length) { %>
@@ -116,8 +115,8 @@
     <div class="container">
       <div class="section-head">
         <div>
-          <p class="eyebrow">Success stories</p>
-          <h2 class="section-title" id="stories-title">Everyday progress, told with care</h2>
+          <p class="eyebrow">Everyday progress, told with care</p>
+          <h2 class="section-title" id="stories-title">Success stories</h2>
         </div>
         <span class="demo-tag">Demo stories · fictional</span>
       </div>
@@ -135,8 +134,49 @@
     </div>
   </section>
 
+  <!-- Results: calculated from approved entries, plus what SRCA reports on -->
+  <section class="section section--tint" aria-labelledby="results-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Progress so far</p>
+          <h2 class="section-title" id="results-title">Results</h2>
+        </div>
+      </div>
+      <div class="row g-4">
+        <% if (stat) { %>
+          <div class="col-lg-6">
+            <div class="pillar-result h-100">
+              <p class="pillar-result__value"><%= stat.value %></p>
+              <div>
+                <p class="pillar-result__label"><%= stat.label %> <span class="demo-tag">Demo data</span></p>
+                <p class="pillar-result__note"><%= stat.note %> From approved field entries, <%= results.period %>, as of <%= results.asOf %>.</p>
+              </div>
+            </div>
+          </div>
+        <% } %>
+        <% if (pillar.reportedResults.length) { %>
+          <div class="col-lg-6">
+            <div class="reported-results h-100">
+              <h3 class="subsection-title">What SRCA reports on <span class="status-chip status-chip--draft ms-1">Company Profile</span></h3>
+              <ul>
+                <% pillar.reportedResults.forEach((result) => { %>
+                  <li>
+                    <% if (result.value) { %><strong class="reported-results__value"><%= result.value %></strong><% } %>
+                    <span class="reported-results__label"><%= result.label %></span>
+                    <% if (result.note) { %><span class="reported-results__note"><%= result.note %></span><% } %>
+                  </li>
+                <% }) %>
+              </ul>
+            </div>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </section>
+
   <!-- Other pillars -->
-  <section class="section pt-0" aria-labelledby="more-title">
+  <section class="section" aria-labelledby="more-title">
     <div class="container">
       <h2 class="subsection-title" id="more-title">More of our work</h2>
       <div class="row g-4">

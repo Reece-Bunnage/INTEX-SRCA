@@ -1675,6 +1675,57 @@ legend.form-label {
   color: var(--srca-text-muted);
 }
 
+.reported-results {
+  padding: 1.5rem 1.75rem;
+  border: 1px solid var(--srca-border);
+  border-radius: var(--srca-radius-lg);
+  background: var(--srca-surface);
+}
+
+.reported-results ul {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reported-results li {
+  display: grid;
+  gap: 0.15rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--srca-border);
+}
+
+.reported-results li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.reported-results__value {
+  font-family: var(--srca-font-heading);
+  font-size: 1.8rem;
+  font-weight: 500;
+}
+
+.reported-results__label {
+  font-weight: 600;
+}
+
+.reported-results__note {
+  font-size: 0.88rem;
+  color: var(--srca-text-muted);
+}
+
+.business-profile__label {
+  margin-bottom: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--srca-text-muted);
+}
+
 .goal-list {
   display: grid;
   gap: 0.75rem;

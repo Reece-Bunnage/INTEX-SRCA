@@ -40,6 +40,9 @@ const organization = {
 };
 
 // ----------------------------------------------------------------- Pillars
+// goals, programs and reportedResults come from the SRCA Company Profile
+// (CT 134 of 2026). reportedResults are what SRCA reports on; leave value ''
+// until SRCA confirms a figure. Calculated demo results live in data/impact.js.
 
 const pillars = [
   {
@@ -47,15 +50,34 @@ const pillars = [
     number: '01',
     icon: 'book',
     title: 'Education',
-    summary: 'Help make learning more reachable through school-fee support.',
+    summary: 'Tuition, school essentials and mentoring, from nursery to Form 7.',
     intro:
-      'SRCA helps families cover school fees when money is tight, so students can stay in school.',
+      'SRCA supports children and youth from nursery to Form 7 with tuition, school essentials and mentoring, so every child has the chance to learn and grow.',
     howSupportHelps:
-      'Support covers school-fee payments so students can stay enrolled. Field officers record each payment with its receipt, and staff review it before it counts in our results.',
+      'Support pays tuition and school essentials for families in genuine need. Field officers record each payment with its receipt, and staff review it before it counts in our results.',
     goals: [
-      'Help students stay enrolled by covering school fees when families face hardship.',
-      'Record every payment with a receipt that staff review before it is counted.',
-      'Follow whether supported students continue to the next term, while protecting their privacy.',
+      'Give every child the chance to learn and grow, with educational support from nursery to Form 7.',
+      'Support access to higher education and vocational training where possible.',
+      'Expand educational sponsorships to more families.',
+    ],
+    programs: [
+      {
+        name: 'Tuition assistance',
+        summary:
+          'Tuition fees for children and youth from nursery to Form 7, provided in part through SRCA’s role as an authorized provider of Church P-13 funds, so support is channelled responsibly and equitably.',
+      },
+      {
+        name: 'School essentials',
+        summary:
+          'Uniforms, books and other school essentials, only for families in genuine need, particularly those without any source of income.',
+      },
+      {
+        name: 'Student mentoring',
+        summary: 'Mentoring students to encourage both academic success and spiritual growth.',
+      },
+    ],
+    reportedResults: [
+      { value: '', label: 'Educational sponsorships for children and youth', note: 'Ongoing. Figures to be added.' },
     ],
     image: '/img/scene-pavilion.svg',
     imageAlt: 'Illustration of two adults at a community learning pavilion near the sea.',
@@ -65,15 +87,42 @@ const pillars = [
     number: '02',
     icon: 'water',
     title: 'Basic human needs',
-    summary: 'Support clean water, sanitation, and safer places to live.',
+    summary: 'Safe homes, clean water, sanitation and emergency relief.',
     intro:
-      'SRCA helps communities get clean water, sanitation and hygiene (WASH) closer to home, and safer shelter.',
+      'SRCA helps vulnerable families with safe and dignified homes, clean water, sanitation and emergency relief, working with local Church leaders to find the most urgent needs.',
     howSupportHelps:
-      'Support helps install water, sanitation and hygiene (WASH) stations and improve shelter. Each installation is documented on site and checked by staff before it is published.',
+      'Support pays for home repairs, water tanks, sanitation facilities and relief during emergencies. Each project is documented on site and checked by staff before it is published.',
     goals: [
-      'Install water, sanitation and hygiene (WASH) stations where communities ask for them.',
-      'Improve shelter for households in need.',
-      'Document each installation with photos and staff review before it is published.',
+      'Transform shelters into safe and dignified homes.',
+      'Ensure every family has access to safe drinking water.',
+      'Increase water and sanitation projects in rural areas.',
+      'Extend humanitarian aid in partnership with The Church of Jesus Christ of Latter-day Saints and charitable donors.',
+    ],
+    programs: [
+      {
+        name: 'Housing repair and home improvement',
+        summary: 'Structural repairs for vulnerable families, including widows, the elderly and single parents.',
+      },
+      { name: 'Disaster-resistant homes', summary: 'Reinforcing homes against natural disasters.' },
+      { name: 'Clean water', summary: 'Supplying water tanks and washing sinks for healthier living.' },
+      {
+        name: 'Hygiene and sanitation',
+        summary: 'Providing sanitation facilities and promoting hygiene to prevent disease.',
+      },
+      {
+        name: 'Emergency and disaster relief',
+        summary:
+          'Extending aid during emergencies and natural disasters, working with local Church leaders to identify urgent needs.',
+      },
+      {
+        name: 'Support for vulnerable families',
+        summary: 'Humanitarian assistance for widows, the elderly and families with disabilities.',
+      },
+    ],
+    reportedResults: [
+      { value: '', label: 'Water tanks and sanitation facilities distributed in rural communities', note: 'Ongoing. Figures to be added.' },
+      { value: '', label: 'Housing repairs for vulnerable families', note: 'Ongoing. Figures to be added.' },
+      { value: '', label: 'Emergency relief during natural disasters', note: 'Ongoing. Figures to be added.' },
     ],
     image: '/img/scene-water.svg',
     imageAlt: 'Illustration of a rainwater tank and handwashing station beside a community school.',
@@ -85,14 +134,26 @@ const pillars = [
     title: 'Job creation',
     summary: 'Help communities build steady opportunities to earn.',
     intro:
-      'SRCA starts small businesses and hires community members, so they learn to hold a job before running a business of their own.',
+      'SRCA starts small businesses and hires community members, so they learn to hold a job before running a business of their own. Church members working on SRCA projects gain both a livelihood and a way to serve.',
     howSupportHelps:
       'Support helps SRCA start small businesses that hire community members. Each business reports how many people it employs and how much of its own costs it covers, so we can see progress toward standing on its own.',
     goals: [
+      'Build capacity for families to sustain their own progress.',
       'Start small businesses that hire community members.',
-      'Help each business cover more of its own costs until it is self-sustaining.',
       'Prepare employees to run businesses of their own.',
     ],
+    programs: [
+      {
+        name: 'Employment on SRCA projects',
+        summary: 'Active members of the Church are engaged in SRCA projects, providing both livelihood and service.',
+      },
+      {
+        name: 'SRCA small businesses',
+        summary:
+          'Businesses SRCA starts so community members can learn to hold a job before running a business of their own.',
+      },
+    ],
+    reportedResults: [],
     image: '/img/scene-market.svg',
     imageAlt: 'Illustration of a small market stall with fish on ice under a striped awning.',
   },
@@ -324,13 +385,30 @@ const governanceDocuments = [
   { title: 'Privacy and consent policy', status: 'draft', href: '/privacy' },
 ];
 
-// Contact details are awaiting confirmation from SRCA. Leave values null to
-// show a clearly marked placeholder on the Contact page.
+// Contact details from the SRCA Company Profile. Each detail has one or more
+// lines; a line with an href becomes a link. Leave lines empty ([]) to show a
+// clearly marked placeholder instead.
 const contactDetails = [
-  { label: 'Contact person', value: null, placeholder: 'SRCA to confirm name' },
-  { label: 'Email', value: null, placeholder: 'SRCA to confirm email' },
-  { label: 'Phone', value: null, placeholder: 'SRCA to confirm phone' },
-  { label: 'Office', value: null, placeholder: 'SRCA to confirm location' },
+  { label: 'Contact person', lines: [], placeholder: 'SRCA to confirm name' },
+  {
+    label: 'Email',
+    lines: [{ text: 'solomonriseandcare@gmail.com', href: 'mailto:solomonriseandcare@gmail.com' }],
+  },
+  {
+    label: 'Phone',
+    lines: [
+      { text: '+677 715 0132', href: 'tel:+6777150132' },
+      { text: '+677 756 6868', href: 'tel:+6777566868' },
+    ],
+  },
+  {
+    label: 'Office',
+    lines: [{ text: 'Unit F, ACE Compound' }, { text: 'Kukum Highway, Honiara' }, { text: 'Solomon Islands' }],
+  },
+  {
+    label: 'Postal address',
+    lines: [{ text: 'PO Box 739' }, { text: 'Honiara, Solomon Islands' }],
+  },
 ];
 
 module.exports = {

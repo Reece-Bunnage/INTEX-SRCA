@@ -276,3 +276,42 @@ test('/donate redirects to /get-involved', async () => {
   assert.equal(res.status, 301);
   assert.equal(res.headers.get('location'), '/get-involved');
 });
+
+// Adapted from Abby's tests: Our Work and Our Businesses now have their own pages.
+test('Our Work links each pillar, and business profiles use the brief’s fields', async () => {
+  const work = await html('/our-work');
+  for (const slug of ['education', 'basic-needs', 'job-creation']) {
+    assert.ok(work.includes(`href="/our-work/${slug}"`), `links to ${slug} page`);
+  }
+  const businesses = await html('/our-businesses');
+  for (const field of ['What it does', 'People employed', 'Start date', 'Progress toward self-sustaining']) {
+    assert.ok(businesses.includes(field), `business field: ${field}`);
+  }
+});
+
+test('each pillar has its own page with all five sections', async () => {
+  for (const slug of ['education', 'basic-needs', 'job-creation']) {
+    const res = await get(`/our-work/${slug}`);
+    assert.equal(res.status, 200, slug);
+    const page = await res.text();
+    for (const section of ['Goals', 'Projects', 'Photos', 'Success stories', 'Results']) {
+      assert.match(page, new RegExp(`>${section}</h2>`), `${slug}: ${section}`);
+    }
+    assert.match(page, /href="\/our-work" aria-current="page"/, `${slug}: menu marks Our Work`);
+    assert.ok(page.includes('From the SRCA Company Profile'), `${slug}: goals credited to the Company Profile`);
+  }
+  const education = await html('/our-work/education');
+  assert.ok(education.includes('Tuition assistance'), 'Company Profile programs shown');
+  // Abby's /impact/<pillar> links keep working.
+  const moved = await get('/impact/education');
+  assert.equal(moved.status, 301);
+  assert.equal(moved.headers.get('location'), '/our-work/education');
+  assert.equal((await get('/impact/not-a-pillar')).status, 404);
+});
+
+test('contact page shows SRCA contact details as links', async () => {
+  const html = await (await get('/contact')).text();
+  assert.ok(html.includes('href="mailto:solomonriseandcare@gmail.com"'));
+  assert.ok(html.includes('href="tel:+6777150132"'));
+  assert.ok(html.includes('Kukum Highway, Honiara'));
+});
