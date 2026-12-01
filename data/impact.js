@@ -46,46 +46,54 @@ const projects = [
   },
 ];
 
-// SRCA's job-creation model (from the client brief): start small businesses
-// and hire community members, so they learn to hold a job before running a
-// business of their own. These three businesses are FICTIONAL demo profiles.
+// SR&C-owned businesses: a job first, then a business. These are SR&C's real
+// pilots (SR&C program data and SI trip report, November 2026). None has opened
+// yet, so there are no business reports and employees / costs covered show 0.
+// `started` stays null until a business opens; `startNote` is shown instead.
+// Coordinates are approximate areas only. The farming pilot's site is not
+// confirmed, so it is placed at Honiara for now.
 const businesses = [
   {
-    slug: 'coastal-fish-market',
+    slug: 'cafe-shave-ice',
     kind: 'business',
     pillar: 'job-creation',
-    name: 'Coastal fish market',
-    location: 'Western Province · near Gizo',
-    coords: { lat: -8.1, lon: 156.84 },
-    started: '2025-03-01',
+    name: 'Café / shave ice shop',
+    location: 'Honiara · site to be confirmed',
+    coords: { lat: -9.43, lon: 159.97 },
+    started: null,
+    startNote: 'Not yet open · planned 6-month pilot',
     image: '/img/scene-market.svg',
-    imageAlt: 'Illustration of a small market stall with fish on ice under a striped awning.',
+    imageAlt: 'Illustration of a small stall under a striped awning.',
     whatItDoes:
-      'Buys fish from local fishers, keeps it on ice, and sells it at a market stall and to nearby shops.',
+      'Pilot 1. A café and shave ice shop led by the SR&C women’s team, in a location outside the hotels such as Pematina Plaza or the port. Rent quotes and a forecast are in progress.',
   },
   {
-    slug: 'community-bakery',
+    slug: 'farming-gardens',
     kind: 'business',
     pillar: 'job-creation',
-    name: 'Community bakery',
-    location: 'Isabel · near Buala',
-    coords: { lat: -8.14, lon: 159.59 },
-    started: '2025-06-01',
+    name: 'Farming & gardens',
+    location: 'Location to be confirmed',
+    coords: { lat: -9.46, lon: 160.02 },
+    started: null,
+    startNote: 'Not yet open · planned 6-month pilot',
     image: '/img/scene-market.svg',
     imageAlt: 'Illustration of a small market stall under a striped awning.',
-    whatItDoes: 'Bakes bread and buns each morning for nearby stores, schools and households.',
+    whatItDoes:
+      'Pilot 2. Raising chickens, pigs and crops to sell in local markets. Poultry demand is high: one supplier imports all the day-old chicks.',
   },
   {
-    slug: 'solar-charging-kiosk',
+    slug: 'her-project',
     kind: 'business',
     pillar: 'job-creation',
-    name: 'Solar charging kiosk',
-    location: 'Makira · near Kirakira',
+    name: 'HER Project',
+    location: 'Makira Province',
     coords: { lat: -10.45, lon: 161.92 },
-    started: '2026-01-01',
+    started: null,
+    startNote: 'Not yet started · possible pilot',
     image: '/img/scene-market.svg',
     imageAlt: 'Illustration of a small market stall under a striped awning.',
-    whatItDoes: 'Charges phones and lamps with solar power and sells phone credit.',
+    whatItDoes:
+      'Possible pilot with World Vision: women make and sell reusable sanitary pads, paired with menstrual health education for girls in Makira Province.',
   },
 ];
 
@@ -93,7 +101,8 @@ const businesses = [
 
 // DEMO entries, as if recorded by field officers and approved by staff.
 // Business reports give employees and the share of operating costs the
-// business covered from its own revenue in that period.
+// business covered from its own revenue in that period. The real business
+// pilots have not opened, so there are no business reports yet.
 const approvedEntries = [
   { id: 'F-061', place: 'learning-access', type: 'school-fee-payment', count: 12, date: '2026-07-20' },
   { id: 'F-077', place: 'learning-access', type: 'school-fee-payment', count: 14, date: '2026-09-12' },
@@ -101,11 +110,6 @@ const approvedEntries = [
   { id: 'F-064', place: 'water-access', type: 'wash-installation', count: 3, date: '2026-08-02' },
   { id: 'F-081', place: 'water-access', type: 'wash-installation', count: 2, date: '2026-09-30' },
   { id: 'F-103', place: 'water-access', type: 'wash-installation', count: 3, date: '2026-11-27' },
-  { id: 'F-066', place: 'coastal-fish-market', type: 'business-report', employees: 9, costsCoveredPct: 65, date: '2026-07-31' },
-  { id: 'F-095', place: 'coastal-fish-market', type: 'business-report', employees: 11, costsCoveredPct: 72, date: '2026-10-31' },
-  { id: 'F-067', place: 'community-bakery', type: 'business-report', employees: 6, costsCoveredPct: 48, date: '2026-07-31' },
-  { id: 'F-096', place: 'community-bakery', type: 'business-report', employees: 8, costsCoveredPct: 54, date: '2026-10-31' },
-  { id: 'F-097', place: 'solar-charging-kiosk', type: 'business-report', employees: 5, costsCoveredPct: 31, date: '2026-10-31' },
 ];
 
 const REPORTING_PERIOD = 'July–November 2026';
@@ -183,7 +187,9 @@ function getBusinesses() {
   const places = getPlaces();
   return businesses.map((business) => ({
     ...places.find((place) => place.slug === business.slug),
-    startedLabel: formatDate(business.started, { month: 'long', year: 'numeric' }),
+    startedLabel: business.started
+      ? formatDate(business.started, { month: 'long', year: 'numeric' })
+      : business.startNote || 'Not yet open',
     ...businessProgress(business.slug),
   }));
 }
