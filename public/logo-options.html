@@ -46,111 +46,46 @@
   </style>
 </head>
 <body>
-  <!-- Logo mark. -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
-            <!-- Full mark: green M/H/I, gold S whose ends curl around the M's corners and finish in round ball terminals, one star -->
-      <symbol id="mark-sihm" viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round">
-        <clipPath id="sihm-ends"><rect x="33" y="0" width="15" height="13.5"/><rect x="0" y="34.5" width="15" height="13.5"/></clipPath>
-        <mask id="sihm-weave" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48">
-          <rect width="48" height="48" fill="#fff"/>
-          <path d="M10 40V8l14 11L38 8v32M10 28h28M24 8v32" stroke="#000" stroke-width="3.5" clip-path="url(#sihm-ends)"/>
-        </mask>
-        <path d="M10 40V8l14 11L38 8v32M10 28h28M24 8v32" stroke="#2e7545" stroke-width="3.5"/>
-        <g mask="url(#sihm-weave)">
-          <path d="M34 17.8C38 18.2 41.8 16.3 42 13.5C42.2 11.2 40.4 10.1 38 8C35.97 6.22 32.66 7.27 30.12 10.18C26.55 14.25 26.52 20.21 24.00 24.00C21.48 27.79 21.45 33.75 17.88 37.82C15.34 40.73 12.03 41.78 10.00 40.00C7.6 37.9 5.8 36.6 6 34.6C6.2 32.4 9.6 32.1 14 32.6" stroke="#e0a800" stroke-width="3"/>
-        </g>
-        <circle cx="34" cy="17.8" r="2.1" fill="#e0a800"/>
-        <circle cx="14" cy="32.6" r="2.1" fill="#e0a800"/>
-        <path transform="translate(38 37.3) scale(1.1)" fill="#fff" d="M0-2.4.56-.77 2.28-.74.9.29 1.41 1.94 0 .95-1.41 1.94-.9.29-2.28-.74-.56-.77Z"/>
-      </symbol>
-      <!-- Small-size mark (32px and below): no curls, no star, heavier strokes -->
-      <symbol id="mark-sihm-small" viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M10 40V8l14 11L38 8v32M10 28h28M24 8v32" stroke="#2e7545" stroke-width="4.5"/>
-        <path d="M38 8C35.97 6.22 32.66 7.27 30.12 10.18C26.55 14.25 26.52 20.21 24.00 24.00C21.48 27.79 21.45 33.75 17.88 37.82C15.34 40.73 12.03 41.78 10.00 40.00" stroke="#e0a800" stroke-width="4"/>
-      </symbol>
-      <!-- Badge for dark backgrounds: cream circle with room around the mark -->
-      <symbol id="mark-sihm-badge" viewBox="0 0 48 48">
-        <circle cx="24" cy="24" r="24" fill="#fffdf5"/>
-        <use href="#mark-sihm" x="7" y="7" width="34" height="34"/>
-      </symbol>
-      <symbol id="mark-sihm-small-badge" viewBox="0 0 48 48">
-        <circle cx="24" cy="24" r="24" fill="#fffdf5"/>
-        <use href="#mark-sihm-small" x="6" y="6" width="36" height="36"/>
-      </symbol>
-<symbol id="mark-sihm-before" viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Design 1: SIHM monogram. Green M, H and I; slim gold S corner to corner whose ends curl around the M's corners; one white star. -->
+      <symbol id="design-1" viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="24" cy="24" r="23.5" stroke="none" style="fill:var(--mark-bg, none)"/>
         <!-- Each end of the S slips behind the M's corner, loops around the outside of the upright, and comes back over the front -->
-        <clipPath id="sihm-ends-before"><rect x="33" y="0" width="15" height="13.5"/><rect x="0" y="34.5" width="15" height="13.5"/></clipPath>
-        <mask id="sihm-weave-before" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48">
+        <clipPath id="design-1-ends"><rect x="33" y="0" width="15" height="13.5"/><rect x="0" y="34.5" width="15" height="13.5"/></clipPath>
+        <mask id="design-1-weave" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48">
           <rect width="48" height="48" fill="#fff"/>
-          <path d="M10 40V8l14 11L38 8v32M10 28h28M24 8v32" stroke="#000" stroke-width="3.5" clip-path="url(#sihm-ends-before)"/>
+          <path d="M10 40V8l14 11L38 8v32M10 28h28M24 8v32" stroke="#000" stroke-width="3.5" clip-path="url(#design-1-ends)"/>
         </mask>
         <path d="M10 40V8l14 11L38 8v32M10 28h28M24 8v32" stroke="#2e7545" stroke-width="3.5"/>
         <!-- Thin S on the diagonal: top meets the M's top-right corner, bottom meets its bottom-left corner -->
-        <path d="M35 17.8C38.5 18.2 41.8 16.3 42 13.5C42.2 11.2 40.6 9.5 38 8C34.5 6 30.5 7.5 28.14 10.16C24.41 14.42 24.93 18.99 24.00 24.00C23.07 29.01 23.59 33.58 19.86 37.84C17.5 40.5 13.5 42 10 40C7.4 38.5 5.8 36.8 6 34.5C6.2 31.7 9.5 29.8 13 30.2" stroke="#e0a800" stroke-width="3" mask="url(#sihm-weave-before)"/>
+        <path d="M35 17.8C38.5 18.2 41.8 16.3 42 13.5C42.2 11.2 40.6 9.5 38 8C34.5 6 30.5 7.5 28.14 10.16C24.41 14.42 24.93 18.99 24.00 24.00C23.07 29.01 23.59 33.58 19.86 37.84C17.5 40.5 13.5 42 10 40C7.4 38.5 5.8 36.8 6 34.5C6.2 31.7 9.5 29.8 13 30.2" stroke="#e0a800" stroke-width="3" mask="url(#design-1-weave)"/>
         <g fill="#fff"><path transform="translate(38 38.6) scale(.8)" d="M0-2.4.56-.77 2.28-.74.9.29 1.41 1.94 0 .95-1.41 1.94-.9.29-2.28-.74-.56-.77Z"/></g>
       </symbol>
-      <!-- Earlier version: wide S whose ends tuck behind the outer uprights -->
-      <symbol id="mark-sihm-wide" viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round">
-        <mask id="sihm-weave-wide" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48">
-          <rect width="48" height="48" fill="#fff"/>
-          <path d="M38 6.5v7M10 34.5v7" stroke="#000" stroke-width="3.5" stroke-linecap="butt"/>
-        </mask>
-        <circle cx="24" cy="24" r="23.5" stroke="none" style="fill:var(--mark-bg, none)"/>
-        <path d="M10 40V8l14 11L38 8v32M10 28h28M24 8v32" stroke="#2e7545" stroke-width="3.5"/>
-        <path d="M34.5 18.5C37 18 40 18.5 41.5 16.5C43 14.5 42 11.5 39.5 10.5C35 8.5 30 8 24 8S6 10 6 16s8 7 18 8 18 3 18 8-8 8-18 8C18 40 13 39.5 8.5 37.5C6 36.5 5 33.5 6.5 31.5C8 29.5 11 30 13.5 29.5" stroke="#e0a800" stroke-width="3" mask="url(#sihm-weave-wide)"/>
-        <g fill="#fff"><path transform="translate(38 38.6) scale(.8)" d="M0-2.4.56-.77 2.28-.74.9.29 1.41 1.94 0 .95-1.41 1.94-.9.29-2.28-.74-.56-.77Z"/></g>
-      </symbol>
+
     </defs>
   </svg>
 
   <main>
     <h1>SIHM logo</h1>
-    <p class="lede">The earlier wide S, the slim diagonal S before fixes, and the refined version, each shown large, in the site header (light), on a dark background, and at browser-tab icon sizes.</p>
+    <p class="lede">Logo designs, each shown large, in the site header (light), on a dark background, and at browser-tab icon sizes.</p>
 
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+    <div class="grid" style="grid-template-columns:minmax(320px,520px)">
       <article class="card">
-        <div class="card__hero"><svg><use href="#mark-sihm-wide"/></svg></div>
+        <div class="card__hero"><svg><use href="#design-1"/></svg></div>
         <div class="card__body">
-          <p class="tag">Earlier version</p>
-          <h2>Wide curved S</h2>
-          <p>The upright S from before the slim redesign. Its curves swing out past the uprights, and each end slips behind an outer upright, loops around the outside and comes back over the front.</p>
-          <div><div class="label">Header</div>
-            <div class="lockup lockup--light"><svg><use href="#mark-sihm-wide"/></svg><span><span class="lockup__name">SRCA</span><span class="lockup__full">Solomon Rise &amp; Care Association</span></span></div></div>
-          <div class="lockup lockup--dark"><svg style="--mark-bg:#fffdf5"><use href="#mark-sihm-wide"/></svg><span><span class="lockup__name">SRCA</span><span class="lockup__full">Solomon Rise &amp; Care Association</span></span></div>
-          <div class="small"><div style="background:#fffdf5;outline:1px solid var(--srca-line)" class="fav fav--64"><svg><use href="#mark-sihm-wide"/></svg></div><div style="background:#fffdf5;outline:1px solid var(--srca-line)" class="fav fav--32"><svg><use href="#mark-sihm-wide"/></svg></div><div style="background:#fffdf5;outline:1px solid var(--srca-line)" class="fav fav--16"><svg><use href="#mark-sihm-wide"/></svg></div><span>64 · 32 · 16 px</span></div>
-        </div>
-      </article>
-
-      <article class="card">
-        <div class="card__hero"><svg><use href="#mark-sihm-before"/></svg></div>
-        <div class="card__body">
-          <p class="tag">Before fixes</p>
+          <p class="tag">Design 1</p>
           <h2>Slim diagonal S</h2>
-          <p>The version you reviewed, kept for comparison.</p>
+          <p>M, H and I in flag green share one frame. A slim gold S runs corner to corner across them, from the top right of the M to its bottom left, and each end slips behind the M's corner, loops around the outside of the upright and comes back over the front. A white star sits at the foot of the M.</p>
           <div><div class="label">Header</div>
-            <div class="lockup lockup--light"><svg><use href="#mark-sihm-before"/></svg><span><span class="lockup__name">SRCA</span><span class="lockup__full">Solomon Rise &amp; Care Association</span></span></div></div>
-          <div class="lockup lockup--dark"><svg style="--mark-bg:#fffdf5"><use href="#mark-sihm-before"/></svg><span><span class="lockup__name">SRCA</span><span class="lockup__full">Solomon Rise &amp; Care Association</span></span></div>
-          <div class="small"><div class="fav fav--64" style="background:#fffdf5;outline:1px solid var(--srca-line)"><svg><use href="#mark-sihm-before"/></svg></div><div class="fav fav--32" style="background:#fffdf5;outline:1px solid var(--srca-line)"><svg><use href="#mark-sihm-before"/></svg></div><div class="fav fav--16" style="background:#fffdf5;outline:1px solid var(--srca-line)"><svg><use href="#mark-sihm-before"/></svg></div><span>64 · 32 · 16 px</span></div>
-        </div>
-      </article>
-
-      <article class="card">
-        <div class="card__hero"><svg><use href="#mark-sihm"/></svg></div>
-        <div class="card__body">
-          <p class="tag">After fixes</p>
-          <h2>Slim diagonal S, refined</h2>
-          <p>Same slim diagonal S, corner to corner. Its middle stroke is steeper so it now crosses the I at a clear angle instead of running alongside it. Its curled ends finish in round ball terminals. The star is larger. On dark backgrounds the mark sits inside the circle with room around it. The browser-tab icons use a simplified version with no curls or star and heavier lines, so it stays clear at 16 px.</p>
-          <div><div class="label">Header</div>
-            <div class="lockup lockup--light"><svg><use href="#mark-sihm"/></svg><span><span class="lockup__name">SRCA</span><span class="lockup__full">Solomon Rise &amp; Care Association</span></span></div></div>
-          <div class="lockup lockup--dark"><svg><use href="#mark-sihm-badge"/></svg><span><span class="lockup__name">SRCA</span><span class="lockup__full">Solomon Rise &amp; Care Association</span></span></div>
-          <div class="small"><div class="fav fav--64" style="background:#fffdf5;outline:1px solid var(--srca-line)"><svg><use href="#mark-sihm"/></svg></div><div class="fav fav--32" style="background:#fffdf5;outline:1px solid var(--srca-line)"><svg><use href="#mark-sihm-small"/></svg></div><div class="fav fav--16" style="background:#fffdf5;outline:1px solid var(--srca-line)"><svg><use href="#mark-sihm-small"/></svg></div><span>64 px full · 32 · 16 px simplified</span></div>
+            <div class="lockup lockup--light"><svg><use href="#design-1"/></svg><span><span class="lockup__name">SRCA</span><span class="lockup__full">Solomon Rise &amp; Care Association</span></span></div></div>
+          <div class="lockup lockup--dark"><svg style="--mark-bg:#fffdf5"><use href="#design-1"/></svg><span><span class="lockup__name">SRCA</span><span class="lockup__full">Solomon Rise &amp; Care Association</span></span></div>
+          <div class="small"><div class="fav fav--64" style="background:#fffdf5;outline:1px solid var(--srca-line)"><svg><use href="#design-1"/></svg></div><div class="fav fav--32" style="background:#fffdf5;outline:1px solid var(--srca-line)"><svg><use href="#design-1"/></svg></div><div class="fav fav--16" style="background:#fffdf5;outline:1px solid var(--srca-line)"><svg><use href="#design-1"/></svg></div><span>64 · 32 · 16 px</span></div>
         </div>
       </article>
     </div>
 
-    <footer>Draft preview only. Nothing on the live pages has changed. This file is <code>public/logo-options.html</code> and can be deleted once the logo is final.</footer>
+    <footer>Draft preview only. Nothing on the live pages has changed. This file is <code>public/logo-options.html</code>.</footer>
   </main>
 </body>
 </html>
