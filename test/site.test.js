@@ -78,7 +78,10 @@ test('home shows the interactive map, headline results and both groups', async (
   for (const place of impact.getPlaces()) {
     assert.ok(page.includes(`data-place="${place.slug}"`), `marker for ${place.slug}`);
   }
-  assert.ok(page.includes('From approved field entries, as of 28 November 2026'), 'as-of date');
+  assert.ok(page.includes('As of November 2026'), 'as-of date');
+  assert.ok(page.includes('From SR&amp;C’s approved program reports.'), 'source of the results');
+  const strip = page.slice(page.indexOf('class="results-strip"'), page.indexOf('results-strip__meta'));
+  assert.ok(!strip.includes('Demo data'), 'real results are not labelled as demo');
   for (const href of ['/about', '/our-work/education', '/our-businesses', '/impact', '/get-involved/donors',
     '/get-involved/universities', '/get-involved/businesses', '/university-projects', '/accountability']) {
     assert.ok(page.includes(`href="${href}"`), `home links to ${href}`);
@@ -88,13 +91,25 @@ test('home shows the interactive map, headline results and both groups', async (
 
 // ------------------------------------------------- Results and photos
 
-test('headline results are calculated from approved field entries', () => {
+test('headline results are calculated from SR&C’s approved program reports', () => {
   const results = impact.getHeadlineResults();
-  assert.deepEqual(results.stats.map((stat) => stat.value), [36, 8, 0]);
-  assert.equal(results.asOf, '28 November 2026');
+  assert.deepEqual(results.stats.map((stat) => stat.value), [977, 105, 110]);
+  assert.equal(results.asOf, 'November 2026');
+  assert.match(results.stats[1].note, /serving 450\+ people/);
   const businesses = impact.getBusinesses();
   assert.equal(businesses.reduce((sum, b) => sum + b.employees, 0), 0, 'pilots have not opened: no business reports yet');
   assert.deepEqual(impact.toMapPosition({ lat: -9.43, lon: 159.95 }), { x: 59.9, y: 62.6 }, 'Honiara on the map');
+});
+
+test('map markers near the same spot are spread so none overlap', () => {
+  const places = impact.getPlaces();
+  for (const [i, a] of places.entries()) {
+    for (const b of places.slice(i + 1)) {
+      const gap = Math.hypot((a.position.x - b.position.x) * 7.6, (a.position.y - b.position.y) * 5);
+      assert.ok(gap >= 44, `${a.slug} and ${b.slug} are ${gap.toFixed(0)} map units apart`);
+    }
+  }
+  assert.ok(places.every((place) => !place.isDemo), 'all places are real');
 });
 
 test('business profiles show employees, start date and progress toward self-sustaining', async () => {

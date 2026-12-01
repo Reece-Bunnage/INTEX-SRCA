@@ -121,7 +121,6 @@ const pillars = [
       },
     ],
     reportedResults: [
-      { value: '977', label: 'Children and youth kept in school this year through school fees', note: 'SR&C program data, November 2026.' },
     ],
     image: '/img/scene-pavilion.svg',
     imageAlt: 'Illustration of two adults at a community learning pavilion near the sea.',
@@ -171,7 +170,6 @@ const pillars = [
       },
     ],
     reportedResults: [
-      { value: '105', label: 'WASH stations built at members’ homes', note: 'Each has a water tank, toilet, shower and sink, serving 450+ people. SR&C program data, November 2026.' },
       { value: '65', label: 'Widows and single mothers receiving food support', note: 'For those with no way to earn a living and no family to help. SR&C program data, November 2026.' },
       { value: '', label: 'Housing repairs for vulnerable families', note: 'Ongoing. Figures to be added.' },
       { value: '', label: 'Emergency relief during natural disasters', note: 'Ongoing. Figures to be added.' },
@@ -216,7 +214,6 @@ const pillars = [
       },
     ],
     reportedResults: [
-      { value: '110', label: 'Local employees, all members of the Church', note: 'Including many local priesthood leaders. SR&C program data, November 2026.' },
       { value: '600+', label: 'Microloans provided to start small businesses', note: 'SR&C program data, November 2026.' },
     ],
     image: '/img/scene-market.svg',
