@@ -1,0 +1,137 @@
+<%- include('../partials/head') %>
+<%
+  const programShare = moneyBreakdown.filter((part) => part.group === 'Programs').reduce((sum, part) => sum + part.share, 0);
+  const groups = [...new Set(moneyBreakdown.map((part) => part.group))];
+  const summary = moneyBreakdown.map((part) => `${part.label} ${part.share}%`).join(', ');
+%>
+
+<main id="main">
+  <section class="page-intro">
+    <div class="container">
+      <p class="eyebrow">Get Involved · Accountability</p>
+      <h1 class="page-title">How we account for every gift.</h1>
+      <p class="page-lead">Where the money goes, the reports and documents behind it, and how each result is checked before it appears on this site.</p>
+    </div>
+  </section>
+
+  <!-- Where the money goes -->
+  <section class="section pt-0" aria-labelledby="money-title">
+    <div class="container">
+      <div class="row gy-4 gx-lg-5">
+        <div class="col-lg-5">
+          <p class="eyebrow">Where the money goes</p>
+          <h2 class="section-title" id="money-title">Most of every gift goes to programs.</h2>
+          <p class="money-hero"><span class="money-hero__value"><%= programShare %>%</span> of spending goes directly to education, basic human needs and job creation.</p>
+          <p class="notice notice--warm"><strong>Demo data.</strong> Illustrative only, not SRCA’s finances. This section will show figures from SRCA’s financial statements once they’re published.</p>
+        </div>
+        <div class="col-lg-7">
+          <div class="money-chart">
+            <div class="segbar" role="img" aria-label="Where the money goes: <%= summary %>. Demo data.">
+              <% moneyBreakdown.forEach((part, index) => { %>
+                <span class="segbar__part" style="flex-grow: <%= part.share %>; background: var(--chart-<%= index + 1 %>)" title="<%= part.label %>: <%= part.share %>%"></span>
+              <% }) %>
+            </div>
+            <table class="money-table">
+              <caption class="visually-hidden">Share of spending by area (demo data)</caption>
+              <thead>
+                <tr><th scope="col">Area</th><th scope="col" class="text-end">Share</th></tr>
+              </thead>
+              <% groups.forEach((group) => { const parts = moneyBreakdown.filter((part) => part.group === group); %>
+                <tbody>
+                  <tr class="money-table__group">
+                    <th scope="rowgroup"><%= group %></th>
+                    <td class="text-end"><%= parts.reduce((sum, part) => sum + part.share, 0) %>%</td>
+                  </tr>
+                  <% parts.forEach((part) => { const index = moneyBreakdown.indexOf(part); %>
+                    <tr>
+                      <th scope="row"><span class="swatch" style="background: var(--chart-<%= index + 1 %>)" aria-hidden="true"></span><%= part.label %></th>
+                      <td class="text-end"><%= part.share %>%</td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              <% }) %>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Annual reports and governance documents -->
+  <section class="section section--tint" aria-labelledby="documents-title">
+    <div class="container">
+      <div class="row gy-4 gx-lg-5">
+        <div class="col-lg-5">
+          <p class="eyebrow">Annual reports</p>
+          <h2 class="section-title" id="documents-title">Reports and documents</h2>
+          <article class="placeholder-card h-auto">
+            <span class="placeholder-chip">Awaiting SRCA</span>
+            <h3>Annual reports</h3>
+            <p>SRCA was established in <%= organization.founded %>. Its annual reports, including audited or reviewed financial statements, will be published here as they become available.</p>
+          </article>
+        </div>
+        <div class="col-lg-7">
+          <p class="eyebrow">Governance documents</p>
+          <ul class="doc-list">
+            <% governanceDocuments.forEach((doc) => { %>
+              <li class="doc-list__item">
+                <span class="doc-list__icon" aria-hidden="true"><%- include('../partials/icon', { iconName: 'file', size: 20 }) %></span>
+                <span class="doc-list__title">
+                  <% if (doc.href) { %><a href="<%= doc.href %>"><%= doc.title %></a><% } else { %><%= doc.title %><% } %>
+                </span>
+                <span class="<%= doc.status === 'draft' ? 'status-chip status-chip--draft' : 'placeholder-chip' %>"><%= doc.status === 'draft' ? 'Draft published' : 'Awaiting SRCA' %></span>
+              </li>
+            <% }) %>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How results are checked -->
+  <section class="section" id="results-checked" aria-labelledby="checks-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Checked results</p>
+          <h2 class="section-title" id="checks-title">How a result reaches this site</h2>
+        </div>
+      </div>
+      <ol class="steps">
+        <li class="step">
+          <span class="icon-badge"><%- include('../partials/icon', { iconName: 'pin', size: 22 }) %></span>
+          <h3>Recorded in the field</h3>
+          <p>A field officer records the work with a receipt or photo, and consent where needed.</p>
+        </li>
+        <li class="step">
+          <span class="icon-badge"><%- include('../partials/icon', { iconName: 'upload', size: 22 }) %></span>
+          <h3>Sent to SRCA</h3>
+          <p>The entry is sent when the phone has a connection. Saving offline is safe.</p>
+        </li>
+        <li class="step">
+          <span class="icon-badge"><%- include('../partials/icon', { iconName: 'review', size: 22 }) %></span>
+          <h3>Reviewed by staff</h3>
+          <p>Staff check the evidence and consent, then approve it or ask for changes.</p>
+        </li>
+        <li class="step">
+          <span class="icon-badge"><%- include('../partials/icon', { iconName: 'globe', size: 22 }) %></span>
+          <h3>Counted here</h3>
+          <p>Only approved entries count toward results. Receipts and personal details stay private.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section pt-0" aria-labelledby="privacy-title">
+    <div class="container">
+      <div class="notice">
+        <h2 class="h5 mb-2" id="privacy-title">Privacy and consent</h2>
+        <p>We collect only the information we need, ask for consent on every form, and record consent for every story and photo. We never show children’s faces. Staff can withdraw a photo or story so it comes off this site. Read our <a href="/privacy">privacy policy</a>.</p>
+      </div>
+    </div>
+  </section>
+
+  <%- include('../partials/cta-band') %>
+</main>
+
+<%- include('../partials/footer') %>

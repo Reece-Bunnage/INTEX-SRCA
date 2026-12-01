@@ -5,11 +5,11 @@
     <div class="container">
       <div class="confirmation">
         <div class="confirmation__icon"><%- include('../partials/icon', { iconName: 'check', size: 30 }) %></div>
-        <p class="eyebrow"><%= option ? option.title : 'Contact Us' %> · Inquiry received</p>
+        <p class="eyebrow">Inquiry received</p>
         <h1 class="page-title mx-auto">Thank you for reaching out.</h1>
         <p class="page-lead mx-auto">We’ve received your inquiry and the SRCA team will follow up by email.</p>
-        <% if (option) { %>
-          <p class="confirmation__next"><%= option.confirmation %></p>
+        <% if (support) { %>
+          <p class="confirmation__next"><%= support.confirmation %></p>
         <% } %>
         <div class="confirmation__actions">
           <a class="btn btn-primary" href="/">Back to home</a>

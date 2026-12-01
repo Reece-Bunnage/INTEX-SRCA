@@ -5,3 +5,6 @@ node_modules/
 npm-debug.log*
 .DS_Store
 Thumbs.db
+
+# Photos kept off the site and out of git (e.g. photos showing children)
+photos/withheld/

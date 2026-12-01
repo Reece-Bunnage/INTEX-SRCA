@@ -1,0 +1,131 @@
+// Content pages: Home, About SRCA group (About, Our Work, Our Businesses,
+// Impact Map), Accountability and Privacy.
+
+const express = require('express');
+const content = require('../data/content');
+const impact = require('../data/impact');
+const { getSlot, getPillarPhotos } = require('../data/photos');
+const projectBoard = require('../data/university-projects');
+
+const router = express.Router();
+
+const findPillar = (slug) => content.pillars.find((pillar) => pillar.slug === slug) || null;
+
+// The place data the interactive map script reads (no internal fields).
+const mapData = (places) =>
+  places.map(({ slug, kind, number, name, location, pillarTitle, result, summary, image, imageAlt, link }) => ({
+    slug, kind, number, name, location, pillarTitle, result, summary, image, imageAlt, link,
+  }));
+
+// ---------------------------------------------------------------- Home
+
+router.get('/', (req, res) => {
+  const places = impact.getPlaces();
+  res.render('pages/home', {
+    pageScripts: ['/js/impact-map.js'],
+    hero: getSlot('home-hero'),
+    organization: content.organization,
+    pillars: content.pillars,
+    results: impact.getHeadlineResults(),
+    places,
+    mapPlaces: mapData(places),
+    businesses: impact.getBusinesses(),
+    story: content.stories.find((story) => story.pillar === 'basic-needs'),
+    audiencePaths: content.audiencePaths,
+    openProblemCount: projectBoard.listProblems().length,
+  });
+});
+
+// ---------------------------------------------------- About SRCA group
+
+router.get('/about', (req, res) => {
+  res.render('pages/about', {
+    pageTitle: 'About Us',
+    pageDescription: 'Who SRCA is: our history, mission, leadership, legal status and partners.',
+    founders: getSlot('about-founders'),
+    community: getSlot('about-community'),
+    organization: content.organization,
+    pillars: content.pillars,
+  });
+});
+
+router.get('/our-work', (req, res) => {
+  const results = impact.getHeadlineResults();
+  res.render('pages/our-work', {
+    pageTitle: 'Our Work',
+    pageDescription: 'SRCA’s three pillars: education, basic human needs, and job creation.',
+    pillars: content.pillars.map((pillar) => ({
+      ...pillar,
+      stat: results.stats.find((stat) => stat.pillar === pillar.slug),
+    })),
+    results,
+    band: getSlot('our-work-band'),
+  });
+});
+
+router.get('/our-work/:pillar', (req, res, next) => {
+  const pillar = findPillar(req.params.pillar);
+  if (!pillar) return next();
+  const results = impact.getHeadlineResults();
+  res.render('pages/our-work-pillar', {
+    pageTitle: pillar.title,
+    pageDescription: pillar.intro,
+    pillar,
+    otherPillars: content.pillars.filter((other) => other.slug !== pillar.slug),
+    places: impact.getPlaces().filter((place) => place.pillar === pillar.slug),
+    stories: content.stories.filter((story) => story.pillar === pillar.slug),
+    pillarPhotos: getPillarPhotos(pillar.slug),
+    stat: results.stats.find((s) => s.pillar === pillar.slug),
+    results,
+  });
+});
+
+router.get('/our-businesses', (req, res) => {
+  res.render('pages/our-businesses', {
+    pageTitle: 'Our Businesses',
+    pageDescription: 'Profiles of the small businesses SRCA starts to create local jobs.',
+    jobCreation: findPillar('job-creation'),
+    businesses: impact.getBusinesses(),
+    results: impact.getHeadlineResults(),
+  });
+});
+
+router.get('/impact', (req, res) => {
+  const places = impact.getPlaces();
+  res.render('pages/impact', {
+    pageTitle: 'Impact Map',
+    pageDescription: 'A map of SRCA’s projects and businesses across the Solomon Islands, with approved results.',
+    pageScripts: ['/js/impact-map.js'],
+    pillars: content.pillars,
+    results: impact.getHeadlineResults(),
+    places,
+    mapPlaces: mapData(places),
+  });
+});
+
+// Pillar pages used to live at /impact/<pillar>; keep those links working.
+router.get('/impact/:pillar', (req, res, next) => {
+  if (!findPillar(req.params.pillar)) return next();
+  res.redirect(301, `/our-work/${req.params.pillar}`);
+});
+
+// ------------------------------------------------------- Accountability
+
+router.get('/accountability', (req, res) => {
+  res.render('pages/accountability', {
+    pageTitle: 'Accountability',
+    pageDescription: 'Where the money goes, annual reports, governance documents, and how SRCA checks its results.',
+    organization: content.organization,
+    moneyBreakdown: content.moneyBreakdown,
+    governanceDocuments: content.governanceDocuments,
+  });
+});
+
+router.get('/privacy', (req, res) => {
+  res.render('pages/privacy', {
+    pageTitle: 'Privacy Policy',
+    pageDescription: 'How SRCA collects, uses and protects personal information on this website.',
+  });
+});
+
+module.exports = router;

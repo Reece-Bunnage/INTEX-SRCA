@@ -1,0 +1,104 @@
+<%- include('../partials/head') %>
+
+<main id="main">
+  <section class="page-intro">
+    <div class="container">
+      <nav class="breadcrumb-trail" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="/university-projects">University Projects</a></li>
+          <li aria-current="page"><%= problem.title %></li>
+        </ol>
+      </nav>
+      <p class="eyebrow"><%= problem.pillarTitle %> · <%= problem.status %> problem</p>
+      <h1 class="page-title"><%= problem.title %></h1>
+      <p class="page-lead"><%= problem.summary %></p>
+      <p class="page-meta">
+        <span class="demo-tag">Demo problem · example</span>
+        <span>Funding up to <strong><%= problem.fundingLabel %></strong></span>
+        <span><%= problem.timeline %></span>
+        <span>Apply by <%= problem.applyByLabel %></span>
+      </p>
+    </div>
+  </section>
+
+  <section class="section pt-0" aria-labelledby="details-title">
+    <div class="container">
+      <h2 class="visually-hidden" id="details-title">Problem details</h2>
+      <div class="row gy-4 gx-lg-5">
+        <div class="col-lg-7 prose">
+          <h3>Background</h3>
+          <p><%= problem.background %></p>
+          <h3>What we’d like from your team</h3>
+          <ul>
+            <% problem.deliverables.forEach((item) => { %><li><%= item %></li><% }) %>
+          </ul>
+          <h3>Helpful skills</h3>
+          <p><%= problem.skills.join(' · ') %></p>
+        </div>
+        <div class="col-lg-5">
+          <div class="milestones">
+            <h3 class="milestones__title">Funding milestones</h3>
+            <p class="milestones__note">Funding is released at each milestone after SRCA receives your progress report.</p>
+            <ol class="milestones__list">
+              <% problem.milestones.forEach((milestone, index) => { %>
+                <li>
+                  <span class="milestones__step"><%= index + 1 %></span>
+                  <span class="milestones__name"><%= milestone.title %></span>
+                  <span class="milestones__amount"><%= milestone.amountLabel %> <span class="milestones__share">(<%= milestone.release %>%)</span></span>
+                </li>
+              <% }) %>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tint" id="apply" aria-labelledby="apply-title">
+    <div class="container">
+      <div class="row gy-4 gx-lg-5">
+        <div class="col-lg-4">
+          <p class="eyebrow">Apply</p>
+          <h2 class="section-title" id="apply-title" tabindex="-1">Apply as a team.</h2>
+          <p class="text-muted-srca">Reviewers score each application against a rubric covering fit, approach, skills, and feasibility. We’ll email your contact person with the outcome.</p>
+        </div>
+        <div class="col-lg-8">
+          <form class="form-panel" method="post" action="/university-projects/<%= problem.slug %>" novalidate>
+            <%- include('../partials/error-summary') %>
+            <p class="form-required-note">All fields are required unless marked optional.</p>
+            <div class="row g-3">
+              <div class="col-md-6"><%- include('../partials/text-field', { field: 'teamName', label: 'Team name' }) %></div>
+              <div class="col-md-6"><%- include('../partials/text-field', { field: 'teamSize', label: 'Number of students', type: 'number' }) %></div>
+              <div class="col-md-6"><%- include('../partials/text-field', { field: 'university', label: 'University', autocomplete: 'organization' }) %></div>
+              <div class="col-md-6"><%- include('../partials/text-field', { field: 'program', label: 'Program or department' }) %></div>
+              <div class="col-md-6"><%- include('../partials/text-field', { field: 'contactName', label: 'Contact person', autocomplete: 'name' }) %></div>
+              <div class="col-md-6"><%- include('../partials/text-field', { field: 'email', label: 'Contact email', type: 'email', autocomplete: 'email' }) %></div>
+              <div class="col-12"><%- include('../partials/text-field', { field: 'advisor', label: 'Faculty advisor', optional: true }) %></div>
+              <div class="col-12"><%- include('../partials/text-field', { field: 'approach', label: 'How would your team approach this problem?', multiline: true, rows: 6 }) %></div>
+              <div class="col-12"><%- include('../partials/text-field', { field: 'experience', label: 'Relevant skills or past work', multiline: true, rows: 4, optional: true }) %></div>
+              <div class="col-12"><%- include('../partials/text-field', { field: 'availability', label: 'When could your team work on this?', hint: 'For example: Winter 2027 semester, about 10 hours a week each.' }) %></div>
+            </div>
+
+            <div class="form-check mt-4">
+              <input class="form-check-input<%= errors.milestoneAgreement ? ' is-invalid' : '' %>" type="checkbox" id="f-milestoneAgreement" name="milestoneAgreement" value="yes"<%= values.milestoneAgreement ? ' checked' : '' %><%- errors.milestoneAgreement ? ' aria-describedby="f-milestoneAgreement-error" aria-invalid="true"' : '' %>>
+              <label class="form-check-label" for="f-milestoneAgreement">If approved, we’ll send a progress report at each milestone before funding is released.</label>
+              <% if (errors.milestoneAgreement) { %><p class="invalid-feedback" id="f-milestoneAgreement-error"><span class="visually-hidden">Error: </span><%= errors.milestoneAgreement %></p><% } %>
+            </div>
+            <div class="form-check mt-2">
+              <input class="form-check-input<%= errors.consent ? ' is-invalid' : '' %>" type="checkbox" id="f-consent" name="consent" value="yes"<%= values.consent ? ' checked' : '' %><%- errors.consent ? ' aria-describedby="f-consent-error" aria-invalid="true"' : '' %>>
+              <label class="form-check-label" for="f-consent">SRCA may contact our team about this application. See our <a href="/privacy">privacy policy</a>.</label>
+              <% if (errors.consent) { %><p class="invalid-feedback" id="f-consent-error"><span class="visually-hidden">Error: </span><%= errors.consent %></p><% } %>
+            </div>
+
+            <div class="form-actions">
+              <button class="btn btn-primary btn-lg" type="submit">Submit application <%- include('../partials/icon', { iconName: 'arrow', size: 18 }) %></button>
+              <p class="form-privacy">Reviewers see your application in SRCA’s admin site.</p>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<%- include('../partials/footer') %>

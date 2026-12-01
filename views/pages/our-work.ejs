@@ -1,0 +1,46 @@
+<%- include('../partials/head') %>
+
+<main id="main">
+  <section class="page-intro">
+    <div class="container">
+      <p class="eyebrow">About SRCA · Our Work</p>
+      <h1 class="page-title">Three pillars. One shared purpose.</h1>
+      <p class="page-lead">SRCA focuses on education, basic human needs, and job creation. Each pillar has its own page with goals, projects, photos, stories and results.</p>
+    </div>
+  </section>
+
+  <section class="section pt-0" aria-label="Pillars">
+    <div class="container">
+      <div class="pillar-list">
+        <% pillars.forEach((pillar) => { %>
+          <article class="pillar-row">
+            <img class="pillar-row__image" src="<%= pillar.image %>" width="640" height="440" alt="<%= pillar.imageAlt %>" loading="lazy">
+            <div class="pillar-row__body">
+              <p class="eyebrow"><%= pillar.number %> · Pillar</p>
+              <h2 class="pillar-row__title"><%= pillar.title %></h2>
+              <p><%= pillar.intro %></p>
+              <% if (pillar.stat) { %>
+                <p class="pillar-row__stat"><strong><%= pillar.stat.value %></strong> <%= pillar.stat.label.toLowerCase() %> <span class="demo-tag">Demo data</span></p>
+              <% } %>
+              <a class="btn btn-primary" href="/our-work/<%= pillar.slug %>">Explore <%= pillar.title.toLowerCase() %> <%- include('../partials/icon', { iconName: 'arrow', size: 18 }) %></a>
+            </div>
+          </article>
+        <% }) %>
+      </div>
+      <p class="results-note">Results from approved field entries, <%= results.period %>, as of <%= results.asOf %>.</p>
+    </div>
+  </section>
+
+    <section class="section pt-0">
+      <div class="container">
+        <figure class="photo-band">
+          <%- include('../partials/photo', { photo: band.photo, hint: band.hint, sizes: '(min-width: 1320px) 1296px, 100vw' }) %>
+          <% if (band.photo) { %><figcaption><%= band.photo.caption %> Shared with consent.</figcaption><% } %>
+        </figure>
+      </div>
+    </section>
+
+  <%- include('../partials/cta-band') %>
+</main>
+
+<%- include('../partials/footer') %>
