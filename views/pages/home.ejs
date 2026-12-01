@@ -18,11 +18,11 @@
         <div class="col-lg-6">
           <figure class="hero-art">
             <div class="hero-art__frame">
-              <%- include('../partials/photo', { photo: heroPhoto, eager: true, sizes: '(min-width: 1200px) 620px, (min-width: 992px) 50vw, 100vw', fallbackSrc: '/img/scene-pavilion.svg', fallbackAlt: 'Illustration of two adults talking at a community learning pavilion near the sea.' }) %>
+              <%- include('../partials/photo', { photo: hero.photo, hint: hero.hint, eager: true, sizes: '(min-width: 1200px) 620px, (min-width: 992px) 50vw, 100vw' }) %>
             </div>
             <p class="hero-art__stamp"><span class="eyebrow">Working together</span>More possibility.<br>Closer to home.</p>
             <figcaption class="hero-art__caption">
-              <span><%= heroPhoto ? heroPhoto.caption : 'Illustrative scene' %></span>
+              <span><%= hero.photo ? hero.photo.caption : '' %></span>
               <span>Solomon Islands</span>
             </figcaption>
           </figure>
@@ -97,7 +97,7 @@
           </div>
           <h3 class="section-title"><%= story.title %></h3>
           <p class="story__body"><%= story.body %></p>
-          <p class="story__note">Stories are anonymous or shared with recorded consent, including a guardian’s consent for any child.</p>
+          <p class="story__note">Stories are anonymous or shared with recorded consent. We never show children’s faces.</p>
           <a class="link-arrow" href="/our-work/<%= story.pillar %>">More from this pillar</a>
         </div>
       </div>

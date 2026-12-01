@@ -37,7 +37,7 @@ The public site follows the INTEX brief. Navigation is grouped the way the home 
 
 **Results are calculated, not typed.** Headline results, business numbers and map places come from `data/impact.js`, which totals demo *approved field entries* and reports an as-of date. When the field app and PostgreSQL exist, `approvedEntries` becomes a database query and nothing else changes. Places have real coordinates, so entries with GPS can be placed on the map automatically.
 
-**Photos need recorded consent.** `data/photos.js` is the photo register: a photo shows on the site only while its consent status is `approved`. Set it to `withdrawn` and the page falls back to an illustration. Photos with children need a guardian's consent. Originals live in `photos/originals/` (not served); `npm run photos` makes compressed web copies with metadata stripped, keeping pages under the brief's 1 MB first-load budget (home is about 260 KB).
+**Photos: no children's faces, and recorded consent.** `data/photos.js` is the photo register. A photo shows only while its consent status is `approved`, and a photo marked `includesChildren` never shows. Photos showing children belong in `photos/withheld/` (git-ignored), not the repo. Each place that takes a photo is a named **slot**; an empty slot shows a "Photo to be added" placeholder describing what fits. Originals live in `photos/originals/` (not served); `npm run photos` makes compressed web copies with metadata stripped, keeping pages under the brief's 1 MB first-load budget (home is about 260 KB).
 
 ## Project structure
 
@@ -69,7 +69,7 @@ test/                      node:test suite
 - **Change the look in `tokens.css`** first. Bootstrap components pick up the tokens through `--bs-*` variables.
 - **Demo content is labeled.** Anything fictional shows a "Demo data" tag: results, business profiles, stories, project-board problems and the spending breakdown. Numbers are described accurately (fee payments are not unique students; employees are a snapshot, not a running total).
 - **Placeholders are explicit.** Unconfirmed contact details, milestones, leadership, legal registration, partners, mission wording and values show as "Awaiting SRCA confirmation" or "Proposed" rather than invented content.
-- **Privacy on public pages.** No children's names, beneficiary addresses, receipts or personal contact details. Photos only with recorded consent. Map markers show approximate areas only.
+- **Privacy on public pages.** No children's faces in any photo, and no children's names, beneficiary addresses, receipts or personal contact details. Photos only with recorded consent. Map markers show approximate areas only.
 - **Accessibility.** Visible labels, an error summary that receives focus, statuses never shown by color alone, keyboard-friendly menu, skip link, focus outlines.
 
 ## Next steps

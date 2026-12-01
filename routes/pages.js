@@ -4,7 +4,7 @@
 const express = require('express');
 const content = require('../data/content');
 const impact = require('../data/impact');
-const { getPhoto, getPillarPhotos } = require('../data/photos');
+const { getSlot, getPillarPhotos } = require('../data/photos');
 const projectBoard = require('../data/university-projects');
 
 const router = express.Router();
@@ -23,7 +23,7 @@ router.get('/', (req, res) => {
   const places = impact.getPlaces();
   res.render('pages/home', {
     pageScripts: ['/js/impact-map.js'],
-    heroPhoto: getPhoto('village-visit'),
+    hero: getSlot('home-hero'),
     organization: content.organization,
     pillars: content.pillars,
     results: impact.getHeadlineResults(),
@@ -42,8 +42,8 @@ router.get('/about', (req, res) => {
   res.render('pages/about', {
     pageTitle: 'About Us',
     pageDescription: 'Who SRCA is: our history, mission, leadership, legal status and partners.',
-    founderPhoto: getPhoto('founders-community'),
-    memberPhoto: getPhoto('community-member'),
+    founders: getSlot('about-founders'),
+    community: getSlot('about-community'),
     organization: content.organization,
     pillars: content.pillars,
   });
@@ -59,7 +59,7 @@ router.get('/our-work', (req, res) => {
       stat: results.stats.find((stat) => stat.pillar === pillar.slug),
     })),
     results,
-    communityPhoto: getPhoto('children-beach'),
+    band: getSlot('our-work-band'),
   });
 });
 

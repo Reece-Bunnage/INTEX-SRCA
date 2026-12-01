@@ -31,16 +31,14 @@
     </div>
   </section>
 
-  <% if (communityPhoto) { %>
     <section class="section pt-0">
       <div class="container">
         <figure class="photo-band">
-          <%- include('../partials/photo', { photo: communityPhoto, sizes: '(min-width: 1320px) 1296px, 100vw' }) %>
-          <figcaption><%= communityPhoto.caption %> Shared with consent.</figcaption>
+          <%- include('../partials/photo', { photo: band.photo, hint: band.hint, sizes: '(min-width: 1320px) 1296px, 100vw' }) %>
+          <% if (band.photo) { %><figcaption><%= band.photo.caption %> Shared with consent.</figcaption><% } %>
         </figure>
       </div>
     </section>
-  <% } %>
 
   <%- include('../partials/cta-band') %>
 </main>

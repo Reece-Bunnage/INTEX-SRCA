@@ -104,34 +104,55 @@ test('business profiles show employees, start date and progress toward self-sust
   assert.match(page, /aria-valuenow="72"/, 'self-sustaining progress');
 });
 
-test('photos appear only while their consent is approved', async () => {
-  assert.ok((await html('/')).includes('/img/photos/village-visit-640.jpg'), 'approved photo shown');
+test('empty photo slots show a labelled placeholder', async () => {
+  const home = await html('/');
+  assert.ok(home.includes('Photo to be added'), 'hero placeholder');
+  assert.ok(home.includes('No children’s faces.'), 'placeholder says what fits');
+  assert.ok(!home.includes('/img/scene-pavilion.svg" width="640" height="440" alt="Illustration of two adults talking'), 'no illustration in the hero');
+});
 
-  const consent = photos['village-visit'].consent;
-  const original = consent.status;
+test('photos appear only while their consent is approved', async () => {
+  assert.ok((await html('/about')).includes('/img/photos/community-member-640.jpg'), 'approved photo shown');
+
+  const consent = photos['community-member'].consent;
   consent.status = 'withdrawn';
   try {
-    const page = await html('/');
-    assert.ok(!page.includes('village-visit'), 'withdrawn photo removed');
-    assert.ok(page.includes('/img/scene-pavilion.svg'), 'falls back to an illustration');
+    const page = await html('/about');
+    assert.ok(!page.includes('community-member'), 'withdrawn photo removed');
+    assert.ok(page.includes('Photo to be added'), 'replaced by a placeholder');
   } finally {
-    consent.status = original;
+    consent.status = 'approved';
   }
 });
 
-test('pillar pages show only consent-approved pillar photos', async () => {
-  const before = await html('/our-work/basic-needs');
-  assert.ok(!before.includes('home-repair-before'), 'pending photos stay off the page');
-  assert.ok(before.includes('once consent for each one is recorded'));
-
-  const consent = photos['home-repair-after'].consent;
-  consent.status = 'approved';
+test('a photo showing children never appears, even if approved', async () => {
+  const photo = photos['community-member'];
+  photo.includesChildren = true;
   try {
-    const after = await html('/our-work/basic-needs');
-    assert.ok(after.includes('/img/photos/home-repair-after-1280.jpg 960w'), 'real width in srcset');
+    assert.ok(!(await html('/about')).includes('community-member'));
   } finally {
-    consent.status = 'pending';
+    photo.includesChildren = false;
   }
+});
+
+test('every published photo file is registered and shows no children', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const dir = path.join(__dirname, '..', 'public', 'img', 'photos');
+  for (const file of fs.readdirSync(dir)) {
+    const name = file.replace(/-\d+\.jpg$/, '');
+    assert.ok(photos[name], `${file} is in the photo register`);
+    assert.equal(photos[name].includesChildren, false, `${file} shows no children`);
+  }
+});
+
+test('pillar pages show approved pillar photos, then placeholders', async () => {
+  const basicNeeds = await html('/our-work/basic-needs');
+  assert.ok(basicNeeds.includes('/img/photos/home-repair-before-640.jpg'), 'before photo');
+  assert.ok(basicNeeds.includes('/img/photos/home-repair-after-1280.jpg 960w'), 'real width in srcset');
+
+  const education = await html('/our-work/education');
+  assert.equal((education.match(/>Photo to be added</g) || []).length, 2, 'two placeholders when no photos yet');
 });
 
 // ------------------------------------------------------------ Inquiries

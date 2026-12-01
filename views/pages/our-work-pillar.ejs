@@ -93,20 +93,21 @@
           <h2 class="section-title" id="photos-title">Photos</h2>
         </div>
       </div>
-      <% if (pillarPhotos.approved.length) { %>
-        <div class="row g-4">
-          <% pillarPhotos.approved.forEach((photo) => { %>
-            <div class="col-md-6">
-              <figure class="photo-frame">
-                <%- include('../partials/photo', { photo, sizes: '(min-width: 768px) 50vw, 100vw' }) %>
-                <figcaption><%= photo.caption %> Shared with consent.</figcaption>
-              </figure>
-            </div>
-          <% }) %>
-        </div>
-      <% } else { %>
-        <p class="notice mb-0">Photos from this work will appear here once consent for each one is recorded.</p>
-      <% } %>
+      <%
+        // Approved photos first, then placeholders so there are always at least two.
+        const photoTiles = [...pillarPhotos, ...Array(Math.max(0, 2 - pillarPhotos.length)).fill(null)];
+        const photoHint = `A photo of SRCA’s ${pillar.title.toLowerCase()} work. No children’s faces.`;
+      %>
+      <div class="row g-4">
+        <% photoTiles.forEach((photo) => { %>
+          <div class="col-md-6">
+            <figure class="photo-frame">
+              <%- include('../partials/photo', { photo, hint: photoHint, sizes: '(min-width: 768px) 50vw, 100vw' }) %>
+              <% if (photo) { %><figcaption><%= photo.caption %> Shared with consent.</figcaption><% } %>
+            </figure>
+          </div>
+        <% }) %>
+      </div>
     </div>
   </section>
 
@@ -130,7 +131,7 @@
           </div>
         <% }) %>
       </div>
-      <p class="story__note mt-4">Real stories are anonymous or shared with recorded consent, including a guardian’s consent for any child. We never publish children’s names or home locations.</p>
+      <p class="story__note mt-4">Real stories are anonymous or shared with recorded consent. We never show children’s faces or publish their names or home locations.</p>
     </div>
   </section>
 

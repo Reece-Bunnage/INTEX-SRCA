@@ -668,6 +668,59 @@ img {
   object-fit: cover;
 }
 
+/* Placeholder where a photo will go */
+.photo-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: 100%;
+  min-height: 14rem;
+  height: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 1.5rem;
+  border: 2px dashed var(--srca-input-border);
+  border-radius: var(--srca-radius-lg);
+  background: var(--srca-tint);
+  color: var(--srca-text-muted);
+  text-align: center;
+}
+
+.hero-art__frame .photo-placeholder {
+  border-radius: inherit;
+  aspect-ratio: auto;
+}
+
+.photo-band .photo-placeholder {
+  aspect-ratio: 21 / 9;
+}
+
+.photo-frame--portrait .photo-placeholder {
+  aspect-ratio: 4 / 5;
+}
+
+.photo-placeholder__icon {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  background: var(--srca-surface);
+  color: var(--srca-accent);
+}
+
+.photo-placeholder__title {
+  font-family: var(--srca-font-heading);
+  font-size: 1.25rem;
+  color: var(--srca-text);
+}
+
+.photo-placeholder__hint {
+  max-width: 26rem;
+  font-size: 0.88rem;
+}
+
 .photo-frame figcaption,
 .photo-band figcaption {
   margin-top: 0.6rem;

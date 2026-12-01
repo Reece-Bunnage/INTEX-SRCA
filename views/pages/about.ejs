@@ -15,8 +15,8 @@
       <div class="row gy-5 gx-lg-5 align-items-center">
         <div class="col-lg-6">
           <figure class="photo-frame">
-            <%- include('../partials/photo', { photo: founderPhoto, sizes: '(min-width: 992px) 50vw, 100vw', fallbackSrc: '/img/scene-pavilion.svg', fallbackAlt: 'Illustration of two adults at a community learning pavilion near the sea.' }) %>
-            <% if (founderPhoto) { %><figcaption><%= founderPhoto.caption %> Shared with consent.</figcaption><% } %>
+            <%- include('../partials/photo', { photo: founders.photo, hint: founders.hint, sizes: '(min-width: 992px) 50vw, 100vw' }) %>
+            <% if (founders.photo) { %><figcaption><%= founders.photo.caption %> Shared with consent.</figcaption><% } %>
           </figure>
         </div>
         <div class="col-lg-6 about-copy">
@@ -109,8 +109,8 @@
         </div>
         <div class="col-lg-4">
           <figure class="photo-frame photo-frame--portrait">
-            <%- include('../partials/photo', { photo: memberPhoto, sizes: '(min-width: 992px) 33vw, 100vw', fallbackSrc: '/img/scene-water.svg', fallbackAlt: 'Illustration of a rainwater tank and handwashing station beside a school.' }) %>
-            <% if (memberPhoto) { %><figcaption><%= memberPhoto.caption %> Shared with consent.</figcaption><% } %>
+            <%- include('../partials/photo', { photo: community.photo, hint: community.hint, sizes: '(min-width: 992px) 33vw, 100vw' }) %>
+            <% if (community.photo) { %><figcaption><%= community.photo.caption %> Shared with consent.</figcaption><% } %>
           </figure>
         </div>
       </div>
