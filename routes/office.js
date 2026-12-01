@@ -473,11 +473,6 @@ router.post('/office/staff/:id', requireStaff('staff.manage'), (req, res, next) 
   done(res, '/office/staff', 'staff-updated');
 });
 
-router.post('/office/staff/:id/reset-mfa', requireStaff('staff.manage'), (req, res, next) => {
-  if (!demo.resetMfa(req.staffUser.id, req.params.id)) return next();
-  done(res, '/office/staff', 'mfa-reset');
-});
-
 // --------------------------------------------------------------- Exports
 
 const EXPORTS = {
@@ -529,7 +524,7 @@ const EXPORTS = {
     rows: () => demo.listStaff(),
     columns: [
       ['Name', (r) => r.name], ['Email', (r) => r.email], ['Role', (r) => r.roleLabel], ['Title', (r) => r.title], ['Active', (r) => (r.active ? 'Yes' : 'No')],
-      ['Two-step set up', (r) => (r.mfaEnrolled ? 'Yes' : 'No')], ['Assigned work', (r) => r.assignedKinds.map(demo.kindLabel)], ['Last sign-in', (r) => r.lastSignIn], ['Last phone contact', (r) => r.lastPhoneContact],
+      ['Assigned work', (r) => r.assignedKinds.map(demo.kindLabel)], ['Last sign-in', (r) => r.lastSignIn], ['Last phone contact', (r) => r.lastPhoneContact],
     ],
   },
 };

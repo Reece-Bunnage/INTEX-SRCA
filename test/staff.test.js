@@ -356,7 +356,12 @@ test('admins manage staff, but never remove the last administrator', async () =>
   let res = await post('/office/staff', { name: 'New Worker', email: 'new.worker@example.org', role: 'field_worker' }, admin);
   assert.match(await res.text(), /Choose at least one kind of work/);
   await post('/office/staff', { name: 'New Worker', email: 'new.worker@example.org', role: 'field_worker', assignedKinds: 'home_visit' }, admin);
-  assert.equal(demo.staffByEmail('new.worker@example.org').mfaEnrolled, false);
+  assert.equal(demo.staffByEmail('new.worker@example.org').active, true);
+  const staffPage = await (await get('/office/staff', admin)).text();
+  assert.doesNotMatch(staffPage, /two-step|recovery codes|reset-mfa/i);
+  assert.equal((await post('/office/staff/4/reset-mfa', {}, admin)).status, 404);
+  const staffCsv = await (await get('/office/exports/staff.csv', admin)).text();
+  assert.doesNotMatch(staffCsv, /two-step/i);
 
   res = await post('/office/staff/1', { role: 'viewer' }, admin);
   assert.match(res.headers.get('location'), /done=last-admin/);

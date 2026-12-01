@@ -67,6 +67,7 @@ router.post('/staff/sign-in', (req, res) => {
 });
 
 // Retained integration TODOs; these steps are not part of demo login.
+// TODO: Connect staff authentication and MFA: generate the secret on the server, show its QR code, and save it encrypted only after this code verifies.
 // TODO: Connect staff authentication and MFA (verify the code; if
 // "remember" is ticked, set a 30-day trusted-device cookie).
 // TODO: Connect staff authentication and MFA (save the encrypted secret
