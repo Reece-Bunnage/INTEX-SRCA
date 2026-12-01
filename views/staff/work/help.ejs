@@ -1,0 +1,34 @@
+<%- include('../partials/start') %>
+
+<h1>Help</h1>
+
+<div class="panel help-contact">
+  <span class="help-contact__avatar"><%- include('../../partials/icon', { iconName: 'user', size: 32 }) %></span>
+  <div>
+    <p class="mb-1"><strong>Office support</strong> <span class="muted">(fictional contact for the prototype)</span></p>
+    <p class="mb-0">Call or message Grace T. at the SR&amp;C office, Monday to Friday, 8am to 4pm.</p>
+    <%# TODO: Replace with the named support person and phone number SR&C confirms. %>
+  </div>
+</div>
+
+<h2>What the messages mean</h2>
+<ul class="card-list">
+  <li class="item-card"><%- include('../partials/status', { tone: 'local', label: 'Saved on this phone' }) %><p class="item-card__note">Your record is safe on the phone. It hasn’t gone to the office yet. You can finish it later.</p></li>
+  <li class="item-card"><%- include('../partials/status', { tone: 'offline', label: 'Waiting for internet' }) %><p class="item-card__note">Your record is finished and saved on the phone. We will send it when there is a connection. You don’t need to do anything.</p></li>
+  <li class="item-card"><%- include('../partials/status', { tone: 'info', label: 'Sent to office' }) %><p class="item-card__note">The office has your record. Staff will check it.</p></li>
+  <li class="item-card"><%- include('../partials/status', { tone: 'success', label: 'Record accepted' }) %><p class="item-card__note">The office checked your record. It’s done.</p></li>
+  <li class="item-card"><%- include('../partials/status', { tone: 'warning', label: 'Please make a change' }) %><p class="item-card__note">Open the record to read what the office asked for, then press <strong>Edit record</strong>.</p></li>
+  <li class="item-card"><%- include('../partials/status', { tone: 'offline', label: 'Photo not sent yet' }) %><p class="item-card__note">Your photo is saved on the phone. We will try again.</p></li>
+</ul>
+
+<h2>Common questions</h2>
+<div class="panel">
+  <h3>Can I close the app in the middle of a record?</h3>
+  <p>Yes. Each answer is saved on the phone as you go. Open <strong>My records</strong> to finish it.</p>
+  <h3>I made a mistake in a record I already saved</h3>
+  <p>If the office hasn’t checked it yet, call the office. If they asked for a change, open the record and press <strong>Edit record</strong>.</p>
+  <h3>Do people need to agree to a photo?</h3>
+  <p>Yes, if the photo shows a person. For anyone under 18, a parent or guardian must agree. Receipts don’t need agreement and stay private.</p>
+</div>
+
+<%- include('../partials/end') %>

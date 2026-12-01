@@ -1,0 +1,99 @@
+<%
+  // Staff workspaces (office and field worker). Usage:
+  //   include('../staff/partials/start')   with locals: pageTitle, staffMode ('work' | 'office' | 'auth'), flash
+  const mode = locals.staffMode || 'office';
+  const officeNav = [
+    { href: '/office', label: 'Home', icon: 'home', permission: 'office.use', exact: true },
+    { href: '/office/checks', label: 'Reports to check', icon: 'review', permission: 'records.view' },
+    { href: '/office/supporters', label: 'Supporters', icon: 'people', permission: 'supporters.view' },
+    { href: '/office/stories', label: 'Stories', icon: 'book', permission: 'content.view' },
+    { href: '/office/consent', label: 'Consent', icon: 'shield', permission: 'consent.view' },
+    { href: '/office/emails', label: 'Emails', icon: 'mail', permission: 'emails.view' },
+    { href: '/office/staff', label: 'Staff', icon: 'user', permission: 'staff.manage' },
+    { href: '/office/exports', label: 'Exports', icon: 'download', permission: 'exports.csv' },
+    { href: '/work', label: 'My work', icon: 'phone', permission: 'work.use' },
+  ];
+  const isHere = (item) => {
+    const path = currentPath.split('?')[0];
+    return item.exact ? path === item.href : path === item.href || path.startsWith(`${item.href}/`);
+  };
+%><!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title><%= pageTitle ? `${pageTitle} · SR&C staff` : 'SR&C staff' %></title>
+  <meta name="theme-color" content="#28533d">
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/staff.css">
+</head>
+<body class="staff staff--<%= mode %>">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="staff-app">
+    <header class="staff-header">
+      <div class="staff-header__inner">
+        <a class="staff-brand" href="<%= mode === 'work' ? '/work' : staffUser ? '/office' : '/staff/sign-in' %>">
+          <%- include('../../partials/logo-mark') %>
+          <span>
+            <span class="staff-brand__name">SR&amp;C</span>
+            <span class="staff-brand__space"><%= mode === 'work' ? 'Field work' : mode === 'auth' ? 'Staff sign-in' : 'Office' %></span>
+          </span>
+        </a>
+        <% if (staffUser) { %>
+          <div class="staff-header__user">
+            <span class="staff-header__name"><%- include('../../partials/icon', { iconName: 'user', size: 18 }) %> <%= staffUser.name %></span>
+            <form method="post" action="/staff/sign-out">
+              <button class="btn btn-sm btn-header" type="submit">Sign out</button>
+            </form>
+          </div>
+        <% } %>
+      </div>
+    </header>
+    <% if (mode === 'office' && staffUser) { %>
+      <aside class="office-sidebar">
+        <details class="office-menu" open>
+          <summary><%- include('../../partials/icon', { iconName: 'menu', size: 20 }) %> Office menu</summary>
+          <nav class="office-nav" aria-label="Office">
+            <p class="office-nav__heading">Your workspace</p>
+            <ul>
+              <% officeNav.filter((item) => can(item.permission)).forEach((item) => { %>
+              <li>
+                <a href="<%= item.href %>"<%- isHere(item) ? ' aria-current="page"' : '' %>>
+                  <%- include('../../partials/icon', { iconName: item.icon, size: 20 }) %>
+                  <span><%= item.label %></span>
+                </a>
+              </li>
+              <% }) %>
+            </ul>
+            <div class="office-sidebar__mission">
+              <%- include('../../partials/icon', { iconName: 'heart', size: 24 }) %>
+              <p>Teach a man to fish</p>
+              <span>Working alongside communities in the Solomon Islands.</span>
+              <div class="office-sidebar__pillars" aria-label="Education, basic needs and livelihoods">
+                <%- include('../../partials/icon', { iconName: 'cap', size: 20 }) %>
+                <%- include('../../partials/icon', { iconName: 'water', size: 20 }) %>
+                <%- include('../../partials/icon', { iconName: 'briefcase', size: 20 }) %>
+              </div>
+            </div>
+          </nav>
+        </details>
+      </aside>
+    <% } %>
+
+    <main id="main" class="staff-main staff-main--<%= mode %>" tabindex="-1">
+      <% if (mode === 'office') { %>
+        <p class="office-demo-note">Demo: fictional data. Changes are temporary and reset when the server restarts. Nothing is emailed or published.</p>
+      <% } %>
+      <% if (locals.flash) { %>
+        <div class="flash flash--<%= flash.tone || 'success' %>" role="status">
+          <%- include('../../partials/icon', { iconName: flash.tone === 'danger' ? 'alert' : 'checkCircle', size: 22 }) %>
+          <div>
+            <p class="flash__text"><%= flash.text %></p>
+            <% if (flash.demo !== false) { %><p class="flash__demo">Demo only: this change is not saved permanently.</p><% } %>
+          </div>
+        </div>
+      <% } %>

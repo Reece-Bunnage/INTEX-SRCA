@@ -1,0 +1,47 @@
+<%- include('../partials/start') %>
+
+<div class="page-head">
+  <div>
+    <h1>Supporters</h1>
+    <p class="muted">Messages from the website’s inquiry forms, and contacts added by staff.</p>
+  </div>
+  <% if (can('supporters.edit')) { %><a class="btn btn-primary" href="/office/supporters/new"><%- include('../../partials/icon', { iconName: 'plus', size: 22 }) %> Add a contact</a><% } %>
+</div>
+
+<form class="filters" method="get" action="/office/supporters" role="search" aria-label="Filter supporter messages">
+  <div><label class="form-label" for="q">Search</label><input class="form-control" id="q" name="q" value="<%= filters.q %>" placeholder="Name, email or words"></div>
+  <div><label class="form-label" for="status">Status</label>
+    <select class="form-select" id="status" name="status"><option value="">Any status</option><% statuses.forEach((s) => { %><option<%= filters.status === s ? ' selected' : '' %>><%= s %></option><% }) %></select></div>
+  <div><label class="form-label" for="type">Who’s asking</label>
+    <select class="form-select" id="type" name="type"><option value="">Anyone</option><% inquiryTypes.forEach((t) => { %><option value="<%= t.value %>"<%= filters.type === t.value ? ' selected' : '' %>><%= t.label %></option><% }) %></select></div>
+  <div><label class="form-label" for="assigned">Assigned to</label>
+    <select class="form-select" id="assigned" name="assigned">
+      <option value="">Anyone</option>
+      <option value="me"<%= filters.assigned === 'me' ? ' selected' : '' %>>Me</option>
+      <option value="none"<%= filters.assigned === 'none' ? ' selected' : '' %>>Nobody yet</option>
+      <% staff.forEach((p) => { %><option value="<%= p.id %>"<%= filters.assigned === String(p.id) ? ' selected' : '' %>><%= p.name %></option><% }) %>
+    </select></div>
+  <div class="form-check"><input class="form-check-input" type="checkbox" id="followUp" name="followUp" value="due"<%= filters.followUp ? ' checked' : '' %>><label class="form-check-label" for="followUp">Follow-up due</label></div>
+  <div class="d-flex gap-2"><button class="btn btn-primary" type="submit">Filter</button><a class="btn btn-outline-primary" href="/office/supporters">Clear</a></div>
+</form>
+
+<p role="status"><strong><%= inquiries.length %></strong> <%= inquiries.length === 1 ? 'message' : 'messages' %></p>
+
+<ul class="card-list">
+  <% inquiries.forEach((item) => { %>
+    <li class="item-card<%= item.followUpState === 'overdue' ? ' item-card--attention' : '' %>">
+      <a class="item-card__link" href="/office/supporters/<%= item.id %>"><%= item.contact.name %><%= item.contact.organization && item.contact.organization !== item.contact.name ? ` · ${item.contact.organization}` : '' %></a>
+      <div class="item-card__meta">
+        <%- include('../partials/status', { tone: item.status === 'New' ? 'info' : item.status === 'Closed' ? 'neutral' : item.status === 'Partner/Donor' ? 'success' : 'warning', label: item.status }) %>
+        <span><%= item.inquiryTypeLabel %> · <%= item.supportTypeLabel %></span>
+        <span><%= item.assignee ? `Assigned to ${item.assignee.name}` : 'Not assigned' %></span>
+        <span>Received <%= fmt.day(item.createdAt) %></span>
+        <% if (item.followUpLabel) { %><%- include('../partials/status', { tone: item.followUpState === 'overdue' ? 'danger' : item.followUpState === 'later' ? 'neutral' : 'warning', label: `${item.followUpLabel}: ${fmt.day(item.followUpOn)}` }) %><% } %>
+      </div>
+      <p class="item-card__note"><%= item.message.length > 140 ? `${item.message.slice(0, 140)}…` : item.message %></p>
+    </li>
+  <% }) %>
+</ul>
+<% if (!inquiries.length) { %><p>No messages match these filters.</p><% } %>
+
+<%- include('../partials/end') %>

@@ -1,0 +1,26 @@
+<%- include('../partials/start') %>
+
+<div class="page-head">
+  <div>
+    <h1>Emails</h1>
+    <p class="muted">Acknowledgments to supporters and notifications to staff that the system would send.</p>
+  </div>
+</div>
+
+<div class="notice notice--demo"><%- include('../../partials/icon', { iconName: 'mail', size: 22 }) %><div><p class="notice__title">Nothing is sent in the prototype</p><p>Each message below is a preview of an email that will be sent once email is connected. Acknowledgments never repeat the person’s message back to them, so the form can’t be used to send spam to someone else.</p></div></div>
+
+<ul class="card-list">
+  <% emails.forEach((email) => { %>
+    <li class="item-card">
+      <span class="item-card__title"><%= email.subject %></span>
+      <div class="item-card__meta">
+        <%- include('../partials/status', { tone: 'neutral', label: 'Not sent (demo)' }) %>
+        <span><%= email.kind %></span><span>To <%= email.to %></span><span><%= fmt.when(email.createdAt) %></span>
+        <% if (email.relatedHref) { %><a href="<%= email.relatedHref %>"><%= email.relatedLabel %></a><% } else if (email.relatedLabel) { %><span><%= email.relatedLabel %></span><% } %>
+      </div>
+      <details class="mt-2"><summary>Show the email</summary><pre class="email-body"><%= email.body %></pre></details>
+    </li>
+  <% }) %>
+</ul>
+
+<%- include('../partials/end') %>

@@ -1,0 +1,5 @@
+<%
+  // A status label: icon + words + color, never color alone.
+  // Usage: include('../partials/status', { tone: 'success', label: 'Accepted' })
+  const toneIcons = { success: 'checkCircle', info: 'send', warning: 'edit', danger: 'alert', neutral: 'file', local: 'phoneSaved', offline: 'wifiOff' };
+%><span class="status status--<%= tone %>"><%- include('../../partials/icon', { iconName: toneIcons[tone] || 'file', size: 18 }) %><span><%= label %></span></span>

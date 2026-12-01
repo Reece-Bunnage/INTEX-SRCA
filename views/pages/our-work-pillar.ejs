@@ -124,9 +124,13 @@
       <div class="row g-4">
         <% stories.forEach((story) => { %>
           <div class="col-lg-8">
-            <article class="story-card">
+            <article class="story-card<%= story.isPreview ? ' story-card--preview' : '' %>"<%- story.isPreview ? ' id="preview-story"' : '' %>>
+              <% if (story.photo) { %>
+                <img src="<%= story.photo.src %>" alt="<%= story.photo.alt %>" width="640" height="480" loading="lazy" class="story-card__photo">
+              <% } %>
               <h3><%= story.title %></h3>
               <p><%= story.body %></p>
+              <% if (story.personLabel) { %><p class="story__note mb-0">— <%= story.personLabel %>, shared with recorded consent</p><% } %>
             </article>
           </div>
         <% }) %>

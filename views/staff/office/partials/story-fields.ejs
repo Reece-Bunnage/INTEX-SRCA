@@ -1,0 +1,7 @@
+<%- include('../../partials/field', { name: 'title', label: 'Headline', value: values.title, error: errors.title, maxlength: 150 }) %>
+<%- include('../../partials/field', { name: 'pillar', label: 'Pillar', value: values.pillar, error: errors.pillar, options: pillars }) %>
+<%- include('../../partials/field', { name: 'body', label: 'Story', multiline: true, rows: 7, maxlength: 3000, value: values.body, error: errors.body, hint: 'Never include children’s names, home addresses, or details from receipts.' }) %>
+<%- include('../../partials/field', { name: 'personLabel', label: 'Name shown with the story', optional: true, value: values.personLabel, maxlength: 80, hint: 'Leave empty for an anonymous story. A name needs consent that covers names.' }) %>
+<%- include('../../partials/field', { name: 'consentId', label: 'Consent record', value: values.consentId || '', error: errors.consentId, hint: 'Needed if the story names or pictures someone, or is about a specific family.',
+  options: [{ value: '', label: 'None: anonymous story' }, ...consents.map((c) => ({ value: c.id, label: `${c.subjectName} · ${[c.covers.story && 'story', c.covers.name && 'name', c.covers.photo && 'photo'].filter(Boolean).join(', ')}${c.status === 'withdrawn' ? ' · WITHDRAWN' : ''}` }))] }) %>
+<%- include('../../partials/field', { name: 'changeNote', label: 'What changed?', optional: true, value: '', maxlength: 200, hint: 'A short note for the version history.' }) %>

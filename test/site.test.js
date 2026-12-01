@@ -72,7 +72,7 @@ test('the menu and footer mark the current page', async () => {
   assert.match(page, /href="\/our-work"[^>]*aria-current="page"/);
 });
 
-test('home shows the interactive map, headline results and both groups', async () => {
+test('home shows the interactive map, headline results and the About SR&C group', async () => {
   const page = await html('/');
   assert.ok(page.includes('data-impact-map'), 'interactive map');
   for (const place of impact.getPlaces()) {
@@ -82,10 +82,13 @@ test('home shows the interactive map, headline results and both groups', async (
   assert.ok(page.includes('From SR&amp;C’s approved program reports.'), 'source of the results');
   const strip = page.slice(page.indexOf('class="results-strip"'), page.indexOf('results-strip__meta'));
   assert.ok(!strip.includes('Demo data'), 'real results are not labelled as demo');
-  for (const href of ['/about', '/our-work/education', '/our-work#our-businesses', '/impact', '/get-involved/donors',
-    '/get-involved/universities', '/get-involved/businesses', '/university-projects', '/accountability']) {
+  for (const href of ['/about', '/our-work/education', '/our-work#our-businesses', '/impact']) {
     assert.ok(page.includes(`href="${href}"`), `home links to ${href}`);
   }
+  assert.ok(!page.includes('Find the path that fits you.'), 'Get Involved panel removed from home');
+  assert.ok(page.includes('From patched iron to a safe, raised home.'), 'real success story');
+  assert.ok(page.includes('home-repair-before-640.jpg') && page.includes('home-repair-after-640.jpg'), 'before and after photos');
+  assert.ok(!page.includes('Demo story'), 'home story is not fictional');
   assert.ok(page.includes('Our mission:'), 'mission');
 });
 

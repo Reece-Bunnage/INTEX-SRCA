@@ -1,0 +1,139 @@
+<%- include('../partials/start') %>
+<%
+  const d = record.details;
+  const labels = { student: 'Student', school: 'School', amount: 'Amount paid', currency: 'Currency', paidFor: 'For', household: 'Family or household', stage: 'Stage', peopleServed: 'People who will use it', needs: 'Needs', business: 'Business', employees: 'People working there', sales: 'Sales this month', salesCurrency: 'Sales currency', notes: 'Notes' };
+  const show = (value) => (Array.isArray(value) ? value.join(', ') : value);
+  const editable = Object.keys(d).filter((key) => typeof d[key] !== 'object');
+%>
+
+<a class="back-link" href="/office/checks"><%- include('../../partials/icon', { iconName: 'back', size: 22 }) %> Reports to check</a>
+
+<div class="page-head">
+  <div>
+    <% if (queuePosition) { %><p class="step-label mb-1">Report <%= queuePosition.index %> of <%= queuePosition.total %> to check</p><% } %>
+    <h1><%= record.title %></h1>
+    <p class="muted">By <%= record.worker ? record.worker.name : 'Unknown' %> · work done <%= fmt.day(record.occurredOn) %> · sent <%= fmt.when(record.sentAt) %> · version <%= record.version %></p>
+  </div>
+  <%- include('../partials/status', { tone: record.statusTone, label: record.statusLabel }) %>
+</div>
+
+<% if (record.openConflicts.length) { %>
+  <% record.openConflicts.forEach((conflict) => { %>
+    <section class="panel" aria-labelledby="conflict-<%= conflict.id %>">
+      <h2 id="conflict-<%= conflict.id %>" class="mt-0">Two copies of this record</h2>
+      <p>The worker changed version <%= conflict.baseVersion %> on their phone, but the office had already changed it (now version <%= conflict.serverVersion %>). Both copies are kept. Choose which to keep.</p>
+      <div class="compare">
+        <% [['Office copy', conflict.officeCopy, 'building'], ['Phone copy', conflict.phoneCopy, 'phone']].forEach(([title, copy, iconName]) => { %>
+          <div class="panel mb-0">
+            <h3><%- include('../../partials/icon', { iconName, size: 20 }) %> <%= title %></h3>
+            <dl class="facts">
+              <% Object.entries(copy.details).forEach(([key, value]) => { %>
+                <% const differs = JSON.stringify(conflict.officeCopy.details[key]) !== JSON.stringify(conflict.phoneCopy.details[key]); %>
+                <dt><%= labels[key] || key %></dt><dd><%= show(value) || '—' %><% if (differs) { %> <strong>(different)</strong><% } %></dd>
+              <% }) %>
+              <dt>Date</dt><dd><%= fmt.day(copy.occurredOn) %></dd>
+              <dt>Community</dt><dd><%= copy.community || '—' %></dd>
+            </dl>
+          </div>
+        <% }) %>
+      </div>
+      <% if (canReview) { %>
+        <div class="btn-row">
+          <form method="post" action="/office/checks/<%= record.id %>/conflicts/<%= conflict.id %>"><input type="hidden" name="choice" value="kept_office"><button class="btn btn-outline-primary" type="submit">Keep the office copy</button></form>
+          <form method="post" action="/office/checks/<%= record.id %>/conflicts/<%= conflict.id %>"><input type="hidden" name="choice" value="used_phone"><button class="btn btn-primary" type="submit">Use the phone copy</button></form>
+        </div>
+      <% } %>
+    </section>
+  <% }) %>
+<% } %>
+
+<div class="layout-2col">
+  <div>
+    <section class="panel">
+      <h2 class="mt-0">Details</h2>
+      <dl class="facts">
+        <dt>Type</dt><dd><%= record.kindLabel %></dd>
+        <% Object.entries(d).forEach(([key, value]) => { %>
+          <% if (value !== '' && value !== null && !(Array.isArray(value) && !value.length)) { %><dt><%= labels[key] || key %></dt><dd><%= show(value) %></dd><% } %>
+        <% }) %>
+        <dt>Date of work</dt><dd><%= fmt.day(record.occurredOn) %></dd>
+        <dt>Community</dt><dd><%= record.community || '—' %></dd>
+        <dt>Location</dt><dd><%= record.location ? `${record.location.lat}, ${record.location.lon} (about ${Math.round(record.location.accuracy || 0)} m)` : 'Not recorded' %></dd>
+      </dl>
+    </section>
+
+    <section class="panel">
+      <h2 class="mt-0">Evidence</h2>
+      <% if (!showEvidence) { %>
+        <p><%- include('../../partials/icon', { iconName: 'lock', size: 20 }) %> Receipts and photos are only shown to staff who check reports.</p>
+      <% } else { %>
+        <% if (record.photosExpected > record.photosReceived) { %>
+          <div class="notice notice--offline"><%- include('../../partials/icon', { iconName: 'image', size: 22 }) %><p><%= record.photosReceived %> of <%= record.photosExpected %> photos received. The rest are still on the worker’s phone and will arrive when it connects.</p></div>
+        <% } %>
+        <% if (record.photos.length) { %>
+          <div class="evidence">
+            <% record.photos.forEach((photo, i) => { %>
+              <figure>
+                <img src="<%= photo.src %>" alt="<%= photo.kind === 'receipt' ? 'Receipt photo' : `Photo ${i + 1}` %> sent by <%= record.worker ? record.worker.name : 'the worker' %>">
+                <figcaption>
+                  <strong><%= photo.kind === 'receipt' ? 'Receipt (private)' : `Photo ${i + 1}` %></strong>
+                  <% if (photo.kind === 'photo') { %><br>
+                    <% if (!photo.showsPerson) { %>No people shown.
+                    <% } else if (photo.consentGiven) { %>Shows <%= photo.subjectIsChild ? 'a child' : 'a person' %>. Agreement from <%= photo.consentBy %>.<% if (photo.subjectIsChild) { %> Never used publicly.<% } %>
+                    <% } else { %>Shows a person. <strong>No agreement: private to the office.</strong><% } %>
+                  <% } %>
+                </figcaption>
+              </figure>
+            <% }) %>
+          </div>
+        <% } else if (!record.photosExpected) { %>
+          <p>No photos with this record.</p>
+        <% } %>
+      <% } %>
+    </section>
+  </div>
+
+  <div>
+    <% if (canReview && record.status === 'submitted') { %>
+      <section class="panel">
+        <h2 class="mt-0">Your decision</h2>
+        <form method="post" action="/office/checks/<%= record.id %>/accept">
+          <button class="btn btn-primary w-100" type="submit"><%- include('../../partials/icon', { iconName: 'checkCircle', size: 22 }) %> Accept record</button>
+        </form>
+        <hr>
+        <%- include('../../partials/error-summary') %>
+        <form method="post" action="/office/checks/<%= record.id %>/request-change" novalidate>
+          <%- include('../partials/field', { name: 'note', label: 'Ask for a change', hint: 'The worker sees exactly what you write. Say what to fix, in plain words.', multiline: true, rows: 4, maxlength: 1000, value: values.note, error: errors.note }) %>
+          <button class="btn btn-outline-primary w-100" type="submit"><%- include('../../partials/icon', { iconName: 'edit', size: 22 }) %> Ask for a change</button>
+        </form>
+      </section>
+    <% } else if (record.status === 'changes_requested') { %>
+      <div class="notice notice--warning"><%- include('../../partials/icon', { iconName: 'edit', size: 22 }) %><div><p class="notice__title">Change requested<%= record.reviewer ? ` by ${record.reviewer.name}` : '' %></p><p>“<%= record.reviewNote %>”</p></div></div>
+    <% } else if (record.status === 'accepted') { %>
+      <div class="notice notice--success"><%- include('../../partials/icon', { iconName: 'checkCircle', size: 22 }) %><p>Accepted<%= record.reviewer ? ` by ${record.reviewer.name}` : '' %> on <%= fmt.when(record.reviewedAt) %>.</p></div>
+    <% } %>
+
+    <% if (canReview && editable.length) { %>
+      <details class="panel">
+        <summary><strong>Correct details</strong> (office)</summary>
+        <p class="muted mt-2">For small fixes the office can make itself. This creates a new version. If the worker is changing the same record on their phone, both copies are kept for comparison.</p>
+        <form method="post" action="/office/checks/<%= record.id %>/correct">
+          <% editable.forEach((key) => { %>
+            <%- include('../partials/field', { name: `d_${key}`, id: `c-${key}`, label: labels[key] || key, value: d[key] }) %>
+          <% }) %>
+          <button class="btn btn-outline-primary w-100" type="submit">Save correction</button>
+        </form>
+      </details>
+    <% } %>
+
+    <section class="panel">
+      <h2 class="mt-0">History</h2>
+      <% if (record.history.length) { %>
+        <ul class="timeline"><% record.history.forEach((entry) => { %><li><%= entry.authorName %>: <%= entry.summary %><time datetime="<%= entry.createdAt %>"><%= fmt.when(entry.createdAt) %></time></li><% }) %></ul>
+      <% } else { %><p class="muted">Sent <%= fmt.when(record.sentAt) %>. No other changes during this demo.</p><% } %>
+      <p class="muted">Worker’s phone last contacted the office: <%= record.worker && record.worker.lastPhoneContact ? fmt.when(record.worker.lastPhoneContact) : 'unknown' %>. The office can’t see records still on a phone.</p>
+    </section>
+  </div>
+</div>
+
+<%- include('../partials/end') %>

@@ -1,0 +1,44 @@
+<%- include('../partials/start') %>
+
+<div class="page-head">
+  <div>
+    <h1>Reports to check</h1>
+    <p class="muted">Records sent by field workers. Open one at a time to check its evidence.</p>
+  </div>
+</div>
+
+<ul class="tabs">
+  <li><a href="/office/checks"<%- tab === 'to-check' ? ' aria-current="page"' : '' %>>Reports to check <span class="count"><%= counts.toCheck %></span></a></li>
+  <li><a href="/office/checks?tab=changes"<%- tab === 'changes' ? ' aria-current="page"' : '' %>>Reports needing changes <span class="count"><%= counts.changes %></span></a></li>
+  <li><a href="/office/checks?tab=accepted"<%- tab === 'accepted' ? ' aria-current="page"' : '' %>>Accepted</a></li>
+</ul>
+
+<% if (tab === 'changes') { %><p>Waiting for the worker to make the change you asked for. They’ll come back to “Reports to check” when sent again.</p><% } %>
+
+<% if (records.length) { %>
+  <% if (tab === 'to-check') { %>
+    <p><a class="btn btn-primary" href="/office/checks/<%= records[0].id %>">Start checking (oldest first)</a></p>
+  <% } %>
+  <ul class="card-list">
+    <% records.forEach((record) => { %>
+      <li class="item-card<%= record.openConflicts.length ? ' item-card--attention' : '' %>">
+        <a class="item-card__link" href="/office/checks/<%= record.id %>"><%= record.title %></a>
+        <div class="item-card__meta">
+          <%- include('../partials/status', { tone: record.statusTone, label: record.statusLabel }) %>
+          <span>By <%= record.worker ? record.worker.name : 'Unknown' %></span>
+          <span>Work done <%= fmt.day(record.occurredOn) %></span>
+          <span>Sent <%= fmt.when(record.sentAt) %></span>
+          <% if (record.photosExpected > record.photosReceived) { %>
+            <%- include('../partials/status', { tone: 'offline', label: `${record.photosReceived} of ${record.photosExpected} photos received` }) %>
+          <% } %>
+          <% if (record.openConflicts.length) { %><%- include('../partials/status', { tone: 'danger', label: 'Two copies to compare' }) %><% } %>
+        </div>
+        <% if (tab === 'changes' && record.reviewNote) { %><p class="item-card__note">You asked: “<%= record.reviewNote %>”</p><% } %>
+      </li>
+    <% }) %>
+  </ul>
+<% } else { %>
+  <div class="notice notice--success"><%- include('../../partials/icon', { iconName: 'checkCircle', size: 22 }) %><p><%= tab === 'to-check' ? 'Nothing to check. Well done.' : 'No records here.' %></p></div>
+<% } %>
+
+<%- include('../partials/end') %>

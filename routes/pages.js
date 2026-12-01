@@ -4,8 +4,7 @@
 const express = require('express');
 const content = require('../data/content');
 const impact = require('../data/impact');
-const { getSlot, getPillarPhotos } = require('../data/photos');
-const projectBoard = require('../data/university-projects');
+const { getSlot, getPillarPhotos, getPhoto } = require('../data/photos');
 
 const router = express.Router();
 
@@ -30,9 +29,11 @@ router.get('/', (req, res) => {
     places,
     mapPlaces: mapData(places),
     businesses: impact.getBusinesses(),
-    story: content.stories.find((story) => story.pillar === 'basic-needs'),
-    audiencePaths: content.audiencePaths,
-    openProblemCount: projectBoard.listProblems().length,
+    story: {
+      ...content.featuredStory,
+      beforePhoto: getPhoto(content.featuredStory.before),
+      afterPhoto: getPhoto(content.featuredStory.after),
+    },
   });
 });
 
@@ -69,11 +70,10 @@ router.get('/our-work', (req, res) => {
   });
 });
 
-router.get('/our-work/:pillar', (req, res, next) => {
-  const pillar = findPillar(req.params.pillar);
-  if (!pillar) return next();
+/** Everything a pillar page shows. Also used by the office story preview. */
+function pillarPageData(pillar) {
   const results = impact.getHeadlineResults();
-  res.render('pages/our-work-pillar', {
+  return {
     pageTitle: pillar.title,
     pageDescription: pillar.intro,
     pillar,
@@ -83,7 +83,13 @@ router.get('/our-work/:pillar', (req, res, next) => {
     pillarPhotos: getPillarPhotos(pillar.slug),
     stat: results.stats.find((s) => s.pillar === pillar.slug),
     results,
-  });
+  };
+}
+
+router.get('/our-work/:pillar', (req, res, next) => {
+  const pillar = findPillar(req.params.pillar);
+  if (!pillar) return next();
+  res.render('pages/our-work-pillar', pillarPageData(pillar));
 });
 
 // Our Businesses is a section of Our Work; keep the old address working.
@@ -128,3 +134,4 @@ router.get('/privacy', (req, res) => {
 });
 
 module.exports = router;
+module.exports.pillarPageData = pillarPageData;

@@ -1,0 +1,520 @@
+// Office workspace: checking field reports, supporters (CRM), stories,
+// consent, email outbox, staff accounts and CSV exports.
+//
+// Every page reads and changes TEMPORARY demo state (data/office-demo.js).
+// TODO: Enforce role permissions on the server. requireStaff(permission)
+// marks where each check belongs; the backend API must repeat it.
+
+const express = require('express');
+const content = require('../data/content');
+const demo = require('../data/office-demo');
+const mock = require('../data/mock/work-records');
+const { loadStaff, requireStaff } = require('../lib/demo-session');
+const { flashFromQuery } = require('../lib/staff-flash');
+const { ROLES, can } = require('../lib/permissions');
+const { toCsv } = require('../lib/csv');
+const { pillarPageData } = require('./pages');
+
+const router = express.Router();
+router.use('/office', loadStaff, flashFromQuery);
+
+const text = (value, max = 2000) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
+const toList = (value) => (Array.isArray(value) ? value : value === undefined ? [] : [value]);
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const hasErrors = (errors) => Object.keys(errors).length > 0;
+
+const dateTime = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+const dateOnly = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const formatters = {
+  when: (iso) => (iso ? dateTime.format(new Date(iso)) : '—'),
+  day: (iso) => (iso ? dateOnly.format(new Date(`${String(iso).slice(0, 10)}T00:00:00Z`)) : '—'),
+};
+
+function page(res, view, data = {}) {
+  res.status(data.status || 200).render(`staff/office/${view}`, {
+    staffMode: 'office', errors: {}, values: {}, fmt: formatters, ...data,
+  });
+}
+
+const done = (res, path, key) => res.redirect(303, `${path}${path.includes('?') ? '&' : '?'}done=${key}`);
+
+// ---------------------------------------------------------------- Home
+
+router.get('/office', requireStaff('office.use'), (req, res) => {
+  page(res, 'dashboard', {
+    pageTitle: 'Office',
+    summary: demo.officeSummary(req.staffUser.id),
+    myInquiries: demo.listInquiries({ assigned: 'me', userId: req.staffUser.id }).filter((item) => item.status !== 'Closed').slice(0, 5),
+    dueFollowUps: demo.listInquiries({ followUp: 'due' }).slice(0, 5),
+    activity: demo.recentActivity(8),
+  });
+});
+
+// ------------------------------------------------- Reports to check
+
+router.get('/office/checks', requireStaff('records.view'), (req, res) => {
+  const tab = req.query.tab === 'changes' ? 'changes' : req.query.tab === 'accepted' ? 'accepted' : 'to-check';
+  const status = { 'to-check': 'submitted', changes: 'changes_requested', accepted: 'accepted' }[tab];
+  page(res, 'checks', {
+    pageTitle: 'Reports to check',
+    tab,
+    records: demo.listRecords({ status }),
+    counts: { toCheck: demo.listRecords({ status: 'submitted' }).length, changes: demo.listRecords({ status: 'changes_requested' }).length },
+  });
+});
+
+function renderCheck(req, res, record, extra = {}) {
+  const queue = demo.listRecords({ status: 'submitted' });
+  const position = queue.findIndex((item) => item.id === record.id);
+  page(res, 'check', {
+    pageTitle: record.title,
+    record,
+    queuePosition: position >= 0 ? { index: position + 1, total: queue.length } : null,
+    showEvidence: can(req.staffUser, 'records.evidence'),
+    canReview: can(req.staffUser, 'records.review'),
+    ...extra,
+  });
+}
+
+router.get('/office/checks/:id', requireStaff('records.view'), (req, res, next) => {
+  const record = demo.getRecord(req.params.id);
+  if (!record) return next();
+  renderCheck(req, res, record);
+});
+
+/** After a decision, go to the next report waiting, so staff check one at a time. */
+function nextInQueue(currentId) {
+  const next = demo.listRecords({ status: 'submitted' }).find((item) => item.id !== currentId);
+  return next ? `/office/checks/${next.id}` : '/office/checks';
+}
+
+router.post('/office/checks/:id/accept', requireStaff('records.review'), (req, res, next) => {
+  if (!demo.acceptRecord(req.staffUser.id, req.params.id)) return next();
+  done(res, nextInQueue(req.params.id), 'accepted');
+});
+
+router.post('/office/checks/:id/request-change', requireStaff('records.review'), (req, res, next) => {
+  const record = demo.getRecord(req.params.id);
+  if (!record) return next();
+  const note = text(req.body.note, 1000);
+  if (!note) {
+    return renderCheck(req, res, record, { status: 422, errors: { note: 'Write what the worker needs to change, in plain words.' }, values: { note } });
+  }
+  demo.requestChange(req.staffUser.id, record.id, note);
+  done(res, nextInQueue(record.id), 'change-requested');
+});
+
+router.post('/office/checks/:id/correct', requireStaff('records.review'), (req, res, next) => {
+  const record = demo.getRecord(req.params.id);
+  if (!record) return next();
+  const editable = Object.keys(record.details).filter((key) => typeof record.details[key] !== 'object');
+  const changes = {};
+  for (const key of editable) if (req.body[`d_${key}`] !== undefined) changes[key] = text(req.body[`d_${key}`], 500);
+  demo.correctRecord(req.staffUser.id, record.id, changes);
+  done(res, `/office/checks/${record.id}`, 'corrected');
+});
+
+router.post('/office/checks/:id/conflicts/:conflictId', requireStaff('records.review'), (req, res, next) => {
+  const choice = req.body.choice === 'used_phone' ? 'used_phone' : 'kept_office';
+  if (!demo.resolveConflict(req.staffUser.id, req.params.id, req.params.conflictId, choice)) return next();
+  done(res, `/office/checks/${req.params.id}`, 'conflict-resolved');
+});
+
+// ------------------------------------------------------------ Supporters
+
+const STATUSES = ['New', 'Contacted', 'In conversation', 'Partner/Donor', 'Closed'];
+
+router.get('/office/supporters', requireStaff('supporters.view'), (req, res) => {
+  const filters = {
+    status: STATUSES.includes(req.query.status) ? req.query.status : '',
+    type: content.inquiryTypes.some((t) => t.value === req.query.type) ? req.query.type : '',
+    assigned: text(req.query.assigned, 10),
+    followUp: req.query.followUp === 'due' ? 'due' : '',
+    q: text(req.query.q, 100),
+  };
+  page(res, 'supporters', {
+    pageTitle: 'Supporters',
+    filters,
+    inquiries: demo.listInquiries({ ...filters, userId: req.staffUser.id }),
+    statuses: STATUSES,
+    inquiryTypes: content.inquiryTypes,
+    staff: demo.reviewers(),
+  });
+});
+
+function contactFields(body) {
+  const values = {
+    name: text(body.name, 150), email: text(body.email, 254), phone: text(body.phone, 40),
+    organization: text(body.organization, 150), role: text(body.role, 100), country: text(body.country, 100),
+    newsletter: body.newsletter === 'yes',
+  };
+  const errors = {};
+  if (!values.name) errors.name = 'Enter the person or organization’s name.';
+  if (values.email && !EMAIL.test(values.email)) errors.email = 'Enter an email address like name@example.com.';
+  if (!values.email && !values.phone) errors.email = 'Enter an email address or a phone number.';
+  return { values, errors };
+}
+
+router.get('/office/supporters/new', requireStaff('supporters.edit'), (req, res) => {
+  page(res, 'contact-form', { pageTitle: 'Add a contact', mode: 'new', inquiryTypes: content.inquiryTypes, values: { inquiryType: 'donor' } });
+});
+
+router.post('/office/supporters', requireStaff('supporters.edit'), (req, res) => {
+  const { values, errors } = contactFields(req.body);
+  values.inquiryType = text(req.body.inquiryType, 30);
+  values.message = text(req.body.message, 2000);
+  if (hasErrors(errors)) return page(res, 'contact-form', { status: 422, pageTitle: 'Add a contact', mode: 'new', inquiryTypes: content.inquiryTypes, values, errors });
+  // TODO: Save contact changes when the backend is available.
+  const { inquiry } = demo.createContact(req.staffUser.id, values);
+  done(res, `/office/supporters/${inquiry.id}`, 'contact-added');
+});
+
+function renderInquiry(req, res, inquiry, extra = {}) {
+  page(res, 'supporter', {
+    pageTitle: inquiry.contact.name,
+    inquiry,
+    statuses: STATUSES,
+    staff: demo.reviewers(),
+    canEdit: can(req.staffUser, 'supporters.edit'),
+    canDelete: can(req.staffUser, 'supporters.delete'),
+    ...extra,
+  });
+}
+
+router.get('/office/supporters/:id', requireStaff('supporters.view'), (req, res, next) => {
+  // TODO: Load contacts from the backend API.
+  const inquiry = demo.getInquiry(req.params.id);
+  if (!inquiry) return next();
+  renderInquiry(req, res, inquiry);
+});
+
+router.post('/office/supporters/:id/update', requireStaff('supporters.edit'), (req, res, next) => {
+  const inquiry = demo.getInquiry(req.params.id);
+  if (!inquiry) return next();
+  const errors = {};
+  const status = STATUSES.includes(req.body.status) ? req.body.status : inquiry.status;
+  const assignedTo = req.body.assignedTo ? Number(req.body.assignedTo) : null;
+  if (assignedTo && !demo.reviewers().some((person) => person.id === assignedTo)) errors.assignedTo = 'Choose someone from the list.';
+  const followUpOn = text(req.body.followUpOn, 10);
+  if (followUpOn && !ISO_DATE.test(followUpOn)) errors.followUpOn = 'Enter the follow-up date.';
+  if (hasErrors(errors)) return renderInquiry(req, res, inquiry, { status: 422, errors });
+  // TODO: Save contact changes when the backend is available.
+  demo.updateInquiry(req.staffUser.id, inquiry.id, { status, assignedTo, followUpOn: followUpOn || null, followUpNote: text(req.body.followUpNote, 300) });
+  done(res, `/office/supporters/${inquiry.id}`, 'inquiry-updated');
+});
+
+router.post('/office/supporters/:id/notes', requireStaff('supporters.edit'), (req, res, next) => {
+  const inquiry = demo.getInquiry(req.params.id);
+  if (!inquiry) return next();
+  const body = text(req.body.note, 2000);
+  if (!body) return renderInquiry(req, res, inquiry, { status: 422, errors: { note: 'Write the note before adding it.' } });
+  demo.addNote(req.staffUser.id, inquiry.id, body);
+  done(res, `/office/supporters/${inquiry.id}#notes`, 'note-added');
+});
+
+router.get('/office/supporters/:id/contact', requireStaff('supporters.edit'), (req, res, next) => {
+  const inquiry = demo.getInquiry(req.params.id);
+  if (!inquiry) return next();
+  page(res, 'contact-form', { pageTitle: `Edit ${inquiry.contact.name}`, mode: 'edit', inquiry, values: inquiry.contact });
+});
+
+router.post('/office/supporters/:id/contact', requireStaff('supporters.edit'), (req, res, next) => {
+  const inquiry = demo.getInquiry(req.params.id);
+  if (!inquiry) return next();
+  const { values, errors } = contactFields(req.body);
+  if (hasErrors(errors)) return page(res, 'contact-form', { status: 422, pageTitle: `Edit ${inquiry.contact.name}`, mode: 'edit', inquiry, values, errors });
+  demo.updateContact(req.staffUser.id, inquiry.contactId, values, inquiry.id);
+  done(res, `/office/supporters/${inquiry.id}`, 'contact-updated');
+});
+
+router.post('/office/supporters/:id/delete-contact', requireStaff('supporters.delete'), (req, res, next) => {
+  const inquiry = demo.getInquiry(req.params.id);
+  if (!inquiry) return next();
+  demo.deleteContact(req.staffUser.id, inquiry.contactId);
+  done(res, '/office/supporters', 'contact-deleted');
+});
+
+// --------------------------------------------------------------- Stories
+
+const PILLARS = content.pillars.map((pillar) => ({ value: pillar.slug, label: pillar.title }));
+
+function storyFields(body) {
+  const values = {
+    title: text(body.title, 150), pillar: text(body.pillar, 30), body: text(body.body, 3000),
+    personLabel: text(body.personLabel, 80), consentId: body.consentId ? Number(body.consentId) : null, changeNote: text(body.changeNote, 200),
+  };
+  const errors = {};
+  if (!values.title) errors.title = 'Enter a headline.';
+  if (!PILLARS.some((pillar) => pillar.value === values.pillar)) errors.pillar = 'Choose a pillar.';
+  if (!values.body) errors.body = 'Write the story.';
+  if (values.consentId && !demo.getConsent(values.consentId)) errors.consentId = 'Choose a consent record from the list.';
+  return { values, errors };
+}
+
+const storyFormData = () => ({ pillars: PILLARS, consents: demo.listConsents() });
+
+router.get('/office/stories', requireStaff('content.view'), (req, res) => {
+  page(res, 'stories', { pageTitle: 'Stories', stories: demo.listStories() });
+});
+
+router.get('/office/stories/new', requireStaff('content.edit'), (req, res) => {
+  page(res, 'story-form', { pageTitle: 'New story', story: null, ...storyFormData(), values: { pillar: 'education' } });
+});
+
+router.post('/office/stories', requireStaff('content.edit'), (req, res) => {
+  const { values, errors } = storyFields(req.body);
+  if (hasErrors(errors)) return page(res, 'story-form', { status: 422, pageTitle: 'New story', story: null, ...storyFormData(), values, errors });
+  // TODO: Persist drafts, version history, and consent records in the backend.
+  const story = demo.saveStoryDraft(req.staffUser.id, null, values);
+  done(res, `/office/stories/${story.id}`, 'draft-saved');
+});
+
+router.get('/office/stories/:id', requireStaff('content.view'), (req, res, next) => {
+  const story = demo.getStory(req.params.id);
+  if (!story) return next();
+  page(res, 'story', { pageTitle: story.latest.title, story, ...storyFormData(), values: story.latest, error: req.query.error });
+});
+
+router.post('/office/stories/:id', requireStaff('content.edit'), (req, res, next) => {
+  const story = demo.getStory(req.params.id);
+  if (!story) return next();
+  const { values, errors } = storyFields(req.body);
+  if (hasErrors(errors)) return page(res, 'story', { status: 422, pageTitle: story.latest.title, story, ...storyFormData(), values, errors });
+  demo.saveStoryDraft(req.staffUser.id, story.id, values);
+  done(res, `/office/stories/${story.id}`, 'draft-saved');
+});
+
+router.post('/office/stories/:id/publish', requireStaff('content.publish'), (req, res, next) => {
+  const story = demo.getStory(req.params.id);
+  if (!story) return next();
+  const result = demo.publishStory(req.staffUser.id, story.id);
+  if (result.error) return page(res, 'story', { status: 422, pageTitle: story.latest.title, story, ...storyFormData(), values: story.latest, publishError: result.error });
+  done(res, `/office/stories/${story.id}`, 'published');
+});
+
+router.post('/office/stories/:id/unpublish', requireStaff('content.publish'), (req, res, next) => {
+  if (!demo.unpublishStory(req.staffUser.id, req.params.id)) return next();
+  done(res, `/office/stories/${req.params.id}`, 'unpublished');
+});
+
+router.post('/office/stories/:id/restore/:versionNo', requireStaff('content.edit'), (req, res, next) => {
+  if (!demo.restoreStoryVersion(req.staffUser.id, req.params.id, req.params.versionNo)) return next();
+  done(res, `/office/stories/${req.params.id}`, 'restored');
+});
+
+/** The real public pillar page, with this draft added, behind a preview banner. */
+router.get('/office/stories/:id/preview', requireStaff('content.view'), (req, res, next) => {
+  const story = demo.getStory(req.params.id);
+  if (!story) return next();
+  const draft = demo.previewStory(story, req.query.version);
+  const pillar = content.pillars.find((item) => item.slug === draft.pillar);
+  const data = pillarPageData(pillar);
+  res.set('X-Robots-Tag', 'noindex');
+  res.render('pages/our-work-pillar', {
+    ...data,
+    stories: [{ ...draft, isPreview: true }, ...data.stories.filter((item) => item.slug !== story.slug)],
+    previewBanner: {
+      text: `Preview of “${draft.title}” (not published). This is how it would appear on the ${pillar.title} page.`,
+      backHref: `/office/stories/${story.id}`,
+    },
+  });
+});
+
+// --------------------------------------------------------------- Consent
+
+const METHODS = ['Signed form', 'Verbal, witnessed', 'Online form', 'Other'];
+
+function renderConsent(req, res, extra = {}) {
+  page(res, 'consent', {
+    pageTitle: 'Consent',
+    consents: demo.listConsents(),
+    requests: demo.listWithdrawalRequests(),
+    sitePhotos: demo.listSitePhotos(),
+    methods: METHODS,
+    canEdit: can(req.staffUser, 'consent.edit'),
+    values: { method: 'Signed form', givenOn: new Date().toISOString().slice(0, 10) },
+    ...extra,
+  });
+}
+
+router.get('/office/consent', requireStaff('consent.view'), (req, res) => renderConsent(req, res));
+
+router.post('/office/consent', requireStaff('consent.edit'), (req, res) => {
+  const values = {
+    subjectName: text(req.body.subjectName, 120),
+    subjectIsChild: req.body.subjectIsChild === 'yes',
+    guardianName: text(req.body.guardianName, 120),
+    givenBy: text(req.body.givenBy, 120),
+    method: METHODS.includes(req.body.method) ? req.body.method : '',
+    covers: { photo: toList(req.body.covers).includes('photo'), story: toList(req.body.covers).includes('story'), name: toList(req.body.covers).includes('name') },
+    givenOn: text(req.body.givenOn, 10),
+    notes: text(req.body.notes, 500),
+  };
+  const errors = {};
+  if (!values.subjectName) errors.subjectName = 'Enter the name of the person the photo or story is about.';
+  if (values.subjectIsChild && !values.guardianName) errors.guardianName = 'A child needs a parent or guardian’s consent. Enter their name.';
+  if (!values.givenBy) errors.givenBy = 'Enter who gave consent.';
+  if (!values.method) errors.method = 'Choose how consent was given.';
+  if (!values.covers.photo && !values.covers.story && !values.covers.name) errors.covers = 'Tick at least one thing the consent covers.';
+  if (!ISO_DATE.test(values.givenOn)) errors.givenOn = 'Enter the date consent was given.';
+  else if (values.givenOn > new Date().toISOString().slice(0, 10)) errors.givenOn = 'This date is in the future. Check the date.';
+  if (hasErrors(errors)) return renderConsent(req, res, { status: 422, values, errors, openForm: true });
+  // TODO: Persist drafts, version history, and consent records in the backend.
+  demo.addConsent(req.staffUser.id, { ...values, guardianName: values.subjectIsChild ? values.guardianName : null });
+  done(res, '/office/consent', 'consent-added');
+});
+
+router.post('/office/consent/:id/withdraw', requireStaff('consent.edit'), (req, res, next) => {
+  // TODO: Withdraw through the backend so the public site stops showing the item at once.
+  if (!demo.withdrawConsent(req.staffUser.id, req.params.id, text(req.body.reason, 300))) return next();
+  done(res, '/office/consent', 'consent-withdrawn');
+});
+
+router.post('/office/consent/requests/:id', requireStaff('consent.edit'), (req, res, next) => {
+  const outcome = req.body.outcome === 'withdrawn' ? 'withdrawn' : 'declined';
+  if (!demo.handleWithdrawalRequest(req.staffUser.id, req.params.id, outcome, text(req.body.note, 500))) return next();
+  done(res, '/office/consent#requests', 'request-handled');
+});
+
+router.post('/office/consent/photos/:key/withdraw', requireStaff('consent.edit'), (req, res, next) => {
+  if (!demo.listSitePhotos().some((photo) => photo.key === req.params.key)) return next();
+  demo.withdrawSitePhoto(req.staffUser.id, req.params.key, text(req.body.reason, 300));
+  done(res, '/office/consent#site-photos', 'photo-withdrawn');
+});
+
+// ---------------------------------------------------------------- Emails
+
+router.get('/office/emails', requireStaff('emails.view'), (req, res) => {
+  // TODO: Connect email acknowledgments and staff notifications; show real delivery status.
+  page(res, 'emails', { pageTitle: 'Emails', emails: demo.listEmails() });
+});
+
+// ----------------------------------------------------------------- Staff
+
+const ROLE_OPTIONS = Object.entries(ROLES).map(([value, role]) => ({ value, label: role.label }));
+
+function renderStaff(req, res, extra = {}) {
+  page(res, 'staff', {
+    pageTitle: 'Staff accounts',
+    people: demo.listStaff(),
+    roleOptions: ROLE_OPTIONS,
+    recordKinds: mock.recordKinds,
+    values: { role: 'field_worker', assignedKinds: [] },
+    ...extra,
+  });
+}
+
+router.get('/office/staff', requireStaff('staff.manage'), (req, res) => renderStaff(req, res));
+
+router.post('/office/staff', requireStaff('staff.manage'), (req, res) => {
+  const values = {
+    name: text(req.body.name, 100), email: text(req.body.email, 254), title: text(req.body.title, 100),
+    role: ROLES[req.body.role] ? req.body.role : '',
+    assignedKinds: toList(req.body.assignedKinds).filter((kind) => mock.recordKinds.some((k) => k.value === kind)),
+  };
+  const errors = {};
+  if (!values.name) errors.name = 'Enter their name.';
+  if (!EMAIL.test(values.email)) errors.email = 'Enter an email address like name@example.com.';
+  else if (demo.staffByEmail(values.email)) errors.email = 'Someone already has an account with this email.';
+  if (!values.role) errors.role = 'Choose a role.';
+  if (values.role === 'field_worker' && !values.assignedKinds.length) errors.assignedKinds = 'Choose at least one kind of work for a field worker.';
+  if (hasErrors(errors)) return renderStaff(req, res, { status: 422, values, errors, openForm: true });
+  demo.addStaff(req.staffUser.id, values);
+  done(res, '/office/staff', 'staff-added');
+});
+
+router.post('/office/staff/:id', requireStaff('staff.manage'), (req, res, next) => {
+  const person = demo.getStaff(req.params.id);
+  if (!person) return next();
+  const changes = {};
+  if (ROLES[req.body.role]) changes.role = req.body.role;
+  if (req.body.active === 'yes' || req.body.active === 'no') changes.active = req.body.active === 'yes';
+  if (req.body.updateKinds === 'yes') changes.assignedKinds = toList(req.body.assignedKinds).filter((kind) => mock.recordKinds.some((k) => k.value === kind));
+  const result = demo.updateStaff(req.staffUser.id, person.id, changes);
+  if (result.error === 'last-admin') return done(res, '/office/staff', 'last-admin');
+  done(res, '/office/staff', 'staff-updated');
+});
+
+router.post('/office/staff/:id/reset-mfa', requireStaff('staff.manage'), (req, res, next) => {
+  if (!demo.resetMfa(req.staffUser.id, req.params.id)) return next();
+  done(res, '/office/staff', 'mfa-reset');
+});
+
+// --------------------------------------------------------------- Exports
+
+const EXPORTS = {
+  supporters: {
+    label: 'Supporter messages',
+    description: 'Every inquiry with the contact’s details, status, owner and follow-up.',
+    rows: () => demo.listInquiries(),
+    columns: [
+      ['Received', (r) => r.createdAt], ['Name', (r) => r.contact?.name], ['Email', (r) => r.contact?.email], ['Phone', (r) => r.contact?.phone],
+      ['Organization', (r) => r.contact?.organization], ['Country', (r) => r.contact?.country], ['Inquiry type', (r) => r.inquiryTypeLabel],
+      ['Support type', (r) => r.supportTypeLabel], ['Pillars', (r) => r.pillarLabels], ['Giving range', (r) => r.givingRangeLabel],
+      ['Status', (r) => r.status], ['Assigned to', (r) => r.assignee?.name], ['Follow-up', (r) => r.followUpOn], ['Newsletter', (r) => (r.contact?.newsletter ? 'Yes' : 'No')],
+      ['Source page', (r) => r.sourcePage], ['Message', (r) => r.message],
+    ],
+  },
+  records: {
+    label: 'Field work records',
+    description: 'Records from field workers with their status. Receipts and photos are not included.',
+    rows: () => demo.listRecords(),
+    columns: [
+      ['Record', (r) => r.title], ['Type', (r) => r.kindLabel], ['Date of work', (r) => r.occurredOn], ['Worker', (r) => r.worker?.name],
+      ['Community', (r) => r.community], ['Amount', (r) => r.details.amount ?? r.details.sales], ['Currency', (r) => r.details.currency ?? r.details.salesCurrency],
+      ['Status', (r) => r.statusLabel], ['Checked by', (r) => r.reviewer?.name], ['Checked on', (r) => r.reviewedAt], ['Photos received', (r) => `${r.photosReceived} of ${r.photosExpected}`],
+      ['Latitude', (r) => r.location?.lat], ['Longitude', (r) => r.location?.lon],
+    ],
+  },
+  consent: {
+    label: 'Consent register',
+    description: 'Who consented, for what, how and when, and any withdrawals.',
+    rows: () => demo.listConsents(),
+    columns: [
+      ['Person', (r) => r.subjectName], ['Child', (r) => (r.subjectIsChild ? 'Yes' : 'No')], ['Guardian', (r) => r.guardianName], ['Given by', (r) => r.givenBy],
+      ['Method', (r) => r.method], ['Photo', (r) => (r.covers.photo ? 'Yes' : 'No')], ['Story', (r) => (r.covers.story ? 'Yes' : 'No')], ['Name', (r) => (r.covers.name ? 'Yes' : 'No')],
+      ['Given on', (r) => r.givenOn], ['Recorded by', (r) => r.recordedByName], ['Status', (r) => r.status], ['Withdrawn at', (r) => r.withdrawnAt], ['Reason', (r) => r.withdrawalReason],
+    ],
+  },
+  stories: {
+    label: 'Stories',
+    description: 'Every story with its status and latest version.',
+    rows: () => demo.listStories(),
+    columns: [
+      ['Headline', (r) => r.latest.title], ['Pillar', (r) => r.pillarLabel], ['Status', (r) => r.status.label], ['Latest version', (r) => r.latest.versionNo],
+      ['Published version', (r) => r.publishedVersionNo], ['Published at', (r) => r.publishedAt], ['Person named', (r) => r.latest.personLabel], ['Consent from', (r) => r.consent?.subjectName],
+    ],
+  },
+  staff: {
+    label: 'Staff accounts',
+    description: 'Names, roles, assigned work and last sign-in. No passwords or security codes.',
+    rows: () => demo.listStaff(),
+    columns: [
+      ['Name', (r) => r.name], ['Email', (r) => r.email], ['Role', (r) => r.roleLabel], ['Title', (r) => r.title], ['Active', (r) => (r.active ? 'Yes' : 'No')],
+      ['Two-step set up', (r) => (r.mfaEnrolled ? 'Yes' : 'No')], ['Assigned work', (r) => r.assignedKinds.map(demo.kindLabel)], ['Last sign-in', (r) => r.lastSignIn], ['Last phone contact', (r) => r.lastPhoneContact],
+    ],
+  },
+};
+
+router.get('/office/exports', requireStaff('exports.csv'), (req, res) => {
+  page(res, 'exports', {
+    pageTitle: 'Exports',
+    exportsList: Object.entries(EXPORTS).map(([key, item]) => ({ key, label: item.label, description: item.description, count: item.rows().length })),
+  });
+});
+
+router.get('/office/exports/:name.csv', requireStaff('exports.csv'), (req, res, next) => {
+  const item = EXPORTS[req.params.name];
+  if (!item) return next();
+  // TODO: Generate exports on the server from the database, and record each
+  // export (who, when, which file) in the audit log.
+  const csv = toCsv(item.rows(), item.columns.map(([header, value]) => ({ header, value })));
+  const date = new Date().toISOString().slice(0, 10);
+  res.set('Content-Type', 'text/csv; charset=utf-8');
+  res.set('Content-Disposition', `attachment; filename="srca-DEMO-${req.params.name}-${date}.csv"`);
+  res.set('Cache-Control', 'no-store');
+  res.send(csv);
+});
+
+module.exports = router;

@@ -39,6 +39,45 @@ The public site follows the INTEX brief. Navigation is grouped the way the home 
 
 **Photos: no children's faces, and recorded consent.** `data/photos.js` is the photo register. A photo shows only while its consent status is `approved`, and a photo marked `includesChildren` never shows. Photos showing children belong in `photos/withheld/` (git-ignored), not the repo. Each place that takes a photo is a named **slot**; an empty slot shows a "Photo to be added" placeholder describing what fits. Originals live in `photos/originals/` (not served); `npm run photos` makes compressed web copies with metadata stripped, keeping pages under the brief's 1 MB first-load budget (home is about 260 KB).
 
+## Staff prototype
+
+Run `npm start`, then open [the demo sign-in](http://localhost:3000/staff/sign-in). This is a frontend prototype built with Express 5, EJS, Bootstrap and plain JavaScript; it needs no database or external backend services. Staff data in `data/mock/` is **fictional** and separate from the UI.
+
+Use any nonempty password. Sign-in goes straight to your workspace; no two-factor code or setup is required. Accounts are defined in `data/mock/staff.js`:
+
+| Demo account | Role | Notes |
+| --- | --- | --- |
+| `joseph.r@example.org` | Field worker | School payments and home visits; lands at `/work` |
+| `mary.a@example.org` | Field worker | Water stations and home visits |
+| `daniel.m@example.org` | Staff editor | Checks reports, manages supporters, stories and consent at `/office` |
+| `esther.l@example.org` | Staff viewer | Read-only office access, without private record evidence |
+| `grace.t@example.org` | Administrator | Includes staff management and CSV exports |
+| `samuel.k@example.org` | Field worker | Inactive account; cannot sign in |
+
+The prototype bar outside the product screen switches roles and resets server demo data. Field-worker controls simulate **Phone has no internet** and **Next photo upload fails**, or clear phone data. Resetting the server demo and clearing phone data are separate operations. Save only fictional information and test photos.
+
+The demo supports phone drafts, queued records, receipt/photo upload, office review and change requests, supporter follow-up, story versions, consent and CSV exports. Sign-in, role checks, email, publishing and consent withdrawal are demonstrations only. Two-factor authentication is disabled for prototype login; retained MFA TODOs describe future integration work. Email appears in a demo outbox and is never sent. Publishing and withdrawal update office demo state; they do not change the public website. Unconfirmed support contact details remain placeholders.
+
+Changes are not saved permanently. Server demo state is shared by everyone on that server and resets on restart or **Reset demo data**. Phone records and photos use the browser's IndexedDB; uploaded photos are held as data URLs in server memory. The offline toggle simulates a lost connection, and real browser online/offline events are also handled. There is no service worker yet: loading pages while truly offline and syncing while the app is closed require future work. Real phones need HTTPS for secure browser features, including location and reliable UUID generation.
+
+Existing `TODO:` markers identify the future integration work. Find the full list with:
+
+```bash
+rg -n 'TODO:' routes lib data views public/js
+```
+
+- Real staff authentication, MFA enrollment/verification, secure sessions and server-enforced permissions.
+- Persistent staff accounts, access changes, contacts, inquiries, notes, filtering and audit logs.
+- Worker-specific phone storage, record validation, backend sync, private evidence storage and review notifications.
+- Persistent story drafts, version history and consent; public publishing and immediate consent/photo withdrawal enforcement.
+- Email acknowledgments, staff notifications and actual delivery status.
+- Database-backed CSV exports with audit records; confirmed support contact details.
+- A service worker for offline page loading and background sync.
+
+The staff performance budget is **under 100 KiB gzip of HTML, CSS and JavaScript on first load**, including shared work-app modules, with system fonts. `npm test` checks representative staff pages against that budget; photo payloads are separate. On Windows PowerShell, use `npm.cmd test` if script execution policy blocks `npm.ps1`.
+
+Validation: all 45 automated tests pass (28 public-site and 17 staff tests). The real-browser field-worker walkthrough is still pending because the browser access host was unavailable; automated route/API tests do not verify browser IndexedDB, photo processing or rendered sync interactions.
+
 ## Project structure
 
 ```

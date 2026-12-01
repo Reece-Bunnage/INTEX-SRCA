@@ -778,6 +778,47 @@ img {
   background: var(--srca-tint);
 }
 
+/* Home success story: before and after photos side by side */
+.before-after {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.before-after__item {
+  position: relative;
+  overflow: hidden;
+  margin: 0;
+  border-radius: var(--srca-radius-lg);
+  background: var(--srca-tint);
+}
+
+.before-after__item img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+
+.before-after__label {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: var(--srca-surface);
+  color: var(--srca-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.before-after__label--after {
+  background: var(--srca-primary);
+  color: var(--srca-on-primary);
+}
+
 .story__meta {
   display: flex;
   flex-wrap: wrap;
@@ -2525,3 +2566,9 @@ img.business-profile__image {
     scroll-behavior: auto !important;
   }
 }
+
+/* Office story preview (only on /office/stories/:id/preview) ------------- */
+.preview-banner { position: sticky; top: 0; z-index: 1100; background: #fff3cd; color: #5b4a12; border-bottom: 3px dashed #c99a2e; padding: 0.75rem 1rem; text-align: center; font-weight: 700; }
+.preview-banner a { color: inherit; }
+.story-card--preview { outline: 3px dashed #c99a2e; outline-offset: 6px; }
+.story-card__photo { width: 100%; height: auto; border-radius: 12px; margin-bottom: 1rem; }

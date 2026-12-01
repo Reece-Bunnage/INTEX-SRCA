@@ -1,0 +1,112 @@
+<%- include('../partials/start') %>
+<% const c = inquiry.contact; %>
+
+<a class="back-link" href="/office/supporters"><%- include('../../partials/icon', { iconName: 'back', size: 22 }) %> Supporters</a>
+
+<div class="page-head">
+  <div>
+    <h1><%= c.name %></h1>
+    <p class="muted"><%= inquiry.inquiryTypeLabel %> · received <%= fmt.when(inquiry.createdAt) %> from <%= inquiry.sourcePage %></p>
+  </div>
+  <%- include('../partials/status', { tone: inquiry.status === 'New' ? 'info' : inquiry.status === 'Closed' ? 'neutral' : inquiry.status === 'Partner/Donor' ? 'success' : 'warning', label: inquiry.status }) %>
+</div>
+
+<%- include('../../partials/error-summary') %>
+
+<div class="layout-2col">
+  <div>
+    <section class="panel">
+      <h2 class="mt-0">Their message</h2>
+      <p><%= inquiry.message %></p>
+      <dl class="facts">
+        <dt>Support</dt><dd><%= inquiry.supportTypeLabel %></dd>
+        <% if (inquiry.pillarLabels.length) { %><dt>Interested in</dt><dd><%= inquiry.pillarLabels.join(', ') %></dd><% } %>
+        <% if (inquiry.givingRangeLabel) { %><dt>Giving range</dt><dd><%= inquiry.givingRangeLabel %></dd><% } %>
+        <% if (inquiry.university) { %><dt>University</dt><dd><%= inquiry.university %> · <%= inquiry.program %></dd><% } %>
+        <% if (inquiry.equipmentDescription) { %><dt>Equipment</dt><dd><%= inquiry.equipmentDescription %></dd><% } %>
+      </dl>
+    </section>
+
+    <section class="panel" id="notes">
+      <h2 class="mt-0">Notes</h2>
+      <% if (canEdit) { %>
+        <form method="post" action="/office/supporters/<%= inquiry.id %>/notes" novalidate>
+          <%- include('../partials/field', { name: 'note', label: 'Add a note', hint: 'For staff only. Never shown to the supporter.', multiline: true, rows: 3, maxlength: 2000, error: errors.note }) %>
+          <button class="btn btn-outline-primary" type="submit">Add note</button>
+        </form>
+      <% } %>
+      <% if (inquiry.notes.length) { %>
+        <ul class="timeline mt-3">
+          <% inquiry.notes.forEach((note) => { %><li><%= note.body %><time datetime="<%= note.createdAt %>"><%= note.authorName %> · <%= fmt.when(note.createdAt) %></time></li><% }) %>
+        </ul>
+      <% } else { %><p class="muted mt-2">No notes yet.</p><% } %>
+    </section>
+
+    <section class="panel">
+      <h2 class="mt-0">Inquiry history</h2>
+      <% if (inquiry.otherInquiries.length) { %>
+        <p>Other messages from <%= c.name %>:</p>
+        <ul class="card-list">
+          <% inquiry.otherInquiries.forEach((other) => { %>
+            <li class="item-card"><a class="item-card__link" href="/office/supporters/<%= other.id %>"><%= other.inquiryTypeLabel %> · <%= fmt.day(other.createdAt) %></a><div class="item-card__meta"><span><%= other.status %></span><span><%= other.message.slice(0, 80) %>…</span></div></li>
+          <% }) %>
+        </ul>
+      <% } else { %><p class="muted">This is their only message.</p><% } %>
+      <h3>Changes to this message</h3>
+      <% if (inquiry.history.length) { %>
+        <ul class="timeline"><% inquiry.history.forEach((entry) => { %><li><%= entry.authorName %>: <%= entry.summary %><time datetime="<%= entry.createdAt %>"><%= fmt.when(entry.createdAt) %></time></li><% }) %></ul>
+      <% } else { %><p class="muted">No changes during this demo.</p><% } %>
+      <h3>Emails</h3>
+      <% if (inquiry.emails.length) { %>
+        <ul class="timeline"><% inquiry.emails.forEach((email) => { %><li><%= email.kind %> to <%= email.to %>: “<%= email.subject %>” <strong>(not sent: demo)</strong><time datetime="<%= email.createdAt %>"><%= fmt.when(email.createdAt) %></time></li><% }) %></ul>
+      <% } else { %><p class="muted">No emails recorded for this message.</p><% } %>
+    </section>
+  </div>
+
+  <div>
+    <section class="panel">
+      <h2 class="mt-0">Follow-up</h2>
+      <% if (canEdit) { %>
+        <form method="post" action="/office/supporters/<%= inquiry.id %>/update" novalidate>
+          <%- include('../partials/field', { name: 'status', label: 'Status', value: inquiry.status, options: statuses.map((s) => ({ value: s, label: s })) }) %>
+          <%- include('../partials/field', { name: 'assignedTo', label: 'Assigned to', value: inquiry.assignedTo || '', error: errors.assignedTo, options: [{ value: '', label: 'Nobody yet' }, ...staff.map((p) => ({ value: p.id, label: p.name }))] }) %>
+          <%- include('../partials/field', { name: 'followUpOn', label: 'Follow up on', type: 'date', optional: true, value: inquiry.followUpOn, error: errors.followUpOn }) %>
+          <%- include('../partials/field', { name: 'followUpNote', label: 'What to do', optional: true, value: inquiry.followUpNote, maxlength: 300 }) %>
+          <button class="btn btn-primary w-100" type="submit">Save changes</button>
+          <p class="muted mt-2 mb-0">Assigning someone adds a notification to the email outbox (not sent in the demo).</p>
+        </form>
+      <% } else { %>
+        <dl class="facts">
+          <dt>Assigned to</dt><dd><%= inquiry.assignee ? inquiry.assignee.name : 'Nobody yet' %></dd>
+          <dt>Follow up on</dt><dd><%= inquiry.followUpOn ? fmt.day(inquiry.followUpOn) : '—' %></dd>
+          <dt>What to do</dt><dd><%= inquiry.followUpNote || '—' %></dd>
+        </dl>
+      <% } %>
+    </section>
+
+    <section class="panel">
+      <h2 class="mt-0">Contact details</h2>
+      <dl class="facts">
+        <dt>Email</dt><dd><%= c.email || '—' %></dd>
+        <dt>Phone</dt><dd><%= c.phone || '—' %></dd>
+        <dt>Organization</dt><dd><%= c.organization || '—' %></dd>
+        <dt>Role</dt><dd><%= c.role || '—' %></dd>
+        <dt>Country</dt><dd><%= c.country || '—' %></dd>
+        <dt>Newsletter</dt><dd><%= c.newsletter ? 'Yes, opted in' : 'No' %></dd>
+      </dl>
+      <% if (canEdit) { %><p class="mt-3 mb-0"><a class="btn btn-outline-primary btn-sm" href="/office/supporters/<%= inquiry.id %>/contact"><%- include('../../partials/icon', { iconName: 'edit', size: 18 }) %> Edit contact details</a></p><% } %>
+    </section>
+
+    <% if (canDelete) { %>
+      <section class="panel">
+        <h2 class="mt-0">Delete contact</h2>
+        <p>Deletes <%= c.name %> and all their messages and notes, for example when they ask for their data to be removed.</p>
+        <form method="post" action="/office/supporters/<%= inquiry.id %>/delete-contact" data-confirm="Delete <%= c.name %> and all their messages and notes? This can’t be undone.">
+          <button class="btn btn-outline-danger" type="submit">Delete contact</button>
+        </form>
+      </section>
+    <% } %>
+  </div>
+</div>
+
+<%- include('../partials/end') %>

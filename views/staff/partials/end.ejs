@@ -1,0 +1,44 @@
+<% const mode = locals.staffMode || 'office'; %>
+    </main>
+
+    <% if (mode === 'work' && staffUser) { %>
+      <%
+        const path = currentPath.split('?')[0];
+        const workNav = [
+          { href: '/work', label: 'Home', icon: 'home', here: path === '/work' || path === '/work/new' },
+          { href: '/work/records', label: 'My records', icon: 'list', here: path.startsWith('/work/records') },
+          { href: '/work/help', label: 'Help', icon: 'help', here: path === '/work/help' },
+        ];
+      %>
+      <nav class="work-nav" aria-label="Field work">
+        <ul>
+          <% workNav.forEach((item) => { %>
+            <li>
+              <a href="<%= item.href %>"<%- item.here ? ' aria-current="page"' : '' %>>
+                <%- include('../../partials/icon', { iconName: item.icon, size: 26 }) %>
+                <span><%= item.label %></span>
+              </a>
+            </li>
+          <% }) %>
+        </ul>
+      </nav>
+    <% } %>
+  </div>
+
+  <% if (mode === 'work') { %>
+    <details class="container my-3">
+      <summary>Demo testing controls</summary>
+      <%- include('prototype-bar', { mode }) %>
+    </details>
+  <% } %>
+
+  <script src="/js/site.js" type="module"></script>
+  <script src="/js/staff/prototype-bar.js" type="module"></script>
+  <% if (mode === 'office') { %>
+    <script src="/js/staff/office.js" type="module"></script>
+  <% } %>
+  <% (locals.pageScripts || []).forEach((src) => { %>
+    <script src="<%= src %>" type="module"></script>
+  <% }) %>
+</body>
+</html>

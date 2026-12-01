@@ -6,6 +6,9 @@ const { navGroups } = require('./data/content');
 const pageRoutes = require('./routes/pages');
 const inquiryRoutes = require('./routes/inquiries');
 const universityProjectRoutes = require('./routes/university-projects');
+const staffAuthRoutes = require('./routes/staff-auth');
+const workRoutes = require('./routes/work');
+const officeRoutes = require('./routes/office');
 
 const app = express();
 
@@ -42,6 +45,12 @@ app.use(express.urlencoded({ extended: false, limit: '20kb' }));
 app.use(pageRoutes);
 app.use(inquiryRoutes);
 app.use(universityProjectRoutes);
+
+// Staff prototype: demo sign-in, field worker workspace and office.
+// No database or backend services yet; see data/office-demo.js.
+app.use(staffAuthRoutes);
+app.use(workRoutes);
+app.use(officeRoutes);
 
 app.use((req, res) => {
   res.status(404).render('pages/not-found', { pageTitle: 'Page not found' });
