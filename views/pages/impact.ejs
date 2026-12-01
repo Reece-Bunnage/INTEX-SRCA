@@ -5,11 +5,10 @@
     <div class="container">
       <p class="eyebrow">About SR&amp;C · Impact Map</p>
       <h1 class="page-title">See where support becomes progress.</h1>
-      <p class="page-lead">Every SR&amp;C project and business on one map. Results come from field entries that staff have approved. Entries still waiting for review are never included.</p>
+      <p class="page-lead">Every SR&amp;C project and business on one map. Results come from SR&amp;C’s approved program reports, and from field entries once staff approve them. Entries still waiting for review are never included.</p>
       <p class="page-meta">
-        <span class="demo-tag">Demo data</span>
-        <span>Reporting period: <strong><%= results.period %></strong></span>
-        <span>As of <%= results.asOf %></span>
+        <span><%= results.source %></span>
+        <span>As of <strong><%= results.asOf %></strong></span>
       </p>
     </div>
   </section>

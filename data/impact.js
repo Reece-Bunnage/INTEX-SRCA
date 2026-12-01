@@ -1,48 +1,52 @@
 /**
- * Projects, businesses and the results calculated from approved field entries.
+ * Projects, businesses and the results calculated from approved entries.
  *
  * The brief requires public results to come from data staff record, not from
  * text typed into a page. So headline results, business numbers and the
  * impact map are all CALCULATED here from `approvedEntries`.
  *
- * Everything below is DEMO data until the field app and PostgreSQL exist.
- * Then `approvedEntries` becomes a query for entries with status 'approved',
- * and projects/businesses become database tables. The functions keep their
- * shape, so routes and views don't change.
+ * The entries are SR&C's approved program reports (SR&C program data,
+ * November 2026). Once the field app and PostgreSQL exist, `approvedEntries`
+ * becomes a query for approved entries, and field-app entries add to these
+ * totals. Projects and businesses become database tables. The functions keep
+ * their shape, so routes and views don't change.
  */
 
 const { pillars } = require('./content');
+const { getPhoto } = require('./photos');
 
 const pillarTitle = (slug) => pillars.find((pillar) => pillar.slug === slug)?.title || '';
 
 // ---------------------------------------------------------------- Places
 
-// Real coordinates (approximate project areas, never exact sites), so
-// future field entries with GPS can be placed on the map automatically.
+// SR&C's programs. Exact sites aren't published (and most aren't recorded
+// yet), so each sits at an approximate area: SR&C runs its programs from its
+// office on Kukum Highway, Honiara. Field-app entries with GPS will place
+// future work on the map automatically.
 const projects = [
   {
-    slug: 'learning-access',
+    slug: 'school-fees',
     kind: 'project',
     pillar: 'education',
-    name: 'Learning access',
-    location: 'Guadalcanal · near Honiara',
-    coords: { lat: -9.43, lon: 159.95 },
+    name: 'School-fee support',
+    location: 'Run from Honiara · school locations to be added',
+    coords: { lat: -9.43, lon: 159.99 },
     image: '/img/scene-pavilion.svg',
     imageAlt: 'Illustration of two adults at a community learning pavilion.',
     summary:
-      'School-fee support for households near Honiara. Each payment is backed by a receipt that staff review privately. Receipts are never published.',
+      'Tuition, uniforms and school essentials for children and youth from nursery to Form 7, for families in genuine need. Receipts are reviewed privately by staff and never published.',
   },
   {
-    slug: 'water-access',
+    slug: 'wash-stations',
     kind: 'project',
     pillar: 'basic-needs',
-    name: 'Water access',
-    location: 'Malaita · near Auki',
-    coords: { lat: -8.77, lon: 160.73 },
+    name: 'WASH stations',
+    location: 'Members’ homes · sites to be added',
+    coords: { lat: -9.45, lon: 160.0 },
+    photo: 'water-tank-installed',
     image: '/img/scene-water.svg',
-    imageAlt: 'Illustration of a rainwater tank and handwashing station beside a school.',
-    summary:
-      'Water, sanitation and hygiene (WASH) stations in communities around Auki. Installations are photographed without identifiable people and checked before publication.',
+    imageAlt: 'Illustration of a rainwater tank and handwashing station.',
+    summary: 'A water tank, toilet, shower and sink at each family’s home, built by local SR&C crews.',
   },
 ];
 
@@ -97,22 +101,18 @@ const businesses = [
   },
 ];
 
-// ------------------------------------------------- Approved field entries
+// ------------------------------------------------- Approved entries
 
-// DEMO entries, as if recorded by field officers and approved by staff.
-// Business reports give employees and the share of operating costs the
-// business covered from its own revenue in that period. The real business
-// pilots have not opened, so there are no business reports yet.
+// SR&C's approved program reports (SR&C program data, November 2026). Each
+// is the total SR&C reported for one measure. Business reports (employees and
+// the share of operating costs covered) start once a business pilot opens.
 const approvedEntries = [
-  { id: 'F-061', place: 'learning-access', type: 'school-fee-payment', count: 12, date: '2026-07-20' },
-  { id: 'F-077', place: 'learning-access', type: 'school-fee-payment', count: 14, date: '2026-09-12' },
-  { id: 'F-104', place: 'learning-access', type: 'school-fee-payment', count: 10, date: '2026-11-28' },
-  { id: 'F-064', place: 'water-access', type: 'wash-installation', count: 3, date: '2026-08-02' },
-  { id: 'F-081', place: 'water-access', type: 'wash-installation', count: 2, date: '2026-09-30' },
-  { id: 'F-103', place: 'water-access', type: 'wash-installation', count: 3, date: '2026-11-27' },
+  { id: 'PR-2026-11-01', place: 'school-fees', type: 'program-report', metric: 'children-in-school', count: 977, date: '2026-11-30' },
+  { id: 'PR-2026-11-02', place: 'wash-stations', type: 'program-report', metric: 'wash-stations', count: 105, peopleServed: 450, date: '2026-11-30' },
+  { id: 'PR-2026-11-03', place: null, type: 'program-report', metric: 'local-employees', count: 110, date: '2026-11-30' },
 ];
 
-const REPORTING_PERIOD = 'July–November 2026';
+const RESULTS_SOURCE = 'From SR&C’s approved program reports';
 
 // ------------------------------------------------------------ Calculations
 
@@ -125,11 +125,33 @@ function toMapPosition({ lat, lon }) {
   return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) };
 }
 
+// Markers closer than this (in map viewBox units, 760 x 500) are spread in a
+// ring around the first one, so every marker stays visible and clickable.
+const MARKER_GAP = 48;
+
+function spreadOverlapping(positions) {
+  const toUnits = (p) => ({ x: (p.x / 100) * 760, y: (p.y / 100) * 500 });
+  const placed = [];
+  return positions.map((position) => {
+    let p = toUnits(position);
+    const anchor = placed.find((q) => Math.hypot(p.x - q.x, p.y - q.y) < MARKER_GAP);
+    if (anchor) {
+      const crowd = placed.filter((q) => Math.hypot(anchor.x - q.x, anchor.y - q.y) < MARKER_GAP * 1.6).length;
+      const angle = (crowd - 1) * (Math.PI / 2) - Math.PI / 4; // ring: NE, SE, SW, NW
+      p = { x: anchor.x + MARKER_GAP * Math.cos(angle), y: anchor.y + MARKER_GAP * Math.sin(angle) };
+    }
+    placed.push(p);
+    return { x: Number(((p.x / 760) * 100).toFixed(1)), y: Number(((p.y / 500) * 100).toFixed(1)) };
+  });
+}
+
 const formatDate = (iso, options = { day: 'numeric', month: 'long', year: 'numeric' }) =>
   new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
 
 const entriesFor = (slug) => approvedEntries.filter((entry) => entry.place === slug);
+const byMetric = (metric) => approvedEntries.filter((entry) => entry.metric === metric);
 const sumCounts = (entries) => entries.reduce((total, entry) => total + (entry.count || 0), 0);
+const sumField = (entries, field) => entries.reduce((total, entry) => total + (entry[field] || 0), 0);
 const latestOf = (entries) => entries.reduce((latest, entry) => (!latest || entry.date > latest.date ? entry : latest), null);
 
 function businessProgress(slug) {
@@ -139,23 +161,40 @@ function businessProgress(slug) {
     : { employees: 0, costsCoveredPct: 0, reportedOn: null };
 }
 
+/** Program reports are monthly, so results are "as of" a month. */
 function asOfDate() {
-  return formatDate(latestOf(approvedEntries).date);
+  return formatDate(latestOf(approvedEntries).date, { month: 'long', year: 'numeric' });
 }
 
 /** Headline results for the home page, impact map and pillar pages. */
 function getHeadlineResults() {
-  const feePayments = sumCounts(approvedEntries.filter((e) => e.type === 'school-fee-payment'));
-  const washStations = sumCounts(approvedEntries.filter((e) => e.type === 'wash-installation'));
-  const employees = businesses.reduce((total, b) => total + businessProgress(b.slug).employees, 0);
+  const children = sumCounts(byMetric('children-in-school'));
+  const washStations = sumCounts(byMetric('wash-stations'));
+  const peopleServed = sumField(byMetric('wash-stations'), 'peopleServed');
+  const employees = sumCounts(byMetric('local-employees'));
 
   return {
     asOf: asOfDate(),
-    period: REPORTING_PERIOD,
+    source: RESULTS_SOURCE,
     stats: [
-      { pillar: 'education', value: feePayments, label: 'School-fee payments confirmed', note: 'Counts payments, not unique students.' },
-      { pillar: 'basic-needs', value: washStations, label: 'WASH stations installed', note: 'Water, sanitation and hygiene stations.' },
-      { pillar: 'job-creation', value: employees, label: 'People employed by SR&C businesses', note: 'Latest reporting-period snapshot, not a running total.' },
+      {
+        pillar: 'education',
+        value: children,
+        label: 'Children and youth kept in school this year',
+        note: 'Through school-fee support, from nursery to Form 7.',
+      },
+      {
+        pillar: 'basic-needs',
+        value: washStations,
+        label: 'WASH stations built at members’ homes',
+        note: `Each with a water tank, toilet, shower and sink, serving ${peopleServed}+ people.`,
+      },
+      {
+        pillar: 'job-creation',
+        value: employees,
+        label: 'Local employees',
+        note: 'All members of the Church, including many local priesthood leaders.',
+      },
     ],
   };
 }
@@ -166,18 +205,30 @@ function describeResult(place) {
     if (!progress.reportedOn) return place.startNote || 'Not yet open';
     return `${progress.employees} people employed · covers ${progress.costsCoveredPct}% of its costs`;
   }
-  const total = sumCounts(entriesFor(place.slug));
-  return place.pillar === 'education' ? `${total} school-fee payments confirmed` : `${total} WASH stations installed`;
+  const entries = entriesFor(place.slug);
+  const total = sumCounts(entries);
+  if (place.pillar === 'education') return `${total} children and youth kept in school this year`;
+  const served = sumField(entries, 'peopleServed');
+  return `${total} WASH stations built${served ? `, serving ${served}+ people` : ''}`;
+}
+
+/** A place's image: its consent-approved photo if it has one, else its illustration. */
+function placeImage(place) {
+  const photo = place.photo ? getPhoto(place.photo) : null;
+  return photo ? { image: photo.src, imageAlt: photo.alt } : { image: place.image, imageAlt: place.imageAlt };
 }
 
 /** Every project and business, with its map position and calculated result. */
 function getPlaces() {
-  return [...projects, ...businesses].map((place, index) => ({
+  const all = [...projects, ...businesses];
+  const positions = spreadOverlapping(all.map((place) => toMapPosition(place.coords)));
+  return all.map((place, index) => ({
     ...place,
+    ...placeImage(place),
     number: index + 1,
     pillarTitle: pillarTitle(place.pillar),
-    isDemo: place.kind === 'project', // demo projects; the businesses are SR&C's real pilots
-    position: toMapPosition(place.coords),
+    isDemo: Boolean(place.demo), // every place is real now; kept for any future demo place
+    position: positions[index],
     result: describeResult(place),
     summary: place.summary || place.whatItDoes,
     link: place.kind === 'business' ? `/our-work#business-${place.slug}` : `/our-work/${place.pillar}`,
@@ -197,7 +248,7 @@ function getBusinesses() {
 }
 
 module.exports = {
-  REPORTING_PERIOD,
+  RESULTS_SOURCE,
   getHeadlineResults,
   getPlaces,
   getBusinesses,

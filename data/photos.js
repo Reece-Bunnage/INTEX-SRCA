@@ -108,10 +108,6 @@ const slots = {
     photo: 'office-team',
     hint: 'The SR&C team. No children’s faces.',
   },
-  'about-community': {
-    photo: 'community-member',
-    hint: 'A community member or SR&C staff. No children’s faces.',
-  },
   'our-work-band': {
     photo: 'crew-at-tank',
     hint: 'A wide photo of SR&C’s work: a project site, a team, or a landscape. No children’s faces.',

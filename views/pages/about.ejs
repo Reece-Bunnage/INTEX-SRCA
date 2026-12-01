@@ -3,15 +3,39 @@
 <main id="main">
   <section class="page-intro">
     <div class="container">
-      <p class="eyebrow">About SR&amp;C · About Us</p>
-      <h1 class="page-title">Built around people. Rooted in care.</h1>
-      <p class="page-lead">Solomon Rise &amp; Care Association (SR&amp;C) is a charitable trust in the Solomon Islands serving vulnerable families through education, safe homes, clean water and humanitarian aid.</p>
+      <p class="eyebrow">About Us</p>
+      <h1 class="page-title">Helping families build lives with dignity and self-reliance.</h1>
+      <p class="page-lead">Solomon Rise and Care Association (SR&amp;C) supports families in the Solomon Islands through education, safer homes, clean water, and humanitarian assistance.</p>
       <p class="about-tagline">“<%= organization.tagline %>”</p>
     </div>
   </section>
 
-  <!-- History and founders -->
-  <section class="section pt-0" aria-labelledby="history-title">
+  <!-- Who we are -->
+  <section class="section pt-0" aria-labelledby="who-title">
+    <div class="container">
+      <div class="row gy-5 gx-lg-5 align-items-center">
+        <div class="col-lg-6 about-copy">
+          <h2 id="who-title">Who we are</h2>
+          <p>SR&amp;C is a nonprofit organization based in Honiara, with <%= organization.employees %> employees. It works to support vulnerable families and communities through practical help and local service.</p>
+
+          <h2>Our mission</h2>
+          <p>SR&amp;C’s mission is to help families access education, safe and dignified housing, clean water, and support during emergencies. Its work is guided by faith, humility, and a goal of lasting change, one family at a time.</p>
+
+          <h2>Who receives support?</h2>
+          <p><%= organization.beneficiaries %></p>
+        </div>
+        <div class="col-lg-6">
+          <figure class="photo-frame">
+            <%- include('../partials/photo', { photo: team.photo, hint: team.hint, sizes: '(min-width: 992px) 50vw, 100vw' }) %>
+            <% if (team.photo) { %><figcaption><%= team.photo.caption %> Shared with consent.</figcaption><% } %>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Our founders -->
+  <section class="section pt-0" aria-labelledby="founders-title">
     <div class="container">
       <div class="row gy-5 gx-lg-5 align-items-start">
         <div class="col-lg-5">
@@ -22,113 +46,155 @@
         </div>
         <div class="col-lg-7 about-copy">
           <p class="eyebrow">Our history</p>
-          <h2 id="history-title">Our founders</h2>
-          <p class="about-lead">SR&amp;C was founded in <%= organization.founded %> by <%= organization.founders %>, with the support of local Solomon Islander citizens. It now has <%= organization.employees %> employees.</p>
+          <h2 id="founders-title">Our founders</h2>
+          <p class="about-lead">SR&amp;C was founded in <%= organization.founded %> by <%= organization.founders %>, with the support of local Solomon Islander citizens.</p>
           <% organization.foundersBio.forEach((paragraph) => { %>
             <p><%= paragraph %></p>
           <% }) %>
-          <span class="status-chip status-chip--draft">From the founders’ bio</span>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Vision, mission and values -->
-  <section class="section section--tint" aria-labelledby="mission-title">
+  <section class="section section--tint" aria-labelledby="values-title">
     <div class="container">
-      <div class="row gy-4 gx-lg-5">
-        <div class="col-lg-6 about-copy">
-          <p class="eyebrow">Vision and mission</p>
-          <h2 id="mission-title">Why we exist</h2>
-          <blockquote class="vision-quote"><%= organization.vision %></blockquote>
-          <p>Solomon Rise and Care exists to serve vulnerable families and communities through:</p>
-          <ul class="mission-list">
-            <% organization.missionPoints.forEach((point) => { %><li><%= point %></li><% }) %>
-          </ul>
-          <p><%= organization.missionClosing %></p>
-        </div>
-        <div class="col-lg-6">
-          <h3 class="subsection-title">Core values <span class="status-chip status-chip--draft ms-2">From the SR&amp;C Company Profile</span></h3>
-          <div class="row g-3">
-            <% organization.values.forEach((value) => { %>
-              <div class="col-sm-6">
-                <article class="value-card">
-                  <h4><%= value.title %></h4>
-                  <p><%= value.text %></p>
-                </article>
-              </div>
-            <% }) %>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- How SR&amp;C is organized -->
-  <section class="section" aria-labelledby="organization-title">
-    <div class="container">
-      <div class="row gy-4 gx-lg-5 align-items-center mb-4">
-        <div class="col-lg-6">
-          <p class="eyebrow">How we are organized</p>
-          <h2 class="section-title" id="organization-title">Leadership, legal status and partners</h2>
-          <ul class="structure-list">
-            <% organization.structure.forEach((item) => { %>
-              <li><strong><%= item.title %>.</strong> <%= item.text %></li>
-            <% }) %>
-          </ul>
-        </div>
-        <div class="col-lg-6">
-          <figure class="photo-frame">
-            <%- include('../partials/photo', { photo: team.photo, hint: team.hint, sizes: '(min-width: 992px) 50vw, 100vw' }) %>
-            <% if (team.photo) { %><figcaption><%= team.photo.caption %> Shared with consent.</figcaption><% } %>
-          </figure>
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">What guides our work</p>
+          <h2 class="section-title" id="values-title">Our values</h2>
         </div>
       </div>
       <div class="row g-4">
-        <div class="col-md-6 col-xl-4">
-          <article class="value-card" id="leadership">
-            <h3>Board &amp; leadership</h3>
-            <p>SR&amp;C’s founders are <%= organization.founders %>. Decisions are guided by a committee in consultation with donors and partners.</p>
-            <p class="mt-2"><span class="placeholder-chip">Committee members to be added</span></p>
+        <div class="col-md-6 col-lg-4">
+          <article class="value-card">
+            <h3>Faith in action</h3>
+            <p>We put our faith into service and care for others.</p>
           </article>
         </div>
-        <div class="col-md-6 col-xl-4">
-          <article class="value-card" id="legal-status">
-            <h3>Legal status</h3>
-            <p><%= organization.legalStatus %> SR&amp;C operates as a non-profit, directing all resources to humanitarian and educational support.</p>
+        <div class="col-md-6 col-lg-4">
+          <article class="value-card">
+            <h3>Compassion</h3>
+            <p>We listen with empathy and treat people with respect.</p>
           </article>
         </div>
-        <div class="col-md-12 col-xl-4">
-          <article class="value-card" id="partners">
-            <h3>Current partners</h3>
-            <ul class="partner-list">
-              <% organization.partners.forEach((partner) => { %>
-                <li><strong><%= partner.name %></strong> <%= partner.role %></li>
-              <% }) %>
-            </ul>
+        <div class="col-md-6 col-lg-4">
+          <article class="value-card">
+            <h3>Integrity</h3>
+            <p>Honesty and accountability guide our decisions.</p>
           </article>
         </div>
-      </div>
-      <div class="notice mt-4">
-        <p><strong>Who we serve.</strong> <%= organization.beneficiaries %></p>
+        <div class="col-md-6 col-lg-4">
+          <article class="value-card">
+            <h3>Self-reliance</h3>
+            <p>We support families in building the ability to sustain their progress.</p>
+          </article>
+        </div>
+        <div class="col-md-6 col-lg-4">
+          <article class="value-card">
+            <h3>Family-centered support</h3>
+            <p>We believe strong families help build strong communities.</p>
+          </article>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- Pillars and people -->
-  <section class="section pt-0" aria-labelledby="pillars-title">
+  <section class="section" aria-labelledby="areas-title">
     <div class="container">
-      <div class="row gy-4 gx-lg-5 align-items-center">
-        <div class="col-lg-8">
+      <div class="section-head">
+        <div>
           <p class="eyebrow">What we do</p>
-          <h2 class="section-title" id="pillars-title">Three pillars of focus</h2>
-          <%- include('../partials/pillar-cards') %>
+          <h2 class="section-title" id="areas-title">Four areas of support</h2>
         </div>
-        <div class="col-lg-4">
-          <figure class="photo-frame photo-frame--portrait">
-            <%- include('../partials/photo', { photo: community.photo, hint: community.hint, sizes: '(min-width: 992px) 33vw, 100vw' }) %>
-            <% if (community.photo) { %><figcaption><%= community.photo.caption %> Shared with consent.</figcaption><% } %>
-          </figure>
+      </div>
+      <div class="row g-4">
+        <div class="col-md-6 col-xl-3">
+          <article class="area-card">
+            <h3>Education</h3>
+            <p>Tuition support for children and youth from nursery through Form 7, with school essentials for families in genuine need. SR&amp;C also supports mentoring and, where possible, further education and vocational training.</p>
+          </article>
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <article class="area-card">
+            <h3>Safer homes</h3>
+            <p>Home repairs and improvements help vulnerable families create safer, cleaner, and more livable homes, including strengthening homes against natural disasters.</p>
+          </article>
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <article class="area-card">
+            <h3>Clean water and sanitation</h3>
+            <p>Water tanks, washing sinks, and sanitation support help families access safe water and practice healthier hygiene.</p>
+          </article>
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <article class="area-card">
+            <h3>Humanitarian assistance</h3>
+            <p>Emergency aid supports families during disasters and difficult circumstances, including widows, older adults, and families with disabilities.</p>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tint" aria-labelledby="accountability-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">How the work is guided</p>
+          <h2 class="section-title" id="accountability-title">Local needs and careful stewardship.</h2>
+        </div>
+      </div>
+      <div class="row g-4">
+        <div class="col-lg-6">
+          <article class="value-card">
+            <h3>Community-based decisions</h3>
+            <p>Local Church leaders, Relief Society sisters, and ministering assignments help identify needs. A committee guides decisions in consultation with donors and partners.</p>
+          </article>
+        </div>
+        <div class="col-lg-6">
+          <article class="value-card">
+            <h3>Financial accountability</h3>
+            <p>SR&amp;C uses cash-based accounting, submits monthly reports to donors and authorities, and reviews and approves every expenditure. <a href="/accountability">See our accountability page</a>.</p>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="people-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Our organization</p>
+          <h2 class="section-title" id="people-title">More about SR&amp;C</h2>
+        </div>
+      </div>
+      <div class="row g-4">
+        <div class="col-md-6 col-xl-3">
+          <article class="value-card" id="history">
+            <h3>History</h3>
+            <p>Founded in <%= organization.founded %> by <%= organization.founders %>, with the support of local Solomon Islander citizens.</p>
+            <p class="mt-2"><span class="placeholder-chip">Key milestones to be added</span></p>
+          </article>
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <article class="value-card" id="leadership">
+            <h3>Board and leadership</h3>
+            <p>Founded and led by <%= organization.founders %>. A committee guides decisions in consultation with donors and partners.</p>
+            <p class="mt-2"><span class="placeholder-chip">Committee members to be added</span></p>
+          </article>
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <article class="value-card" id="legal-status">
+            <h3>Legal status</h3>
+            <p>A nonprofit registered under the <strong>Charitable Trust Act</strong> of the Solomon Islands, <strong>CT 134 of 2026</strong>.</p>
+          </article>
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <article class="value-card" id="partners">
+            <h3>Acknowledged supporters</h3>
+            <p>SR&amp;C is grateful for the Lindley Family, The Church of Jesus Christ of Latter-day Saints, local Church leaders, Relief Society sisters, volunteers, and community members.</p>
+          </article>
         </div>
       </div>
     </div>
