@@ -290,6 +290,20 @@ legend { font-size: 1.125rem; font-weight: 600; margin-bottom: 0.4rem; }
 
 /* Office: a calm workspace with the charity's forest, clay and cream palette.
    Scoped to office pages so phone reporting and the public site stay familiar. */
+.forms-categories { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; margin: 1.5rem 0 2rem; }
+.forms-category { display: flex; flex-direction: column; padding: 1rem; border: 1px solid var(--srca-line); border-radius: 12px; background: var(--srca-paper); text-decoration: none; min-width: 0; }
+.forms-category:hover { border-color: var(--srca-forest); }
+.forms-category[aria-current='page'] { background: var(--srca-sage); border-color: var(--srca-forest); box-shadow: inset 0 0 0 1px var(--srca-forest); }
+.forms-category__top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.8rem; color: var(--srca-forest); }
+.forms-category__top strong { font-size: 1.5rem; line-height: 1; }
+.forms-category__name { font-weight: 700; font-size: 1rem; color: var(--srca-ink); }
+.forms-category__hint { color: var(--srca-muted); font-size: 0.875rem; margin-top: 0.4rem; }
+.forms-queues { gap: 0.5rem; }
+.forms-queues a { font-size: 0.9375rem; }
+.forms-queue-count { display: inline-grid; place-items: center; min-width: 1.5rem; height: 1.5rem; padding: 0 0.3rem; border-radius: 5px; background: var(--srca-sage); color: var(--srca-forest); }
+.forms-message { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 899px) { .forms-categories { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 399px) { .forms-categories { grid-template-columns: 1fr; } }
 .staff--office .staff-app { min-height: 100vh; }
 .staff--office .staff-header { background: var(--srca-paper); color: var(--srca-forest); border-bottom: 1px solid var(--srca-line); }
 .staff--office .staff-header::after { height: 3px; opacity: 0.6; }
