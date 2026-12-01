@@ -14,7 +14,11 @@
       <div class="pillar-list">
         <% pillars.forEach((pillar) => { %>
           <article class="pillar-row">
-            <img class="pillar-row__image" src="<%= pillar.image %>" width="640" height="440" alt="<%= pillar.imageAlt %>" loading="lazy">
+            <% if (pillar.cardPhoto.photo) { %>
+              <%- include('../partials/photo', { photo: pillar.cardPhoto.photo, className: 'pillar-row__image', sizes: '(min-width: 992px) 420px, (min-width: 576px) 50vw, 100vw' }) %>
+            <% } else { %>
+              <img class="pillar-row__image" src="<%= pillar.image %>" width="640" height="440" alt="<%= pillar.imageAlt %>" loading="lazy">
+            <% } %>
             <div class="pillar-row__body">
               <p class="eyebrow"><%= pillar.number %> · Pillar</p>
               <h2 class="pillar-row__title"><%= pillar.title %></h2>
@@ -44,7 +48,7 @@
       <div class="business-list">
         <% businesses.forEach((business) => { %>
           <article class="business-profile" id="business-<%= business.slug %>" tabindex="-1" aria-labelledby="business-<%= business.slug %>-title">
-            <img class="business-profile__image" src="<%= business.image %>" width="640" height="440" alt="<%= business.imageAlt %>" loading="lazy">
+            <%- include('../partials/photo', { photo: business.cardPhoto.photo, hint: business.cardPhoto.hint, className: 'business-profile__image', sizes: '(min-width: 992px) 420px, (min-width: 576px) 50vw, 100vw' }) %>
             <div class="business-profile__body">
               <p class="place-card__meta">
                 <span class="kind-tag kind-tag--business">Business <%= business.number %></span>

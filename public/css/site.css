@@ -1906,6 +1906,32 @@ legend.form-label {
   object-fit: cover;
 }
 
+/* Card photos: crop toward the top so faces in tall photos stay in view */
+img.pillar-row__image,
+img.business-profile__image {
+  object-position: center 22%;
+}
+
+/* Placeholder sized like a card photo */
+.business-profile .photo-placeholder {
+  display: flex;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 16 / 9;
+  padding: 1rem;
+  border-width: 0 0 2px;
+  border-radius: 0;
+}
+
+.business-profile .photo-placeholder__icon {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.business-profile .photo-placeholder__title {
+  font-size: 1.05rem;
+}
+
 .business-profile__body {
   display: flex;
   flex: 1;

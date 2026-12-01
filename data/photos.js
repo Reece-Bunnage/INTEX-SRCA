@@ -112,6 +112,33 @@ const slots = {
     photo: 'crew-at-tank',
     hint: 'A wide photo of SR&C’s work: a project site, a team, or a landscape. No children’s faces.',
   },
+
+  // Our Work cards. A pillar with no photo keeps its illustration; a business
+  // with no photo shows the labelled placeholder.
+  'our-work-education': {
+    photo: 'field-officers',
+    hint: 'Education: a school building, an empty classroom, or books and supplies. No children’s faces.',
+  },
+  'our-work-basic-needs': {
+    photo: 'home-repair-after',
+    hint: 'Basic human needs: a repaired home, a water tank or a WASH station. No children’s faces.',
+  },
+  'our-work-job-creation': {
+    photo: 'construction-crew',
+    hint: 'Job creation: SR&C crews or staff at work. No children’s faces.',
+  },
+  'business-cafe-shave-ice': {
+    photo: 'community-member',
+    hint: 'The café / shave ice shop, its site, or the SR&C women’s team who lead it.',
+  },
+  'business-farming-gardens': {
+    photo: 'village-waterfront',
+    hint: 'Chickens, pigs, crops or gardens from the farming pilot.',
+  },
+  'business-her-project': {
+    photo: 'business-class',
+    hint: 'The HER Project workshop or the pads women make. No children’s faces.',
+  },
 };
 
 const WIDTHS = [640, 1280];
