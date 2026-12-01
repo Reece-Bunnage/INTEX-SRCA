@@ -10,8 +10,8 @@
  */
 
 const DEFAULT_MILESTONES = [
-  { title: 'Project plan approved by SRCA', release: 30 },
-  { title: 'Prototype tested with SRCA staff', release: 40 },
+  { title: 'Project plan approved by SR&C', release: 30 },
+  { title: 'Prototype tested with SR&C staff', release: 40 },
   { title: 'Final handoff and report', release: 30 },
 ];
 
@@ -22,7 +22,7 @@ const problems = [
     title: 'Simple repair reports for water stations',
     summary: 'Design a low-cost way for communities to report a broken water station, even without internet.',
     background:
-      'When a water station breaks, it can take a long time for SRCA to hear about it. Many communities have basic phones, unreliable internet and limited electricity.',
+      'When a water station breaks, it can take a long time for SR&C to hear about it. Many communities have basic phones, unreliable internet and limited electricity.',
     deliverables: [
       'A reporting method that works on basic phones or without internet',
       'A short guide for community members',
@@ -37,13 +37,13 @@ const problems = [
     slug: 'small-business-bookkeeping',
     pillar: 'job-creation',
     title: 'Bookkeeping toolkit for new small businesses',
-    summary: 'Create simple bookkeeping tools and training that SRCA business employees can use from day one.',
+    summary: 'Create simple bookkeeping tools and training that SR&C business employees can use from day one.',
     background:
-      'SRCA businesses hire people who may be holding a job for the first time. Simple, reliable records help each business see its progress toward covering its own costs.',
+      'SR&C businesses hire people who may be holding a job for the first time. Simple, reliable records help each business see its progress toward covering its own costs.',
     deliverables: [
       'Paper and phone-friendly bookkeeping templates',
       'A short training plan for new employees',
-      'A pilot with one SRCA business and a handoff report',
+      'A pilot with one SR&C business and a handoff report',
     ],
     skills: ['Accounting', 'Instructional design', 'Small business'],
     funding: 2000,
@@ -56,7 +56,7 @@ const problems = [
     title: 'Following up on school-fee support',
     summary: 'Design a privacy-respecting way to learn whether students who received fee support stay in school.',
     background:
-      'SRCA records each school-fee payment, but doesn’t yet have a simple way to follow up on students afterwards without collecting more personal information than it needs.',
+      'SR&C records each school-fee payment, but doesn’t yet have a simple way to follow up on students afterwards without collecting more personal information than it needs.',
     deliverables: [
       'A follow-up process that protects students’ privacy',
       'Survey or check-in tools for field officers',

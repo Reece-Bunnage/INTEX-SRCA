@@ -12,7 +12,7 @@
 const navGroups = [
   { label: 'Home', href: '/' },
   {
-    label: 'About SRCA',
+    label: 'About SR&C',
     items: [
       { label: 'About Us', href: '/about' },
       { label: 'Our Work', href: '/our-work' },
@@ -59,7 +59,7 @@ const organization = {
     { title: 'Family-Centred Support', text: 'Strong families are the foundation of strong communities.' },
   ],
   foundersBio: [
-    'Corey and Janis Lindley have spent decades helping families around the world build lives of dignity and self-reliance. Together, and with the support of local Solomon Islander citizens, they founded and continue to fund SRCA to solve the complex set of humanitarian issues they observed while living in the Solomon Islands on an 18-month mission for The Church of Jesus Christ of Latter-day Saints.',
+    'Corey and Janis Lindley have spent decades helping families around the world build lives of dignity and self-reliance. Together, and with the support of local Solomon Islander citizens, they founded and continue to fund SR&C to solve the complex set of humanitarian issues they observed while living in the Solomon Islands on an 18-month mission for The Church of Jesus Christ of Latter-day Saints.',
     'Corey built his career scaling multiple billion-dollar businesses in the wellness industry, including Nu Skin Enterprises, where he was CFO, and doTERRA International, where he served as both CFO and CEO. Janis previously founded and supports several charities, including Bridle Up Hope Mapleton, an equine therapy non-profit that creates life-changing experiences for girls and women.',
     'They love the people of the Solomon Islands and feel a deep sense of stewardship over the resources they have been blessed with. They are committed to using a portion of those resources to help uplift communities in the Solomon Islands.',
   ],
@@ -69,9 +69,9 @@ const organization = {
     { title: 'Employment', text: 'Active members of the Church are engaged in projects, ensuring both livelihood and service.' },
   ],
   beneficiaries:
-    'SRCA’s primary beneficiaries are members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands. SRCA also extends assistance to others in the wider community when directed by Church leadership.',
+    'SR&C’s primary beneficiaries are members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands. SR&C also extends assistance to others in the wider community when directed by Church leadership.',
   partners: [
-    { name: 'The Lindley Family', role: 'Whose charitable vision and generosity have been the foundation of SRCA’s work.' },
+    { name: 'The Lindley Family', role: 'Whose charitable vision and generosity have been the foundation of SR&C’s work.' },
     { name: 'The Church of Jesus Christ of Latter-day Saints', role: 'Spiritual guidance, and direction in extending assistance beyond its membership when needed.' },
     { name: 'Local Church leaders, Relief Society sisters and volunteers', role: 'Who help identify the families most in need.' },
   ],
@@ -96,7 +96,7 @@ const pillars = [
     title: 'Education',
     summary: 'Tuition, school essentials and mentoring, from nursery to Form 7.',
     intro:
-      'SRCA supports children and youth from nursery to Form 7 with tuition, school essentials and mentoring, so every child has the chance to learn and grow.',
+      'SR&C supports children and youth from nursery to Form 7 with tuition, school essentials and mentoring, so every child has the chance to learn and grow.',
     howSupportHelps:
       'Support pays tuition and school essentials for families in genuine need. Field officers record each payment with its receipt, and staff review it before it counts in our results.',
     goals: [
@@ -108,7 +108,7 @@ const pillars = [
       {
         name: 'Tuition assistance',
         summary:
-          'Tuition fees for children and youth from nursery to Form 7, provided in part through SRCA’s role as an authorized provider of Church P-13 funds, so support is channelled responsibly and equitably.',
+          'Tuition fees for children and youth from nursery to Form 7, provided in part through SR&C’s role as an authorized provider of Church P-13 funds, so support is channelled responsibly and equitably.',
       },
       {
         name: 'School essentials',
@@ -133,7 +133,7 @@ const pillars = [
     title: 'Basic human needs',
     summary: 'Safe homes, clean water, sanitation and emergency relief.',
     intro:
-      'SRCA helps vulnerable families with safe and dignified homes, clean water, sanitation and emergency relief, working with local Church leaders to find the most urgent needs.',
+      'SR&C helps vulnerable families with safe and dignified homes, clean water, sanitation and emergency relief, working with local Church leaders to find the most urgent needs.',
     howSupportHelps:
       'Support pays for home repairs, water tanks, sanitation facilities and relief during emergencies. Each project is documented on site and checked by staff before it is published.',
     goals: [
@@ -186,9 +186,9 @@ const pillars = [
     title: 'Job creation',
     summary: 'Help communities build steady opportunities to earn.',
     intro:
-      'SRCA starts small businesses and hires community members, so they learn to hold a job before running a business of their own. Church members working on SRCA projects gain both a livelihood and a way to serve.',
+      'SR&C starts small businesses and hires community members, so they learn to hold a job before running a business of their own. Church members working on SR&C projects gain both a livelihood and a way to serve.',
     howSupportHelps:
-      'Support helps SRCA start small businesses that hire community members. Each business reports how many people it employs and how much of its own costs it covers, so we can see progress toward standing on its own.',
+      'Support helps SR&C start small businesses that hire community members. Each business reports how many people it employs and how much of its own costs it covers, so we can see progress toward standing on its own.',
     goals: [
       'Build capacity for families to sustain their own progress.',
       'Start small businesses that hire community members.',
@@ -196,18 +196,18 @@ const pillars = [
     ],
     programs: [
       {
-        name: 'Employment on SRCA projects',
+        name: 'Employment on SR&C projects',
         summary:
-          'Active members of the Church, including many local priesthood leaders, are employed on SRCA projects, providing both livelihood and service.',
+          'Active members of the Church, including many local priesthood leaders, are employed on SR&C projects, providing both livelihood and service.',
       },
       {
         name: 'Local building crews',
         summary: 'Local SR&C crews build the WASH stations and repair homes, so that work also creates jobs.',
       },
       {
-        name: 'SRCA small businesses',
+        name: 'SR&C small businesses',
         summary:
-          'Businesses SRCA starts so community members can learn to hold a job before running a business of their own.',
+          'Businesses SR&C starts so community members can learn to hold a job before running a business of their own.',
       },
       {
         name: 'Microloans',
@@ -344,7 +344,7 @@ const audiencePaths = [
     formHeading: 'Start a university conversation.',
     formIntro: 'Tell us who you are and what you’d like to offer. Our team will reply to talk about what fits.',
     waysTitle: 'Ideas to start a conversation',
-    waysNote: 'Ideas only · SRCA will confirm what fits',
+    waysNote: 'Ideas only · SR&C will confirm what fits',
     ways: [
       {
         icon: 'people',
@@ -375,19 +375,19 @@ const audiencePaths = [
     cardTitle: 'Companies and local enterprises',
     summary: 'Partner on job creation, share professional skills, or donate equipment.',
     cta: 'Start as a business',
-    heading: 'Partner with SRCA to create lasting work.',
+    heading: 'Partner with SR&C to create lasting work.',
     lead: 'Businesses can support local job creation, share professional skills, or donate equipment our field team can use.',
     inquiryType: 'business',
     supportType: 'partnership',
     formHeading: 'Start a business conversation.',
     formIntro: 'Tell us about your company and the partnership you have in mind. Our team will reply to talk about what fits.',
     waysTitle: 'Ways businesses can help',
-    waysNote: 'Ideas only · SRCA will confirm what fits',
+    waysNote: 'Ideas only · SR&C will confirm what fits',
     ways: [
       {
         icon: 'briefcase',
-        title: 'Support SRCA businesses',
-        text: 'Help SRCA’s small businesses grow toward covering their own costs and hiring more people.',
+        title: 'Support SR&C businesses',
+        text: 'Help SR&C’s small businesses grow toward covering their own costs and hiring more people.',
       },
       {
         icon: 'people',
@@ -397,7 +397,7 @@ const audiencePaths = [
       {
         icon: 'phone',
         title: 'Donate equipment',
-        text: 'Offer phones or other equipment. SRCA checks what suits current needs before anything is sent.',
+        text: 'Offer phones or other equipment. SR&C checks what suits current needs before anything is sent.',
       },
     ],
     aside: {
@@ -437,8 +437,8 @@ const moneyBreakdown = [
   { label: 'Education', share: 34, group: 'Programs' },
   { label: 'Basic human needs', share: 30, group: 'Programs' },
   { label: 'Job creation', share: 22, group: 'Programs' },
-  { label: 'Operations', share: 9, group: 'Running SRCA' },
-  { label: 'Fundraising', share: 5, group: 'Running SRCA' },
+  { label: 'Operations', share: 9, group: 'Running SR&C' },
+  { label: 'Fundraising', share: 5, group: 'Running SR&C' },
 ];
 
 const governanceDocuments = [
@@ -454,7 +454,7 @@ const governanceDocuments = [
 // lines; a line with an href becomes a link. Leave lines empty ([]) to show a
 // clearly marked placeholder instead.
 const contactDetails = [
-  { label: 'Contact person', lines: [], placeholder: 'SRCA to confirm name' },
+  { label: 'Contact person', lines: [], placeholder: 'SR&C to confirm name' },
   {
     label: 'Email',
     lines: [{ text: 'solomonriseandcare@gmail.com', href: 'mailto:solomonriseandcare@gmail.com' }],

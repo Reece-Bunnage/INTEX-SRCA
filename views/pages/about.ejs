@@ -3,9 +3,9 @@
 <main id="main">
   <section class="page-intro">
     <div class="container">
-      <p class="eyebrow">About SRCA · About Us</p>
+      <p class="eyebrow">About SR&amp;C · About Us</p>
       <h1 class="page-title">Built around people. Rooted in care.</h1>
-      <p class="page-lead">Solomon Rise &amp; Care Association (SRCA) is a charitable trust in the Solomon Islands serving vulnerable families through education, safe homes, clean water and humanitarian aid.</p>
+      <p class="page-lead">Solomon Rise &amp; Care Association (SR&amp;C) is a charitable trust in the Solomon Islands serving vulnerable families through education, safe homes, clean water and humanitarian aid.</p>
       <p class="about-tagline">“<%= organization.tagline %>”</p>
     </div>
   </section>
@@ -23,7 +23,7 @@
         <div class="col-lg-7 about-copy">
           <p class="eyebrow">Our history</p>
           <h2 id="history-title">Our founders</h2>
-          <p class="about-lead">SRCA was founded in <%= organization.founded %> by <%= organization.founders %>, with the support of local Solomon Islander citizens. It now has <%= organization.employees %> employees.</p>
+          <p class="about-lead">SR&amp;C was founded in <%= organization.founded %> by <%= organization.founders %>, with the support of local Solomon Islander citizens. It now has <%= organization.employees %> employees.</p>
           <% organization.foundersBio.forEach((paragraph) => { %>
             <p><%= paragraph %></p>
           <% }) %>
@@ -48,7 +48,7 @@
           <p><%= organization.missionClosing %></p>
         </div>
         <div class="col-lg-6">
-          <h3 class="subsection-title">Core values <span class="status-chip status-chip--draft ms-2">From the SRCA Company Profile</span></h3>
+          <h3 class="subsection-title">Core values <span class="status-chip status-chip--draft ms-2">From the SR&amp;C Company Profile</span></h3>
           <div class="row g-3">
             <% organization.values.forEach((value) => { %>
               <div class="col-sm-6">
@@ -64,7 +64,7 @@
     </div>
   </section>
 
-  <!-- How SRCA is organized -->
+  <!-- How SR&amp;C is organized -->
   <section class="section" aria-labelledby="organization-title">
     <div class="container">
       <div class="row gy-4 gx-lg-5 align-items-center mb-4">
@@ -88,14 +88,14 @@
         <div class="col-md-6 col-xl-4">
           <article class="value-card" id="leadership">
             <h3>Board &amp; leadership</h3>
-            <p>SRCA’s founders are <%= organization.founders %>. Decisions are guided by a committee in consultation with donors and partners.</p>
+            <p>SR&amp;C’s founders are <%= organization.founders %>. Decisions are guided by a committee in consultation with donors and partners.</p>
             <p class="mt-2"><span class="placeholder-chip">Committee members to be added</span></p>
           </article>
         </div>
         <div class="col-md-6 col-xl-4">
           <article class="value-card" id="legal-status">
             <h3>Legal status</h3>
-            <p><%= organization.legalStatus %> SRCA operates as a non-profit, directing all resources to humanitarian and educational support.</p>
+            <p><%= organization.legalStatus %> SR&amp;C operates as a non-profit, directing all resources to humanitarian and educational support.</p>
           </article>
         </div>
         <div class="col-md-12 col-xl-4">

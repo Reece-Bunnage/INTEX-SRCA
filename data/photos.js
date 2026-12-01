@@ -21,9 +21,9 @@
 // without children's faces for the site; each was checked for children.
 const approvedNoChildren = {
   status: 'approved',
-  confirmedBy: 'SRCA, via the project team (photos without children’s faces)',
+  confirmedBy: 'SR&C, via the project team (photos without children’s faces)',
   confirmedOn: '2026-12-01',
-  note: 'Record who consented in SRCA’s consent log.',
+  note: 'Record who consented in SR&C’s consent log.',
 };
 
 const photo = (name, width, height, alt, caption, extra = {}) => ({
@@ -43,11 +43,11 @@ const photos = {
     'A waterfront village with stilt houses and a long wooden jetty, backed by palm-covered hills.',
     'A waterfront village in the Solomon Islands.'),
   'founders-wash-station': photo('founders-wash-station', 960, 1280,
-    'SRCA founders Corey and Janis Lindley stand with a community member beside a large blue water tank and a concrete washing sink.',
+    'SR&C founders Corey and Janis Lindley stand with a community member beside a large blue water tank and a concrete washing sink.',
     'Founders Corey and Janis Lindley at a completed WASH station.'),
   'office-team': photo('office-team', 1280, 960,
-    'About twenty adults from the SRCA team pose together in an office.',
-    'The SRCA office team.'),
+    'About twenty adults from the SR&C team pose together in an office.',
+    'The SR&C office team.'),
   'community-member': photo('community-member', 964, 1280,
     'A smiling woman stands beside a flowering hedge, holding a tote bag.',
     'A community member.'),
@@ -83,14 +83,14 @@ const photos = {
 
   // Job creation: SRCA staff, crews and classes
   'field-officers': photo('field-officers', 960, 1280,
-    'Two SRCA field officers in matching blue polo shirts smile on a veranda, one holding a phone.',
-    'SRCA field officers.', { pillar: 'job-creation' }),
+    'Two SR&C field officers in matching blue polo shirts smile on a veranda, one holding a phone.',
+    'SR&C field officers.', { pillar: 'job-creation' }),
   'business-class': photo('business-class', 1280, 960,
     'Women sit around a table with notebooks and phones during a small business class.',
     'A small business class.', { pillar: 'job-creation' }),
   'construction-crew': photo('construction-crew', 960, 1280,
     'A crew lays a concrete-block foundation on a steep, rocky building site.',
-    'A crew at work on an SRCA project.', { pillar: 'job-creation' }),
+    'A crew at work on an SR&C project.', { pillar: 'job-creation' }),
 };
 
 // Places on the site that take one photo. null shows a labelled placeholder
@@ -102,19 +102,19 @@ const slots = {
   },
   'about-founders': {
     photo: 'founders-wash-station',
-    hint: 'Corey and Janis, SRCA’s founders, with adults from the community. No children’s faces.',
+    hint: 'Corey and Janis, SR&C’s founders, with adults from the community. No children’s faces.',
   },
   'about-team': {
     photo: 'office-team',
-    hint: 'The SRCA team. No children’s faces.',
+    hint: 'The SR&C team. No children’s faces.',
   },
   'about-community': {
     photo: 'community-member',
-    hint: 'A community member or SRCA staff. No children’s faces.',
+    hint: 'A community member or SR&C staff. No children’s faces.',
   },
   'our-work-band': {
     photo: 'crew-at-tank',
-    hint: 'A wide photo of SRCA’s work: a project site, a team, or a landscape. No children’s faces.',
+    hint: 'A wide photo of SR&C’s work: a project site, a team, or a landscape. No children’s faces.',
   },
 };
 

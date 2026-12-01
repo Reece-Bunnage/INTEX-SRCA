@@ -62,7 +62,7 @@ test('every public page renders with the shared header and grouped menu', async 
     const page = await res.text();
     assert.match(page, /class="btn btn-primary site-header__donate"[^>]*>Get Involved</, `${path} header button`);
     assert.ok(!page.includes('Donate / Get Involved'), `${path} uses the new name`);
-    assert.ok(page.includes('>About SRCA<') && page.includes('>Accountability<'), `${path} grouped menu`);
+    assert.ok(page.includes('>About SR&amp;C<') && page.includes('>Accountability<'), `${path} grouped menu`);
     assert.ok(page.includes('href="/privacy"'), `${path} links the privacy policy`);
   }
 });
@@ -350,7 +350,7 @@ test('each pillar has its own page with all five sections', async () => {
       assert.match(page, new RegExp(`>${section}</h2>`), `${slug}: ${section}`);
     }
     assert.match(page, /href="\/our-work" aria-current="page"/, `${slug}: menu marks Our Work`);
-    assert.ok(page.includes('From the SRCA Company Profile'), `${slug}: goals credited to the Company Profile`);
+    assert.ok(page.includes('From the SR&amp;C Company Profile'), `${slug}: goals credited to the Company Profile`);
   }
   const education = await html('/our-work/education');
   assert.ok(education.includes('Tuition assistance'), 'Company Profile programs shown');

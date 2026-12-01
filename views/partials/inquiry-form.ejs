@@ -101,10 +101,10 @@
     <%- include('text-field', { field: 'equipmentDescription', label: 'What would you like to donate?', multiline: true, rows: 3, hint: 'For phones, include the model, condition, battery health, and how many.' }) %>
     <div class="form-check mt-3">
       <input class="form-check-input" type="checkbox" id="f-wantsInstructions" name="wantsInstructions" value="yes"<%= values.wantsInstructions ? ' checked' : '' %>>
-      <label class="form-check-label" for="f-wantsInstructions">Send me SRCA’s donation instructions if the item is suitable. <span class="form-optional">(optional)</span></label>
+      <label class="form-check-label" for="f-wantsInstructions">Send me SR&amp;C’s donation instructions if the item is suitable. <span class="form-optional">(optional)</span></label>
     </div>
     <div class="notice notice--warm mt-3">
-      <p>Not every device can be accepted. Please don’t send anything until SRCA replies with instructions.</p>
+      <p>Not every device can be accepted. Please don’t send anything until SR&amp;C replies with instructions.</p>
     </div>
   </fieldset>
 
@@ -114,12 +114,12 @@
 
   <div class="form-check mt-4">
     <input class="form-check-input<%= errors.consent ? ' is-invalid' : '' %>" type="checkbox" id="f-consent" name="consent" value="yes"<%= values.consent ? ' checked' : '' %><%- errors.consent ? ' aria-describedby="f-consent-error" aria-invalid="true"' : '' %>>
-    <label class="form-check-label" for="f-consent">SRCA may contact me about this inquiry. See our <a href="/privacy">privacy policy</a>.</label>
+    <label class="form-check-label" for="f-consent">SR&amp;C may contact me about this inquiry. See our <a href="/privacy">privacy policy</a>.</label>
     <%- errorText('consent') %>
   </div>
   <div class="form-check mt-2">
     <input class="form-check-input" type="checkbox" id="f-newsletter" name="newsletter" value="yes"<%= values.newsletter ? ' checked' : '' %>>
-    <label class="form-check-label" for="f-newsletter">Send me occasional SRCA updates. <span class="form-optional">(optional)</span></label>
+    <label class="form-check-label" for="f-newsletter">Send me occasional SR&amp;C updates. <span class="form-optional">(optional)</span></label>
   </div>
 
   <div class="form-actions">

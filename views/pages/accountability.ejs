@@ -14,15 +14,15 @@
     </div>
   </section>
 
-  <!-- Financial oversight (SRCA Company Profile) -->
+  <!-- Financial oversight (SR&amp;C Company Profile) -->
   <section class="section pt-0" aria-labelledby="oversight-title">
     <div class="container">
       <div class="section-head">
         <div>
           <p class="eyebrow">Financial oversight</p>
-          <h2 class="section-title" id="oversight-title">How SRCA manages its funds</h2>
+          <h2 class="section-title" id="oversight-title">How SR&amp;C manages its funds</h2>
         </div>
-        <span class="status-chip status-chip--draft">From the SRCA Company Profile</span>
+        <span class="status-chip status-chip--draft">From the SR&amp;C Company Profile</span>
       </div>
       <div class="row g-4">
         <% organization.financialOversight.forEach((item) => { %>
@@ -45,7 +45,7 @@
           <p class="eyebrow">Where the money goes</p>
           <h2 class="section-title" id="money-title">Most of every gift goes to programs.</h2>
           <p class="money-hero"><span class="money-hero__value"><%= programShare %>%</span> of spending goes directly to education, basic human needs and job creation.</p>
-          <p class="notice notice--warm"><strong>Demo data.</strong> Illustrative only, not SRCA’s finances. This section will show figures from SRCA’s financial statements once they’re published.</p>
+          <p class="notice notice--warm"><strong>Demo data.</strong> Illustrative only, not SR&amp;C’s finances. This section will show figures from SR&amp;C’s financial statements once they’re published.</p>
         </div>
         <div class="col-lg-7">
           <div class="money-chart">
@@ -88,9 +88,9 @@
           <p class="eyebrow">Annual reports</p>
           <h2 class="section-title" id="documents-title">Reports and documents</h2>
           <article class="placeholder-card h-auto">
-            <span class="placeholder-chip">Awaiting SRCA</span>
+            <span class="placeholder-chip">Awaiting SR&amp;C</span>
             <h3>Annual reports</h3>
-            <p>SRCA was established in <%= organization.founded %> and submits monthly reports to donors and authorities. Its annual reports, including financial statements, will be published here as they become available.</p>
+            <p>SR&amp;C was established in <%= organization.founded %> and submits monthly reports to donors and authorities. Its annual reports, including financial statements, will be published here as they become available.</p>
           </article>
         </div>
         <div class="col-lg-7">
@@ -102,7 +102,7 @@
                 <span class="doc-list__title">
                   <% if (doc.href) { %><a href="<%= doc.href %>"><%= doc.title %></a><% } else { %><%= doc.title %><% } %>
                 </span>
-                <% const docStatus = { draft: ['status-chip status-chip--draft', 'Draft published'], registered: ['status-chip status-chip--draft', 'Registered · copy to be posted'] }[doc.status] || ['placeholder-chip', 'Awaiting SRCA']; %>
+                <% const docStatus = { draft: ['status-chip status-chip--draft', 'Draft published'], registered: ['status-chip status-chip--draft', 'Registered · copy to be posted'] }[doc.status] || ['placeholder-chip', 'Awaiting SR&C']; %>
                 <span class="<%= docStatus[0] %>"><%= docStatus[1] %></span>
               </li>
             <% }) %>
@@ -129,7 +129,7 @@
         </li>
         <li class="step">
           <span class="icon-badge"><%- include('../partials/icon', { iconName: 'upload', size: 22 }) %></span>
-          <h3>Sent to SRCA</h3>
+          <h3>Sent to SR&amp;C</h3>
           <p>The entry is sent when the phone has a connection. Saving offline is safe.</p>
         </li>
         <li class="step">

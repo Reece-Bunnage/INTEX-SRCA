@@ -12,7 +12,7 @@
           <p class="hero__mission"><strong>Our mission:</strong> <%= organization.mission.replace(/^To /, 'to ') %></p>
           <div class="hero__actions">
             <a class="btn btn-primary btn-lg" href="/get-involved">Get Involved <%- include('../partials/icon', { iconName: 'arrow', size: 18 }) %></a>
-            <a class="link-arrow" href="/about">Meet SRCA</a>
+            <a class="link-arrow" href="/about">Meet SR&amp;C</a>
           </div>
         </div>
         <div class="col-lg-6">
@@ -39,22 +39,22 @@
           <p class="eyebrow">Impact map</p>
           <h2 class="section-title" id="map-title">See where support becomes progress.</h2>
         </div>
-        <p class="section-head__lead">Projects and SRCA businesses across the Solomon Islands. Choose a marker to learn more.</p>
+        <p class="section-head__lead">Projects and SR&amp;C businesses across the Solomon Islands. Choose a marker to learn more.</p>
       </div>
       <%- include('../partials/impact-map', { variant: 'home' }) %>
       <%- include('../partials/results-strip', { showLink: true }) %>
     </div>
   </section>
 
-  <!-- Group 1: About SRCA — About, Our Work, Our Businesses, Impact Map -->
+  <!-- Group 1: About SR&amp;C — About, Our Work, Our Businesses, Impact Map -->
   <section class="section" aria-labelledby="about-group-title">
     <div class="container">
       <div class="group-head">
         <div>
-          <p class="eyebrow">About SRCA</p>
+          <p class="eyebrow">About SR&amp;C</p>
           <h2 class="section-title" id="about-group-title">A partner for everyday progress.</h2>
         </div>
-        <p class="group-head__lead">Founded in <%= organization.founded %> by <%= organization.founders %> while they were serving a mission in the Solomon Islands, SRCA now has <%= organization.employees %> employees working across three pillars.</p>
+        <p class="group-head__lead">Founded in <%= organization.founded %> by <%= organization.founders %> while they were serving a mission in the Solomon Islands, SR&amp;C now has <%= organization.employees %> employees working across three pillars.</p>
       </div>
 
       <h3 class="subsection-title">Our work: three pillars</h3>

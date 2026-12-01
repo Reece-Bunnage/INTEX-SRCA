@@ -24,14 +24,14 @@
     </div>
   </section>
 
-  <!-- Goals (SRCA Company Profile) -->
+  <!-- Goals (SR&amp;C Company Profile) -->
   <section class="section pt-0" aria-labelledby="goals-title">
     <div class="container">
       <div class="row gy-4 gx-lg-5">
         <div class="col-lg-4">
           <p class="eyebrow">What we’re working toward</p>
           <h2 class="section-title" id="goals-title">Goals</h2>
-          <span class="status-chip status-chip--draft">From the SRCA Company Profile</span>
+          <span class="status-chip status-chip--draft">From the SR&amp;C Company Profile</span>
         </div>
         <div class="col-lg-8">
           <ol class="goal-list">
@@ -52,10 +52,10 @@
     <div class="container">
       <div class="section-head">
         <div>
-          <p class="eyebrow">What SRCA does</p>
+          <p class="eyebrow">What SR&amp;C does</p>
           <h2 class="section-title" id="projects-title">Projects</h2>
         </div>
-        <span class="status-chip status-chip--draft">From the SRCA Company Profile</span>
+        <span class="status-chip status-chip--draft">From the SR&amp;C Company Profile</span>
       </div>
       <div class="row g-4">
         <% pillar.programs.forEach((program) => { %>
@@ -70,7 +70,7 @@
 
       <% if (places.length) { %>
         <div class="section-head mt-5">
-          <h3 class="subsection-title mb-0"><%= pillar.slug === 'job-creation' ? 'SRCA businesses on the impact map' : 'On the impact map' %></h3>
+          <h3 class="subsection-title mb-0"><%= pillar.slug === 'job-creation' ? 'SR&C businesses on the impact map' : 'On the impact map' %></h3>
           <a class="link-arrow" href="/impact">See everything on the impact map</a>
         </div>
         <div class="row g-4">
@@ -96,7 +96,7 @@
       <%
         // Approved photos first, then placeholders so there are always at least two.
         const photoTiles = [...pillarPhotos, ...Array(Math.max(0, 2 - pillarPhotos.length)).fill(null)];
-        const photoHint = `A photo of SRCA’s ${pillar.title.toLowerCase()} work. No children’s faces.`;
+        const photoHint = `A photo of SR&C’s ${pillar.title.toLowerCase()} work. No children’s faces.`;
       %>
       <div class="row g-3 photo-gallery">
         <% photoTiles.forEach((photo) => { %>
@@ -135,7 +135,7 @@
     </div>
   </section>
 
-  <!-- Results: calculated from approved entries, plus what SRCA reports on -->
+  <!-- Results: calculated from approved entries, plus what SR&amp;C reports on -->
   <section class="section section--tint" aria-labelledby="results-title">
     <div class="container">
       <div class="section-head">
@@ -159,7 +159,7 @@
         <% if (pillar.reportedResults.length) { %>
           <div class="col-lg-6">
             <div class="reported-results h-100">
-              <h3 class="subsection-title">What SRCA reports on <span class="status-chip status-chip--draft ms-1">Company Profile</span></h3>
+              <h3 class="subsection-title">What SR&amp;C reports on <span class="status-chip status-chip--draft ms-1">Company Profile</span></h3>
               <ul>
                 <% pillar.reportedResults.forEach((result) => { %>
                   <li>

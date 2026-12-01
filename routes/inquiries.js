@@ -43,7 +43,7 @@ function renderInquiryPage(res, view, { status = 200, values, errors = {}, ...da
 function renderGetInvolved(res, options) {
   renderInquiryPage(res, 'pages/get-involved', {
     pageTitle: 'Get Involved',
-    pageDescription: 'Ways to support SRCA: donors, universities, businesses, funders and volunteers. Start with a short inquiry.',
+    pageDescription: 'Ways to support SR&C: donors, universities, businesses, funders and volunteers. Start with a short inquiry.',
     pageScripts: ['/js/inquiry-form.js'],
     audiencePaths: content.audiencePaths,
     otherWays: content.otherWays,
@@ -114,7 +114,7 @@ router.post('/get-involved/:audience', async (req, res, next) => {
 function renderContact(res, options) {
   renderInquiryPage(res, 'pages/contact', {
     pageTitle: 'Contact Us',
-    pageDescription: 'Get in touch with the SRCA team about our work, a donation, or a partnership.',
+    pageDescription: 'Get in touch with the SR&C team about our work, a donation, or a partnership.',
     pageScripts: ['/js/inquiry-form.js'],
     contactDetails: content.contactDetails,
     formAction: '/contact',

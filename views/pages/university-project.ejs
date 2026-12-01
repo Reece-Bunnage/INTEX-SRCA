@@ -38,7 +38,7 @@
         <div class="col-lg-5">
           <div class="milestones">
             <h3 class="milestones__title">Funding milestones</h3>
-            <p class="milestones__note">Funding is released at each milestone after SRCA receives your progress report.</p>
+            <p class="milestones__note">Funding is released at each milestone after SR&amp;C receives your progress report.</p>
             <ol class="milestones__list">
               <% problem.milestones.forEach((milestone, index) => { %>
                 <li>
@@ -86,13 +86,13 @@
             </div>
             <div class="form-check mt-2">
               <input class="form-check-input<%= errors.consent ? ' is-invalid' : '' %>" type="checkbox" id="f-consent" name="consent" value="yes"<%= values.consent ? ' checked' : '' %><%- errors.consent ? ' aria-describedby="f-consent-error" aria-invalid="true"' : '' %>>
-              <label class="form-check-label" for="f-consent">SRCA may contact our team about this application. See our <a href="/privacy">privacy policy</a>.</label>
+              <label class="form-check-label" for="f-consent">SR&amp;C may contact our team about this application. See our <a href="/privacy">privacy policy</a>.</label>
               <% if (errors.consent) { %><p class="invalid-feedback" id="f-consent-error"><span class="visually-hidden">Error: </span><%= errors.consent %></p><% } %>
             </div>
 
             <div class="form-actions">
               <button class="btn btn-primary btn-lg" type="submit">Submit application <%- include('../partials/icon', { iconName: 'arrow', size: 18 }) %></button>
-              <p class="form-privacy">Reviewers see your application in SRCA’s admin site.</p>
+              <p class="form-privacy">Reviewers see your application in SR&amp;C’s admin site.</p>
             </div>
           </form>
         </div>

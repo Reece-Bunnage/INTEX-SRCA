@@ -41,7 +41,7 @@ router.get('/', (req, res) => {
 router.get('/about', (req, res) => {
   res.render('pages/about', {
     pageTitle: 'About Us',
-    pageDescription: 'Who SRCA is: our history, mission, leadership, legal status and partners.',
+    pageDescription: 'Who SR&C is: our history, mission, leadership, legal status and partners.',
     founders: getSlot('about-founders'),
     team: getSlot('about-team'),
     community: getSlot('about-community'),
@@ -54,7 +54,7 @@ router.get('/our-work', (req, res) => {
   const results = impact.getHeadlineResults();
   res.render('pages/our-work', {
     pageTitle: 'Our Work',
-    pageDescription: 'SRCA’s three pillars: education, basic human needs, and job creation.',
+    pageDescription: 'SR&C’s three pillars: education, basic human needs, and job creation.',
     pillars: content.pillars.map((pillar) => ({
       ...pillar,
       stat: results.stats.find((stat) => stat.pillar === pillar.slug),
@@ -84,7 +84,7 @@ router.get('/our-work/:pillar', (req, res, next) => {
 router.get('/our-businesses', (req, res) => {
   res.render('pages/our-businesses', {
     pageTitle: 'Our Businesses',
-    pageDescription: 'Profiles of the small businesses SRCA starts to create local jobs.',
+    pageDescription: 'Profiles of the small businesses SR&C starts to create local jobs.',
     jobCreation: findPillar('job-creation'),
     businesses: impact.getBusinesses(),
     results: impact.getHeadlineResults(),
@@ -95,7 +95,7 @@ router.get('/impact', (req, res) => {
   const places = impact.getPlaces();
   res.render('pages/impact', {
     pageTitle: 'Impact Map',
-    pageDescription: 'A map of SRCA’s projects and businesses across the Solomon Islands, with approved results.',
+    pageDescription: 'A map of SR&C’s projects and businesses across the Solomon Islands, with approved results.',
     pageScripts: ['/js/impact-map.js'],
     pillars: content.pillars,
     results: impact.getHeadlineResults(),
@@ -115,7 +115,7 @@ router.get('/impact/:pillar', (req, res, next) => {
 router.get('/accountability', (req, res) => {
   res.render('pages/accountability', {
     pageTitle: 'Accountability',
-    pageDescription: 'Where the money goes, annual reports, governance documents, and how SRCA checks its results.',
+    pageDescription: 'Where the money goes, annual reports, governance documents, and how SR&C checks its results.',
     organization: content.organization,
     moneyBreakdown: content.moneyBreakdown,
     governanceDocuments: content.governanceDocuments,
@@ -125,7 +125,7 @@ router.get('/accountability', (req, res) => {
 router.get('/privacy', (req, res) => {
   res.render('pages/privacy', {
     pageTitle: 'Privacy Policy',
-    pageDescription: 'How SRCA collects, uses and protects personal information on this website.',
+    pageDescription: 'How SR&C collects, uses and protects personal information on this website.',
   });
 });
 

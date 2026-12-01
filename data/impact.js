@@ -155,7 +155,7 @@ function getHeadlineResults() {
     stats: [
       { pillar: 'education', value: feePayments, label: 'School-fee payments confirmed', note: 'Counts payments, not unique students.' },
       { pillar: 'basic-needs', value: washStations, label: 'WASH stations installed', note: 'Water, sanitation and hygiene stations.' },
-      { pillar: 'job-creation', value: employees, label: 'People employed by SRCA businesses', note: 'Latest reporting-period snapshot, not a running total.' },
+      { pillar: 'job-creation', value: employees, label: 'People employed by SR&C businesses', note: 'Latest reporting-period snapshot, not a running total.' },
     ],
   };
 }
