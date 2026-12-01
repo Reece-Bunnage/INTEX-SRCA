@@ -57,11 +57,15 @@ router.get('/our-work', (req, res) => {
     pillars: content.pillars.map((pillar) => ({
       ...pillar,
       stat: results.stats.find((stat) => stat.pillar === pillar.slug),
+      cardPhoto: getSlot(`our-work-${pillar.slug}`),
     })),
     results,
     band: getSlot('our-work-band'),
     jobCreation: findPillar('job-creation'),
-    businesses: impact.getBusinesses(),
+    businesses: impact.getBusinesses().map((business) => ({
+      ...business,
+      cardPhoto: getSlot(`business-${business.slug}`),
+    })),
   });
 });
 
