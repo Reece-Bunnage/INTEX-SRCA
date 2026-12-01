@@ -14,12 +14,33 @@ const router = express.Router();
 const findSupportOption = (slug) =>
   content.supportOptions.find((option) => option.slug === slug) || null;
 
+const findAudiencePath = (slug) =>
+  content.audiencePaths.find((path) => path.slug === slug) || null;
+
+// Starting values for an empty inquiry form.
+const defaultSupportValues = (supportType = '', partnershipType = '') => ({
+  supportType,
+  partnershipType,
+  givingRange: 'discuss',
+  wantsInstructions: true,
+  interests: [],
+});
+
+// Lists every version of the inquiry form needs.
+const supportFormOptions = () => ({
+  givingRanges: content.givingRanges,
+  interestAreas: content.interestAreas,
+  partnershipTypes: content.partnershipTypes,
+  limits: LIMITS,
+});
+
 const hasErrors = (errors) => Object.keys(errors).length > 0;
 
 // ---------------------------------------------------------------- Home
 
 router.get('/', (req, res) => {
   res.render('pages/home', {
+    audiencePaths: content.audiencePaths,
     focusAreas: content.focusAreas,
     impactStats: content.impactStats,
     reportingPeriod: content.reportingPeriod,
@@ -36,10 +57,9 @@ function renderGetInvolved(res, { selected, values, errors = {}, status = 200 })
       'Support SRCA with a financial gift, a phone or equipment donation, or your expertise. Start with a short inquiry.',
     pageScripts: ['/js/get-involved.js'],
     supportOptions: content.supportOptions,
-    givingRanges: content.givingRanges,
-    interestAreas: content.interestAreas,
-    partnershipTypes: content.partnershipTypes,
-    limits: LIMITS,
+    audiencePaths: content.audiencePaths,
+    ...supportFormOptions(),
+    formAction: '/get-involved',
     selected,
     values,
     errors,
@@ -52,12 +72,7 @@ router.get('/get-involved', (req, res) => {
   const selected = findSupportOption(req.query.type);
   renderGetInvolved(res, {
     selected,
-    values: {
-      supportType: selected ? selected.slug : '',
-      givingRange: 'discuss',
-      wantsInstructions: true,
-      interests: [],
-    },
+    values: defaultSupportValues(selected ? selected.slug : ''),
   });
 });
 
@@ -82,6 +97,49 @@ router.get('/get-involved/thank-you', (req, res) => {
     pageTitle: 'Inquiry received',
     option: findSupportOption(req.query.type),
   });
+});
+
+// ------------------------- Audience paths: donors, universities, businesses
+// Each path ends at the same inquiry form, with the inquiry type filled in.
+
+function renderAudiencePath(res, { audiencePath, values, errors = {}, status = 200 }) {
+  res.status(status).render('pages/get-involved-path', {
+    pageTitle: audiencePath.label,
+    pageDescription: audiencePath.lead,
+    audiencePath,
+    ...supportFormOptions(),
+    formAction: `/get-involved/${audiencePath.slug}`,
+    selected: findSupportOption(audiencePath.supportType),
+    values,
+    errors,
+  });
+}
+
+router.get('/get-involved/:audience', (req, res, next) => {
+  const audiencePath = findAudiencePath(req.params.audience);
+  if (!audiencePath) return next();
+  renderAudiencePath(res, {
+    audiencePath,
+    values: defaultSupportValues(audiencePath.supportType, audiencePath.partnershipType),
+  });
+});
+
+router.post('/get-involved/:audience', async (req, res, next) => {
+  const audiencePath = findAudiencePath(req.params.audience);
+  if (!audiencePath) return next();
+
+  // The path decides the support option; ignore whatever the form posted.
+  const { values, errors } = validateSupportInquiry({ ...req.body, supportType: audiencePath.supportType });
+
+  if (hasErrors(errors)) {
+    return renderAudiencePath(res, { audiencePath, values, errors, status: 422 });
+  }
+
+  await inquiries.createInquiry({
+    ...toSupportInquiryRecord(values),
+    source: `get-involved/${audiencePath.slug}`,
+  });
+  res.redirect(303, `/get-involved/thank-you?type=${encodeURIComponent(audiencePath.supportType)}`);
 });
 
 // --------------------------------------------------------------- About

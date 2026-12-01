@@ -1,0 +1,31 @@
+<section class="paths" aria-labelledby="paths-title">
+  <div class="container">
+    <div class="paths__panel">
+      <div class="paths__head">
+        <div>
+          <p class="eyebrow">Get involved</p>
+          <h2 class="section-title" id="paths-title">Find the path that fits you.</h2>
+        </div>
+        <p class="paths__lead">Each path ends with a short inquiry, and our team follows up by email. No payment is taken on this site.</p>
+      </div>
+
+      <div class="row g-3 g-lg-4">
+        <% audiencePaths.forEach((path) => { %>
+          <div class="col-md-4">
+            <a class="path-card" href="/get-involved/<%= path.slug %>">
+              <span class="icon-badge"><%- include('icon', { iconName: path.icon, size: 22 }) %></span>
+              <span class="path-card__label"><%= path.label %></span>
+              <h3 class="path-card__title"><%= path.cardTitle %></h3>
+              <p class="path-card__text"><%= path.summary %></p>
+              <span class="path-card__cta"><%= path.cta %></span>
+            </a>
+          </div>
+        <% }) %>
+      </div>
+
+      <p class="paths__more">
+        Donating a phone or equipment, or something else? <a href="/get-involved">See all ways to help</a> or <a href="/contact">contact the team</a>.
+      </p>
+    </div>
+  </div>
+</section>

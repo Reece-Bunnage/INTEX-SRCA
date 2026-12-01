@@ -115,6 +115,68 @@ test('user input is escaped when re-rendered', async () => {
   assert.ok(html.includes('&lt;script&gt;'));
 });
 
+test('home page offers separate paths for donors, universities and businesses', async () => {
+  const html = await (await get('/')).text();
+  for (const slug of ['donors', 'universities', 'businesses']) {
+    assert.ok(html.includes(`href="/get-involved/${slug}"`), `home links to ${slug} path`);
+  }
+});
+
+test('each path ends at the inquiry form with the inquiry type filled in', async () => {
+  const expected = {
+    donors: { supportType: 'financial', partnershipType: null, heading: 'Give where it makes a practical difference.' },
+    universities: { supportType: 'partnership', partnershipType: 'university', heading: 'Bring your skills and research' },
+    businesses: { supportType: 'partnership', partnershipType: 'business', heading: 'Partner with SRCA to create lasting work.' },
+  };
+  for (const [slug, want] of Object.entries(expected)) {
+    const res = await get(`/get-involved/${slug}`);
+    assert.equal(res.status, 200, slug);
+    const html = await res.text();
+    assert.ok(html.includes(want.heading), `${slug} heading`);
+    assert.match(html, new RegExp(`action="/get-involved/${slug}"`), `${slug} form posts to its own path`);
+    assert.match(html, new RegExp(`name="supportType" value="${want.supportType}"`), `${slug} support type`);
+    assert.match(html, new RegExp(`data-support-fields="${want.supportType}"\\s*>`), `${slug} fields visible`);
+    if (want.partnershipType) {
+      assert.match(html, new RegExp(`value="${want.partnershipType}" selected`), `${slug} partnership type`);
+    }
+    assert.match(html, /aria-current="page"/, `${slug} marks Donate / Get Involved as current`);
+  }
+});
+
+test('path form errors re-render on the same path, and the path decides the type', async () => {
+  const res = await post('/get-involved/universities', { supportType: 'equipment', name: 'Sam' });
+  assert.equal(res.status, 422);
+  const html = await res.text();
+  assert.ok(html.includes('Bring your skills and research'), 'stays on the universities page');
+  assert.ok(html.includes('id="error-summary"'));
+  assert.match(html, /name="supportType" value="partnership"/, 'tampered supportType is ignored');
+});
+
+test('valid path inquiry is stored with its type and source', async () => {
+  const res = await post('/get-involved/universities', {
+    supportType: 'financial', // ignored: the path sets partnership
+    partnershipType: 'university',
+    name: 'Dr. Example',
+    email: 'faculty@example.edu',
+    organization: 'Example University',
+    message: 'Our students could run a skills workshop.',
+    consent: 'yes',
+  });
+  assert.equal(res.status, 303);
+  assert.equal(res.headers.get('location'), '/get-involved/thank-you?type=partnership');
+
+  const saved = (await inquiries.listInquiries()).at(-1);
+  assert.equal(saved.inquiryType, 'partnership');
+  assert.equal(saved.partnershipType, 'university');
+  assert.equal(saved.source, 'get-involved/universities');
+  assert.equal(saved.organization, 'Example University');
+});
+
+test('unknown get-involved paths return 404', async () => {
+  assert.equal((await get('/get-involved/robots')).status, 404);
+  assert.equal((await post('/get-involved/robots', { name: 'x' })).status, 404);
+});
+
 test('unknown pages return a friendly 404', async () => {
   const res = await get('/nope');
   assert.equal(res.status, 404);
