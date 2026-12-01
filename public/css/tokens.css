@@ -1,0 +1,79 @@
+/* ==========================================================================
+   SRCA design tokens — Design 1 "Island journal"
+   Warm, community-focused: forest green, cream and terracotta.
+
+   Change colors, fonts and shapes here. The second block maps the tokens
+   onto Bootstrap's own CSS variables so Bootstrap components match.
+   ========================================================================== */
+
+:root {
+  /* Palette */
+  --srca-cream: #faf7ef;
+  --srca-paper: #fffdf8;
+  --srca-ink: #233c31;
+  --srca-muted: #56645a;
+  --srca-forest: #28533d;
+  --srca-forest-dark: #1d3f2e;
+  --srca-forest-deeper: #163226;
+  --srca-terracotta: #a24730;
+  --srca-sage: #e8eddf;
+  --srca-line: #dce0d1;
+  --srca-sun: #f4cd72;
+  --srca-sand: #f8eedb;
+  --srca-sand-ink: #7a4b14;
+
+  /* Semantic roles */
+  --srca-bg: var(--srca-cream);
+  --srca-surface: var(--srca-paper);
+  --srca-text: var(--srca-ink);
+  --srca-text-muted: var(--srca-muted);
+  --srca-primary: var(--srca-forest);
+  --srca-primary-hover: var(--srca-forest-dark);
+  --srca-primary-active: var(--srca-forest-deeper);
+  --srca-on-primary: #fffdf5;
+  --srca-accent: var(--srca-terracotta);
+  --srca-tint: var(--srca-sage);
+  --srca-border: var(--srca-line);
+  --srca-input-border: #7f8b7d;   /* 3:1 against white, for form controls */
+  --srca-focus: #bf772c;
+  --srca-error: #9b3a26;
+  --srca-error-bg: #fbeee6;
+
+  /* Typography (free Google Fonts, with system fallbacks) */
+  --srca-font-heading: 'Lora', Georgia, 'Times New Roman', serif;
+  --srca-font-body: 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+
+  /* Shape, depth and rhythm */
+  --srca-radius-lg: 20px;
+  --srca-radius: 12px;
+  --srca-radius-sm: 8px;
+  --srca-shadow: 0 10px 30px rgb(22 59 35 / 0.1);
+  --srca-section-space: clamp(3rem, 7vw, 5.5rem);
+  --srca-header-height: 5.5rem;
+}
+
+/* Bootstrap mapping ------------------------------------------------------- */
+:root {
+  --bs-body-bg: var(--srca-bg);
+  --bs-body-color: var(--srca-text);
+  --bs-body-font-family: var(--srca-font-body);
+  --bs-body-font-size: 1.0625rem;
+  --bs-body-line-height: 1.6;
+  --bs-emphasis-color: var(--srca-text);
+  --bs-heading-color: var(--srca-text);
+  --bs-secondary-color: var(--srca-text-muted);
+  --bs-border-color: var(--srca-border);
+  --bs-border-radius: var(--srca-radius-sm);
+  --bs-border-radius-lg: var(--srca-radius);
+
+  --bs-primary: #28533d;
+  --bs-primary-rgb: 40, 83, 61;
+  --bs-link-color: #28533d;
+  --bs-link-color-rgb: 40, 83, 61;
+  --bs-link-hover-color: #1d3f2e;
+  --bs-link-hover-color-rgb: 29, 63, 46;
+  --bs-focus-ring-color: rgb(40 83 61 / 0.25);
+
+  --bs-form-invalid-color: var(--srca-error);
+  --bs-form-invalid-border-color: var(--srca-error);
+}

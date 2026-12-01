@@ -1,0 +1,109 @@
+<%- include('../partials/head') %>
+
+<main id="main">
+  <section class="page-intro">
+    <div class="container">
+      <p class="eyebrow">About Us</p>
+      <h1 class="page-title">Built around people. Rooted in care.</h1>
+      <p class="page-lead">Solomon Rise &amp; Care Association (SRCA) supports communities in the Solomon Islands through education, basic human needs such as clean water and shelter, and job creation.</p>
+    </div>
+  </section>
+
+  <section class="section pt-0">
+    <div class="container">
+      <div class="row gy-5 gx-lg-5 align-items-center">
+        <div class="col-lg-6 about-copy">
+          <h2>Who we are</h2>
+          <p>SRCA is a nonprofit organization. We work alongside communities, field officers, and supporters to meet everyday needs and keep a clear record of the progress made together.</p>
+
+          <h2>Why we exist</h2>
+          <p>School fees, distance to clean water, and a lack of steady work can hold families back. Practical, well-documented support can remove some of those barriers, and show supporters exactly where their help goes.</p>
+
+          <h2>Our mission</h2>
+          <p>To work alongside communities in the Solomon Islands to expand access to learning, clean water and shelter, and opportunities to earn.</p>
+
+          <span class="placeholder-chip">Mission wording proposed · awaiting SRCA review</span>
+        </div>
+        <div class="col-lg-6">
+          <figure class="about-art">
+            <img src="/img/scene-pavilion.svg" width="640" height="440" alt="Illustration of two adults talking at a community learning pavilion near the sea.">
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tint" aria-labelledby="values-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">What guides our work</p>
+          <h2 class="section-title" id="values-title">Our values</h2>
+        </div>
+        <span class="placeholder-chip">Proposed values · awaiting SRCA review</span>
+      </div>
+      <div class="row g-4">
+        <div class="col-md-4">
+          <article class="value-card">
+            <h3>Community first</h3>
+            <p>Listen to local priorities and build with people, not for them.</p>
+          </article>
+        </div>
+        <div class="col-md-4">
+          <article class="value-card">
+            <h3>Care and dignity</h3>
+            <p>Tell stories respectfully, protect privacy, and use images only with permission.</p>
+          </article>
+        </div>
+        <div class="col-md-4">
+          <article class="value-card">
+            <h3>Accountability</h3>
+            <p>Document the work and review results before sharing them publicly.</p>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="areas-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">What we do</p>
+          <h2 class="section-title" id="areas-title">Three areas of work</h2>
+        </div>
+      </div>
+      <%- include('../partials/focus-areas') %>
+    </div>
+  </section>
+
+  <section class="section pt-0" aria-labelledby="people-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Our story and people</p>
+          <h2 class="section-title" id="people-title">History, leadership and partners</h2>
+        </div>
+      </div>
+      <div class="row g-4">
+        <% [
+          ['History', 'How and when SRCA began, and the milestones since.'],
+          ['Leadership', 'The people who guide SRCA, with their roles.'],
+          ['Partners', 'Organizations SRCA works with, shared with their permission.'],
+        ].forEach(([title, description]) => { %>
+          <div class="col-md-4">
+            <article class="placeholder-card">
+              <span class="placeholder-chip">Awaiting SRCA confirmation</span>
+              <h3><%= title %></h3>
+              <p><%= description %> This space stays empty until SRCA confirms the details. We won’t publish names, biographies, or endorsements before then.</p>
+            </article>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </section>
+
+  <%- include('../partials/cta-band') %>
+</main>
+
+<%- include('../partials/footer') %>

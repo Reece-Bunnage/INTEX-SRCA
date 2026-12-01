@@ -1,0 +1,46 @@
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="brand" href="/" aria-label="SRCA home">
+      <%- include('logo-mark') %>
+      <span class="brand__text">
+        <span class="brand__name">SRCA</span>
+        <span class="brand__full">Solomon Rise &amp; Care Association</span>
+      </span>
+    </a>
+
+    <div class="site-header__actions">
+      <a class="btn btn-primary site-header__donate" href="/get-involved"<%- isCurrent('/get-involved') ? ' aria-current="page"' : '' %>>Donate / Get Involved</a>
+      <button class="menu-toggle" type="button" data-bs-toggle="offcanvas" data-bs-target="#site-menu" aria-controls="site-menu" aria-haspopup="dialog">
+        <%- include('icon', { iconName: 'menu', size: 22 }) %>
+        <span>Menu</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="offcanvas offcanvas-end site-menu" tabindex="-1" id="site-menu" aria-labelledby="site-menu-title">
+  <div class="offcanvas-header">
+    <h2 class="offcanvas-title" id="site-menu-title">Menu</h2>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close menu"></button>
+  </div>
+  <div class="offcanvas-body">
+    <p class="eyebrow">Explore SRCA</p>
+    <nav aria-label="Main">
+      <ul class="site-menu__list">
+        <% mainNav.forEach((item) => { const current = isCurrent(item.href); %>
+          <li>
+            <a class="site-menu__link<%= current ? ' is-current' : '' %>" href="<%= item.href %>"<%- current ? ' aria-current="page"' : '' %>>
+              <span><%= item.label %></span>
+              <% if (current) { %>
+                <span class="site-menu__here">You are here</span>
+              <% } else { %>
+                <%- include('icon', { iconName: 'arrow', size: 18 }) %>
+              <% } %>
+            </a>
+          </li>
+        <% }) %>
+      </ul>
+    </nav>
+    <p class="site-menu__note">Working alongside communities in the Solomon Islands.</p>
+  </div>
+</div>

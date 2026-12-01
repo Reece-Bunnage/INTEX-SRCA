@@ -1,0 +1,21 @@
+<section class="impact-strip" aria-labelledby="impact-strip-title">
+  <div class="container">
+    <div class="impact-strip__inner">
+      <h2 class="visually-hidden" id="impact-strip-title">Impact summary</h2>
+      <% impactStats.forEach((stat) => { %>
+        <div class="stat">
+          <p class="stat__value"><%= stat.value %></p>
+          <p class="stat__label"><%= stat.label %></p>
+          <p class="stat__note"><%= stat.note %></p>
+        </div>
+      <% }) %>
+      <div class="impact-strip__meta">
+        <span class="demo-tag">Demo data</span>
+        <p class="impact-strip__period"><%= reportingPeriod.label %></p>
+        <% if (locals.showImpactLink) { %>
+          <a class="link-arrow" href="/impact">Explore our impact</a>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</section>

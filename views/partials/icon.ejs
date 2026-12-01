@@ -1,0 +1,21 @@
+<%
+  // Usage: include('icon', { iconName: 'arrow', size: 20 })
+  // Stroke icons on a 24×24 grid. Decorative: always aria-hidden.
+  const iconPaths = {
+    menu: 'M4 7h16M4 12h16M4 17h16',
+    arrow: 'M5 12h14m-6-6 6 6-6 6',
+    check: 'm5 12.5 4.5 4.5L19 7',
+    book: 'M12 6.5C9.5 4.8 6.2 4.5 3 5v13c3.2-.5 6.5-.2 9 1.5 2.5-1.7 5.8-2 9-1.5V5c-3.2-.5-6.5-.2-9 1.5Zm0 0v13',
+    water: 'M12 3c-2 5-7 9-7 13a7 7 0 0 0 14 0c0-4-5-8-7-13Z',
+    briefcase: 'M3 8h18v12H3zM8 8V5h8v3M3 13h18M10 13v2h4v-2',
+    heart: 'M12 20s-7-4.4-9.2-8.8A5 5 0 0 1 12 6a5 5 0 0 1 9.2 5.2C19 15.6 12 20 12 20Z',
+    phone: 'M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5ZM11 18h2',
+    people: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M17 4a4 4 0 0 1 0 8M22 21v-2a4 4 0 0 0-3-4M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+    pin: 'M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12Zm0-9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
+    upload: 'M12 16V4m-5 5 5-5 5 5M4 15v5h16v-5',
+    review: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
+    globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3Z',
+    mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
+  };
+  const iconSize = locals.size || 20;
+%><svg class="icon" width="<%= iconSize %>" height="<%= iconSize %>" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="<%= iconPaths[iconName] || iconPaths.arrow %>"/></svg>

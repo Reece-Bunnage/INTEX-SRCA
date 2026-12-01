@@ -1,0 +1,166 @@
+<%- include('../partials/head') %>
+<%
+  const showForm = Boolean(selected) || Object.keys(errors).length > 0;
+  const fieldsFor = (...types) => (selected && types.includes(selected.slug) ? '' : ' hidden disabled');
+  const errorAnchors = { supportType: '#support-options' };
+%>
+
+<main id="main">
+  <section class="page-intro">
+    <div class="container">
+      <p class="eyebrow">Donate / Get Involved</p>
+      <h1 class="page-title">There’s more than one way to help.</h1>
+      <p class="page-lead">Give, offer useful equipment, or share what you know. Choose an option below to start a conversation with our team.</p>
+    </div>
+  </section>
+
+  <section class="section section--tight" id="support-options" aria-labelledby="support-options-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Step 1</p>
+          <h2 class="section-title" id="support-options-title">Choose how you’d like to help</h2>
+        </div>
+      </div>
+      <div class="row g-4">
+        <% supportOptions.forEach((option) => { const isSelected = selected && selected.slug === option.slug; %>
+          <div class="col-md-4">
+            <a class="support-card<%= isSelected ? ' is-selected' : '' %>"
+               href="/get-involved?type=<%= option.slug %>#inquiry"
+               data-support-card="<%= option.slug %>"
+               data-title="<%= option.title %>"
+               data-intro="<%= option.formIntro %>"<%- isSelected ? ' aria-current="true"' : '' %>>
+              <span class="icon-badge"><%- include('../partials/icon', { iconName: option.icon, size: 24 }) %></span>
+              <h3 class="support-card__title"><%= option.title %></h3>
+              <p class="support-card__text"><%= option.summary %></p>
+              <span class="support-card__cta" data-card-cta><%= isSelected ? 'Selected' : 'Choose this option' %></span>
+            </a>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="inquiry" aria-labelledby="inquiry-title"<%= showForm ? '' : ' hidden' %>>
+    <div class="container">
+      <div class="row gy-4 gx-lg-5">
+        <div class="col-lg-4">
+          <p class="eyebrow">Step 2</p>
+          <h2 class="section-title" id="inquiry-title" tabindex="-1">Tell us a little more.</h2>
+          <p class="text-muted-srca">Our team reads every inquiry and will follow up by email.</p>
+          <div class="notice mt-4">
+            <p><strong>No payment is taken on this site.</strong> Giving options and equipment suitability are discussed directly with SRCA.</p>
+          </div>
+        </div>
+
+        <div class="col-lg-8">
+          <form class="form-panel" method="post" action="/get-involved" novalidate>
+            <%- include('../partials/error-summary', { errorAnchors }) %>
+
+            <input type="hidden" name="supportType" value="<%= values.supportType %>" data-support-type-input>
+
+            <div class="selected-option">
+              <div>
+                <p class="selected-option__label">You chose</p>
+                <p class="selected-option__title" data-selected-title><%= selected ? selected.title : 'No option selected yet' %></p>
+                <p class="selected-option__intro" data-selected-intro><%= selected ? selected.formIntro : 'Choose an option in step 1.' %></p>
+              </div>
+              <a class="link-arrow flex-shrink-0" href="#support-options">Change</a>
+            </div>
+
+            <p class="form-required-note">All fields are required unless marked optional.</p>
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <%- include('../partials/text-field', { field: 'name', label: 'Name', autocomplete: 'name' }) %>
+              </div>
+              <div class="col-md-6">
+                <%- include('../partials/text-field', { field: 'email', label: 'Email', type: 'email', autocomplete: 'email' }) %>
+              </div>
+              <div class="col-12">
+                <%- include('../partials/text-field', { field: 'organization', label: 'Organization', optional: true, autocomplete: 'organization', hint: 'If you’re getting in touch for a business, university, foundation or group.' }) %>
+              </div>
+            </div>
+
+            <fieldset class="conditional" data-support-fields="financial"<%= fieldsFor('financial') %>>
+              <legend class="visually-hidden">Financial support details</legend>
+              <label class="form-label" for="f-givingRange">Giving range (USD) <span class="form-optional">(optional)</span></label>
+              <p class="form-hint" id="f-givingRange-hint">This helps us suggest options. Nothing is charged.</p>
+              <select class="form-select<%= errors.givingRange ? ' is-invalid' : '' %>" id="f-givingRange" name="givingRange" aria-describedby="f-givingRange-hint<%= errors.givingRange ? ' f-givingRange-error' : '' %>">
+                <% givingRanges.forEach((range) => { %>
+                  <option value="<%= range.value %>"<%= values.givingRange === range.value ? ' selected' : '' %>><%= range.label %></option>
+                <% }) %>
+              </select>
+              <% if (errors.givingRange) { %><p class="invalid-feedback" id="f-givingRange-error"><span class="visually-hidden">Error: </span><%= errors.givingRange %></p><% } %>
+            </fieldset>
+
+            <fieldset class="conditional" data-support-fields="equipment"<%= fieldsFor('equipment') %>>
+              <legend class="visually-hidden">Equipment details</legend>
+              <%- include('../partials/text-field', { field: 'equipmentDescription', label: 'What would you like to donate?', multiline: true, rows: 4, hint: 'For phones, include the model, condition, battery health, and how many.' }) %>
+              <div class="form-check mt-3">
+                <input class="form-check-input" type="checkbox" id="f-wantsInstructions" name="wantsInstructions" value="yes"<%= values.wantsInstructions ? ' checked' : '' %>>
+                <label class="form-check-label" for="f-wantsInstructions">Send me SRCA’s donation instructions if the item is suitable. <span class="form-optional">(optional)</span></label>
+              </div>
+              <div class="notice notice--warm mt-3">
+                <p>Not every device can be accepted. Please don’t send anything until SRCA replies with instructions.</p>
+              </div>
+            </fieldset>
+
+            <fieldset class="conditional" data-support-fields="partnership"<%= fieldsFor('partnership') %>>
+              <legend class="visually-hidden">Partnership details</legend>
+              <label class="form-label" for="f-partnershipType">What kind of partnership?</label>
+              <select class="form-select<%= errors.partnershipType ? ' is-invalid' : '' %>" id="f-partnershipType" name="partnershipType"<%- errors.partnershipType ? ' aria-describedby="f-partnershipType-error" aria-invalid="true"' : '' %>>
+                <option value="">Choose one</option>
+                <% partnershipTypes.forEach((type) => { %>
+                  <option value="<%= type.value %>"<%= values.partnershipType === type.value ? ' selected' : '' %>><%= type.label %></option>
+                <% }) %>
+              </select>
+              <% if (errors.partnershipType) { %><p class="invalid-feedback" id="f-partnershipType-error"><span class="visually-hidden">Error: </span><%= errors.partnershipType %></p><% } %>
+            </fieldset>
+
+            <fieldset class="conditional" data-support-fields="financial partnership"<%= fieldsFor('financial', 'partnership') %>>
+              <legend class="form-label">Areas of interest <span class="form-optional">(optional)</span></legend>
+              <div class="check-grid">
+                <% interestAreas.forEach((area) => { %>
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="f-interest-<%= area.value %>" name="interests" value="<%= area.value %>"<%= values.interests.includes(area.value) ? ' checked' : '' %>>
+                    <label class="form-check-label" for="f-interest-<%= area.value %>"><%= area.label %></label>
+                  </div>
+                <% }) %>
+              </div>
+            </fieldset>
+
+            <div class="mt-4">
+              <%- include('../partials/text-field', { field: 'message', label: 'Message', multiline: true, rows: 5, hint: 'How would you like to help? Anything we should know?' }) %>
+            </div>
+
+            <div class="form-check mt-4">
+              <input class="form-check-input<%= errors.consent ? ' is-invalid' : '' %>" type="checkbox" id="f-consent" name="consent" value="yes"<%= values.consent ? ' checked' : '' %><%- errors.consent ? ' aria-describedby="f-consent-error" aria-invalid="true"' : '' %>>
+              <label class="form-check-label" for="f-consent">SRCA may contact me about this inquiry.</label>
+              <% if (errors.consent) { %><p class="invalid-feedback" id="f-consent-error"><span class="visually-hidden">Error: </span><%= errors.consent %></p><% } %>
+            </div>
+            <div class="form-check mt-2">
+              <input class="form-check-input" type="checkbox" id="f-newsletter" name="newsletter" value="yes"<%= values.newsletter ? ' checked' : '' %>>
+              <label class="form-check-label" for="f-newsletter">Send me occasional SRCA updates. <span class="form-optional">(optional)</span></label>
+            </div>
+
+            <div class="form-actions">
+              <button class="btn btn-primary btn-lg" type="submit">Send inquiry <%- include('../partials/icon', { iconName: 'arrow', size: 18 }) %></button>
+              <p class="form-privacy">We use your details only to reply to this inquiry, and to send updates if you ask for them.</p>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <% if (!showForm) { %>
+    <section class="section pt-0" data-choose-prompt>
+      <div class="container">
+        <p class="notice text-center mb-0">Choose an option above and a short inquiry form will open here.</p>
+      </div>
+    </section>
+  <% } %>
+</main>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,18 @@
+<%
+  // Lists every validation error at the top of a form, linking to each field.
+  // Fields use id="f-<name>"; pass errorAnchors to point a field somewhere else.
+  const errorEntries = Object.entries(errors || {});
+  const anchorFor = (field) => (locals.errorAnchors && errorAnchors[field]) || `#f-${field}`;
+%>
+<% if (errorEntries.length) { %>
+  <div class="error-summary" id="error-summary" tabindex="-1" aria-labelledby="error-summary-title">
+    <h2 class="error-summary__title" id="error-summary-title">
+      <%= errorEntries.length === 1 ? 'Please fix 1 thing before sending' : `Please fix ${errorEntries.length} things before sending` %>
+    </h2>
+    <ul>
+      <% errorEntries.forEach(([field, message]) => { %>
+        <li><a href="<%= anchorFor(field) %>"><%= message %></a></li>
+      <% }) %>
+    </ul>
+  </div>
+<% } %>

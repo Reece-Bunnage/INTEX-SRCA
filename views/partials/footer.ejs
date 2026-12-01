@@ -1,0 +1,42 @@
+  <footer class="site-footer">
+    <div class="container">
+      <div class="row gy-4">
+        <div class="col-lg-5">
+          <a class="brand" href="/" aria-label="SRCA home">
+            <%- include('logo-mark') %>
+            <span class="brand__text">
+              <span class="brand__name">SRCA</span>
+              <span class="brand__full">Solomon Rise &amp; Care Association</span>
+            </span>
+          </a>
+          <p class="site-footer__blurb">Supporting communities in the Solomon Islands through education, basic human needs, and job creation.</p>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <h2 class="site-footer__heading">Explore</h2>
+          <ul class="site-footer__links">
+            <% mainNav.forEach((item) => { %>
+              <li><a href="<%= item.href %>"<%- isCurrent(item.href) ? ' aria-current="page"' : '' %>><%= item.label %></a></li>
+            <% }) %>
+          </ul>
+        </div>
+        <div class="col-sm-6 col-lg-4">
+          <h2 class="site-footer__heading">Get in touch</h2>
+          <p>Questions about our work, a donation, or a partnership? <a href="/contact">Contact the team</a>.</p>
+          <a class="btn btn-outline-primary" href="/get-involved">Find a way to help</a>
+        </div>
+      </div>
+
+      <div class="site-footer__legal">
+        <p>© 2026 Solomon Rise &amp; Care Association · Provisional logo and copy for review.</p>
+        <p><span class="demo-tag">Demo data</span> Figures and stories marked this way are fictional examples, not claims about SRCA.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+  <script src="/js/site.js" type="module"></script>
+  <% pageScripts.forEach((src) => { %>
+    <script src="<%= src %>" type="module"></script>
+  <% }) %>
+</body>
+</html>
