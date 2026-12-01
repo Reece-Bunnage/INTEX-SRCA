@@ -1949,7 +1949,8 @@ legend.form-label {
 
 /* Card photos: crop toward the top so faces in tall photos stay in view */
 img.pillar-row__image,
-img.business-profile__image {
+img.business-profile__image,
+img.place-card__image {
   object-position: center 22%;
 }
 

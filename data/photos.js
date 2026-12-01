@@ -88,6 +88,21 @@ const photos = {
   'business-class': photo('business-class', 1280, 960,
     'Women sit around a table with notebooks and phones during a small business class.',
     'A small business class.', { pillar: 'job-creation' }),
+  // Farming & gardens. A stock photo from the internet, NOT an SR&C photo: it
+  // illustrates the farming pilot, which has not started. Cropped to leave out
+  // the people in it (the full photo shows children and is not on the site).
+  // Before launch, confirm the licence allows this use, or replace it with a
+  // photo of SR&C's own farm or gardens.
+  'farming-garden': photo('farming-garden', 1190, 892,
+    'A hillside garden with pineapple plants, papaya and banana palms beside a dirt path, with forested hills behind.',
+    'A hillside garden (illustrative photo).', {
+      consent: {
+        status: 'approved',
+        confirmedBy: 'Project team (internet photo, cropped so no people are shown)',
+        confirmedOn: '2026-12-01',
+        note: 'Internet photo, not taken by SR&C. Check the licence before launch, or replace it.',
+      },
+    }),
   'construction-crew': photo('construction-crew', 960, 1280,
     'A crew lays a concrete-block foundation on a steep, rocky building site.',
     'A crew at work on an SR&C project.', { pillar: 'job-creation' }),
@@ -132,7 +147,7 @@ const slots = {
     hint: 'The café / shave ice shop, its site, or the SR&C women’s team who lead it.',
   },
   'business-farming-gardens': {
-    photo: 'village-waterfront',
+    photo: 'farming-garden',
     hint: 'Chickens, pigs, crops or gardens from the farming pilot.',
   },
   'business-her-project': {

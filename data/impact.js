@@ -13,7 +13,7 @@
  */
 
 const { pillars } = require('./content');
-const { getPhoto } = require('./photos');
+const { getPhoto, slots } = require('./photos');
 
 const pillarTitle = (slug) => pillars.find((pillar) => pillar.slug === slug)?.title || '';
 
@@ -213,8 +213,12 @@ function describeResult(place) {
 }
 
 /** A place's image: its consent-approved photo if it has one, else its illustration. */
+// A place's own `photo` wins; otherwise a business uses its Our Work card photo
+// (slot `business-<slug>` in data/photos.js), so both always match.
 function placeImage(place) {
-  const photo = place.photo ? getPhoto(place.photo) : null;
+  const slot = place.kind === 'business' ? slots[`business-${place.slug}`] : null;
+  const key = place.photo || (slot && slot.photo);
+  const photo = key ? getPhoto(key) : null;
   return photo ? { image: photo.src, imageAlt: photo.alt } : { image: place.image, imageAlt: place.imageAlt };
 }
 
