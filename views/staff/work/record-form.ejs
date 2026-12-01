@@ -1,0 +1,143 @@
+<%- include('../partials/start') %>
+<%- include('partials/app-data') %>
+<%
+  const step = (n, title) => `<p class="step-label" id="step-${n}-label">Step ${n} of 4</p><h1 tabindex="-1">${title}</h1>`;
+  const choiceIcon = (name) => include('../../partials/icon', { iconName: name, size: 28 });
+%>
+
+<form class="record-form" data-record-form novalidate hidden>
+  <ol class="steps" aria-hidden="true"><li></li><li></li><li></li><li></li></ol>
+  <p class="save-state" data-save-state aria-live="polite"></p>
+  <div data-review-note></div>
+  <div data-errors></div>
+
+  <!-- Step 1: What did you do? -->
+  <section data-step="1" aria-labelledby="step-1-label">
+    <%- step(1, 'What did you do?') %>
+    <fieldset>
+      <legend class="visually-hidden">Choose the kind of work</legend>
+      <div class="choice-list" id="f-kind">
+        <% kinds.forEach((kind) => { %>
+          <div class="choice">
+            <input type="radio" name="kind" id="kind-<%= kind.value %>" value="<%= kind.value %>">
+            <label for="kind-<%= kind.value %>">
+              <span class="choice__icon"><%- choiceIcon(kind.icon) %></span>
+              <span class="choice__text"><strong><%= kind.label %></strong><span><%= kind.hint %></span></span>
+            </label>
+          </div>
+        <% }) %>
+      </div>
+    </fieldset>
+    <% if (!kinds.length) { %>
+      <div class="notice notice--warning"><p>You don’t have any work assigned yet. Ask the office to add your projects.</p></div>
+    <% } %>
+  </section>
+
+  <!-- Step 2: Add details -->
+  <section data-step="2" aria-labelledby="step-2-label" hidden>
+    <%- step(2, 'Add details') %>
+
+    <div data-kind-fields="school_payment">
+      <div class="field"><label class="form-label" for="f-student">Student</label>
+        <p class="form-hint" id="f-student-hint">Start typing to choose a student you’ve paid for before.</p>
+        <input class="form-control" id="f-student" name="student" list="students" autocomplete="off" aria-describedby="f-student-hint"></div>
+      <div class="field"><label class="form-label" for="f-school">School</label>
+        <input class="form-control" id="f-school" name="school" list="schools" autocomplete="off"></div>
+      <div class="field"><label class="form-label" for="f-amount">Amount paid</label>
+        <div class="input-with-unit">
+          <input class="form-control" id="f-amount" name="amount" inputmode="decimal" autocomplete="off">
+          <label class="visually-hidden" for="f-currency">Currency</label>
+          <select class="form-select" id="f-currency" name="currency"><% config.currencies.forEach((c) => { %><option><%= c %></option><% }) %></select>
+        </div></div>
+      <div class="field"><label class="form-label" for="f-paidFor">What was it for? <span class="form-optional">(optional)</span></label>
+        <input class="form-control" id="f-paidFor" name="paidFor" placeholder="" autocomplete="off"></div>
+    </div>
+
+    <div data-kind-fields="water_station">
+      <div class="field"><label class="form-label" for="f-household-water">Family or household</label>
+        <p class="form-hint" id="f-household-water-hint">For example: Family of Peter S.</p>
+        <input class="form-control" id="f-household-water" name="household" autocomplete="off" aria-describedby="f-household-water-hint"></div>
+      <fieldset id="f-stage"><legend>How far has the work got?</legend>
+        <div class="pill-options">
+          <% config.waterStages.forEach((stage, i) => { %>
+            <span class="pill-option"><input type="radio" name="stage" id="stage-<%= i %>" value="<%= stage %>"><label for="stage-<%= i %>"><%= stage %></label></span>
+          <% }) %>
+        </div></fieldset>
+      <div class="field"><label class="form-label" for="f-peopleServed">People who will use it <span class="form-optional">(optional)</span></label>
+        <input class="form-control" id="f-peopleServed" name="peopleServed" inputmode="numeric" autocomplete="off"></div>
+    </div>
+
+    <div data-kind-fields="home_visit">
+      <div class="field"><label class="form-label" for="f-household-visit">Family or household</label>
+        <p class="form-hint" id="f-household-visit-hint">For example: Family of Ruth K.</p>
+        <input class="form-control" id="f-household-visit" name="household" autocomplete="off" aria-describedby="f-household-visit-hint"></div>
+      <fieldset><legend>What do they need? <span class="form-optional">(optional)</span></legend>
+        <div class="pill-options">
+          <% config.visitNeeds.forEach((need, i) => { %>
+            <span class="pill-option"><input type="checkbox" name="needs" id="need-<%= i %>" value="<%= need %>"><label for="need-<%= i %>"><%= need %></label></span>
+          <% }) %>
+        </div></fieldset>
+    </div>
+
+    <div data-kind-fields="business_update">
+      <div class="field"><label class="form-label" for="f-business">Business</label>
+        <select class="form-select" id="f-business" name="business"><option value="">Choose a business</option><% config.businesses.forEach((b) => { %><option><%= b %></option><% }) %></select></div>
+      <div class="field"><label class="form-label" for="f-employees">People working there now</label>
+        <input class="form-control" id="f-employees" name="employees" inputmode="numeric" autocomplete="off"></div>
+      <div class="field"><label class="form-label" for="f-sales">Sales this month <span class="form-optional">(optional)</span></label>
+        <div class="input-with-unit">
+          <input class="form-control" id="f-sales" name="sales" inputmode="decimal" autocomplete="off">
+          <label class="visually-hidden" for="f-sales-currency">Currency</label>
+          <select class="form-select" id="f-sales-currency" name="salesCurrency"><% config.currencies.forEach((c) => { %><option><%= c %></option><% }) %></select>
+        </div></div>
+    </div>
+
+    <div data-kind-fields="water_station home_visit business_update">
+      <div class="field"><label class="form-label" for="f-notes">Notes <span class="form-optional">(optional)</span></label>
+        <textarea class="form-control" id="f-notes" name="notes" rows="3" maxlength="1000"></textarea></div>
+    </div>
+
+    <div class="field"><label class="form-label" for="f-occurredOn">Date</label>
+      <p class="form-hint" id="f-occurredOn-hint">Today’s date is filled in. Change it if the work was on another day.</p>
+      <input class="form-control" id="f-occurredOn" name="occurredOn" type="date" max="<%= config.today %>" aria-describedby="f-occurredOn-hint"></div>
+
+    <div class="panel" data-location aria-live="polite"></div>
+    <div class="field"><label class="form-label" for="f-community">Community <span class="form-optional" data-community-optional>(optional)</span></label>
+      <input class="form-control" id="f-community" name="community" list="communities" autocomplete="off"></div>
+
+    <datalist id="students"><% config.students.forEach((s) => { %><option value="<%= s %>"><% }) %></datalist>
+    <datalist id="schools"><% config.schools.forEach((s) => { %><option value="<%= s %>"><% }) %></datalist>
+    <datalist id="communities"><% config.communities.forEach((s) => { %><option value="<%= s %>"><% }) %></datalist>
+  </section>
+
+  <!-- Step 3: Add evidence -->
+  <section data-step="3" aria-labelledby="step-3-label" hidden>
+    <%- step(3, 'Add evidence') %>
+    <div data-evidence></div>
+  </section>
+
+  <!-- Step 4: Check and save -->
+  <section data-step="4" aria-labelledby="step-4-label" hidden>
+    <%- step(4, 'Check and save') %>
+    <div data-summary></div>
+    <div class="panel">
+      <h2 class="h3 mt-0">What happens next</h2>
+      <ol class="mb-0">
+        <li>Your record is saved on this phone.</li>
+        <li>It is sent to the office when there is an internet connection.</li>
+        <li>Office staff check it. You’ll see “Record accepted”, or a message if they need a change.</li>
+      </ol>
+    </div>
+  </section>
+
+  <div class="step-actions">
+    <button class="btn btn-outline-primary" type="button" data-back><%- include('../../partials/icon', { iconName: 'back', size: 22 }) %> Back</button>
+    <button class="btn btn-primary" type="button" data-next>Next <%- include('../../partials/icon', { iconName: 'arrow', size: 22 }) %></button>
+    <button class="btn btn-primary" type="button" data-save hidden><%- include('../../partials/icon', { iconName: 'check', size: 22 }) %> Save record</button>
+  </div>
+  <button class="btn btn-outline-primary w-100" type="button" data-later>Save and finish later</button>
+</form>
+
+<section data-done hidden tabindex="-1" aria-live="polite"></section>
+
+<%- include('../partials/end') %>

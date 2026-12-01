@@ -1,0 +1,92 @@
+<%- include('../partials/start') %>
+
+<a class="back-link" href="/office/stories"><%- include('../../partials/icon', { iconName: 'back', size: 22 }) %> Stories</a>
+
+<div class="page-head">
+  <div>
+    <h1><%= story.latest.title %></h1>
+    <p class="muted"><%= story.pillarLabel %> · version <%= story.latest.versionNo %><%= story.published ? ` · version ${story.published.versionNo} is published` : '' %></p>
+  </div>
+  <%- include('../partials/status', { tone: story.status.tone, label: story.status.label }) %>
+</div>
+
+<% if (locals.publishError) { %>
+  <div class="notice notice--danger" role="alert"><%- include('../../partials/icon', { iconName: 'alert', size: 22 }) %><div><p class="notice__title">Not published</p><p><%= publishError %></p></div></div>
+<% } %>
+
+<div class="layout-2col">
+  <div>
+    <% if (can('content.edit')) { %>
+      <%- include('../../partials/error-summary') %>
+      <form method="post" action="/office/stories/<%= story.id %>" class="panel" novalidate>
+        <h2 class="mt-0">Edit draft</h2>
+        <%- include('partials/story-fields') %>
+        <button class="btn btn-primary" type="submit">Save draft</button>
+        <p class="muted mt-2 mb-0">Saving makes a new version. The published version doesn’t change until you publish.</p>
+      </form>
+    <% } else { %>
+      <section class="panel">
+        <h2 class="mt-0">Latest version</h2>
+        <p><%= story.latest.body %></p>
+        <% if (story.latest.personLabel) { %><p class="muted">Shown with: <%= story.latest.personLabel %></p><% } %>
+      </section>
+    <% } %>
+  </div>
+
+  <div>
+    <section class="panel">
+      <h2 class="mt-0">Publishing</h2>
+      <p><a class="btn btn-outline-primary w-100" href="/office/stories/<%= story.id %>/preview" target="_blank" rel="noopener"><%- include('../../partials/icon', { iconName: 'eye', size: 22 }) %> Preview on the website</a></p>
+      <% if (can('content.publish')) { %>
+        <% if (story.publishProblem) { %>
+          <div class="notice notice--warning"><%- include('../../partials/icon', { iconName: 'lock', size: 22 }) %><div><p class="notice__title">Can’t publish yet</p><p><%= story.publishProblem %></p></div></div>
+        <% } else if (!story.published || story.published.versionNo !== story.latest.versionNo) { %>
+          <form method="post" action="/office/stories/<%= story.id %>/publish"><button class="btn btn-primary w-100" type="submit"><%- include('../../partials/icon', { iconName: 'globe', size: 22 }) %> Publish version <%= story.latest.versionNo %></button></form>
+        <% } %>
+        <% if (story.published) { %>
+          <form method="post" action="/office/stories/<%= story.id %>/unpublish" class="mt-2" data-confirm="Take this story off the website?"><button class="btn btn-outline-danger w-100" type="submit">Take off the website</button></form>
+        <% } %>
+      <% } %>
+      <p class="muted mt-3 mb-0">Prototype: publishing is a demonstration. The public website isn’t changed.<%# TODO: Publish through the backend so the public pillar pages read published versions, checking consent on every request. %></p>
+    </section>
+
+    <section class="panel">
+      <h2 class="mt-0">Consent</h2>
+      <% if (story.consent) { %>
+        <p><%- include('../partials/status', { tone: story.consent.status === 'active' ? 'success' : 'danger', label: story.consent.status === 'active' ? 'Consent active' : 'Consent withdrawn' }) %></p>
+        <dl class="facts">
+          <dt>Person</dt><dd><%= story.consent.subjectName %><%= story.consent.subjectIsChild ? ' (child)' : '' %></dd>
+          <dt>Given by</dt><dd><%= story.consent.givenBy %></dd>
+          <dt>Covers</dt><dd><%= [story.consent.covers.story && 'Story', story.consent.covers.name && 'Name', story.consent.covers.photo && 'Photo'].filter(Boolean).join(', ') %></dd>
+          <dt>Date</dt><dd><%= fmt.day(story.consent.givenOn) %></dd>
+        </dl>
+        <p class="mt-2 mb-0"><a href="/office/consent">Consent register</a></p>
+      <% } else { %>
+        <p class="mb-0">No consent linked: this story must stay anonymous, with no names or photos of people.</p>
+      <% } %>
+    </section>
+
+    <section class="panel">
+      <h2 class="mt-0">Version history</h2>
+      <ol class="list-unstyled mb-0">
+        <% story.versions.forEach((version) => { %>
+          <li class="mb-3">
+            <strong>Version <%= version.versionNo %></strong>
+            <% if (story.published && story.published.versionNo === version.versionNo) { %> <%- include('../partials/status', { tone: 'success', label: 'Published' }) %><% } %>
+            <br><span class="muted"><%= version.authorName %> · <%= fmt.when(version.createdAt) %></span>
+            <% if (version.changeNote) { %><br><%= version.changeNote %><% } %>
+            <br><span class="muted">“<%= version.title %>”</span>
+            <div class="btn-row mt-1">
+              <a class="btn btn-sm btn-outline-primary" href="/office/stories/<%= story.id %>/preview?version=<%= version.versionNo %>" target="_blank" rel="noopener">Preview</a>
+              <% if (can('content.edit') && version.versionNo !== story.latest.versionNo) { %>
+                <form method="post" action="/office/stories/<%= story.id %>/restore/<%= version.versionNo %>"><button class="btn btn-sm btn-outline-primary" type="submit">Restore as new draft</button></form>
+              <% } %>
+            </div>
+          </li>
+        <% }) %>
+      </ol>
+    </section>
+  </div>
+</div>
+
+<%- include('../partials/end') %>

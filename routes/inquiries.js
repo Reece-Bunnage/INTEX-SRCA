@@ -4,6 +4,7 @@
 const express = require('express');
 const content = require('../data/content');
 const inquiries = require('../data/inquiries');
+const officeDemo = require('../data/office-demo');
 const projectBoard = require('../data/university-projects');
 const { LIMITS, validateInquiry, toInquiryRecord } = require('../lib/validation');
 
@@ -12,6 +13,18 @@ const router = express.Router();
 const isOption = (options, value) => options.some((option) => option.value === value);
 const findAudiencePath = (slug) => content.audiencePaths.find((path) => path.slug === slug) || null;
 const hasErrors = (errors) => Object.keys(errors).length > 0;
+
+/**
+ * Stores an inquiry, then hands it to the staff prototype so it appears in
+ * the office CRM with a demo acknowledgment and staff notification.
+ * TODO: Connect email acknowledgments and staff notifications. When the
+ * backend exists, saving the inquiry queues both emails server-side.
+ */
+async function saveInquiry(record) {
+  const saved = await inquiries.createInquiry(record);
+  officeDemo.receivePublicInquiry(saved);
+  return saved;
+}
 
 /** An empty form, with the inquiry type and support type filled in where known. */
 function defaultInquiryValues({ inquiryType = '', supportType = '' } = {}) {
@@ -66,7 +79,7 @@ router.post('/get-involved', async (req, res) => {
   const { values, errors } = validateInquiry(req.body);
   if (hasErrors(errors)) return renderGetInvolved(res, { values, errors, status: 422 });
 
-  await inquiries.createInquiry(toInquiryRecord(values, '/get-involved'));
+  await saveInquiry(toInquiryRecord(values, '/get-involved'));
   res.redirect(303, `/get-involved/thank-you?support=${encodeURIComponent(values.supportType)}`);
 });
 
@@ -105,7 +118,7 @@ router.post('/get-involved/:audience', async (req, res, next) => {
   if (hasErrors(errors)) return renderAudiencePath(res, audiencePath, { values, errors, status: 422 });
 
   // The source page comes from the route, not from the hidden form field.
-  await inquiries.createInquiry(toInquiryRecord(values, `/get-involved/${audiencePath.slug}`));
+  await saveInquiry(toInquiryRecord(values, `/get-involved/${audiencePath.slug}`));
   res.redirect(303, `/get-involved/thank-you?support=${encodeURIComponent(values.supportType)}`);
 });
 
@@ -131,7 +144,7 @@ router.post('/contact', async (req, res) => {
   const { values, errors } = validateInquiry(req.body);
   if (hasErrors(errors)) return renderContact(res, { values, errors, status: 422 });
 
-  await inquiries.createInquiry(toInquiryRecord(values, '/contact'));
+  await saveInquiry(toInquiryRecord(values, '/contact'));
   res.redirect(303, '/contact/thank-you');
 });
 

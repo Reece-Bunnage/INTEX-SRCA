@@ -1,0 +1,27 @@
+<%- include('../partials/start') %>
+
+<p class="step-label">First sign-in</p>
+<h1>Set up two-step sign-in</h1>
+<p>Hello <%= user.name %>. Two-step sign-in keeps SR&amp;C’s records safe if someone learns your password. You’ll do this once on your phone.</p>
+
+<%- include('../../partials/error-summary') %>
+
+<ol class="panel ps-5">
+  <li class="mb-3">Install an authenticator app, such as Google Authenticator or Microsoft Authenticator.</li>
+  <li class="mb-3">
+    In the app, choose <strong>Add account</strong> and scan this code:
+    <div class="qr-placeholder my-3" role="img" aria-label="QR code placeholder">QR code appears here when sign-in is connected</div>
+    Can’t scan? Type this key instead:
+    <p class="secret-box mt-2" aria-label="Setup key">DEMO KEY · NOT A REAL SECRET</p>
+  </li>
+  <li>Enter the 6-digit code the app shows for SR&amp;C.</li>
+</ol>
+
+<form method="post" action="/staff/sign-in/setup" novalidate class="panel">
+  <%- include('../partials/field', { name: 'code', label: '6-digit code', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 7, error: errors.code }) %>
+  <button class="btn btn-primary w-100" type="submit">Turn on two-step sign-in</button>
+</form>
+
+<div class="notice notice--demo"><%- include('../../partials/icon', { iconName: 'alert', size: 22 }) %><p>Prototype: no secret is created and any 6 digits are accepted.<%# TODO: Connect staff authentication and MFA: generate the secret on the server, show its QR code, and save it encrypted only after this code verifies. %></p></div>
+
+<%- include('../partials/end') %>

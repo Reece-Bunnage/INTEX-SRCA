@@ -1,0 +1,342 @@
+// Staff prototype: demo sign-in, role gating, field worker sync API, report
+// checking, CRM, stories and consent, exports and page weight.
+
+const { test, before, after, beforeEach } = require('node:test');
+const assert = require('node:assert/strict');
+const app = require('../app');
+const demo = require('../data/office-demo');
+const { can, PERMISSIONS } = require('../lib/permissions');
+const { toCsv } = require('../lib/csv');
+const { gzipSync } = require('node:zlib');
+
+let server;
+let baseUrl;
+
+before(async () => {
+  server = app.listen(0);
+  await new Promise((resolve) => server.once('listening', resolve));
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+});
+after(() => server.close());
+beforeEach(() => demo.resetDemo());
+
+const cookieFrom = (res) => (res.headers.getSetCookie?.() || [res.headers.get('set-cookie')]).map((c) => c.split(';')[0]).join('; ');
+
+async function signInAs(role) {
+  const res = await fetch(`${baseUrl}/staff/demo/role`, {
+    method: 'POST', redirect: 'manual',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ role, next: '/office' }),
+  });
+  return cookieFrom(res);
+}
+
+const get = (path, cookie) => fetch(baseUrl + path, { redirect: 'manual', headers: cookie ? { cookie } : {} });
+const post = (path, fields, cookie) => {
+  const body = new URLSearchParams();
+  for (const [key, value] of Object.entries(fields)) for (const item of [].concat(value)) body.append(key, item);
+  return fetch(baseUrl + path, { method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...(cookie ? { cookie } : {}) }, body });
+};
+const postJson = (path, json, cookie) =>
+  fetch(baseUrl + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(cookie ? { cookie } : {}) }, body: JSON.stringify(json) });
+
+// ---------------------------------------------------------------- Sign-in
+
+test('demo sign-in goes directly to work without a two-factor step', async () => {
+  let res = await post('/staff/sign-in', { email: 'nobody@example.org', password: 'x' });
+  assert.equal(res.status, 422);
+  assert.match(await res.text(), /match an active staff account/);
+
+  res = await post('/staff/sign-in', { email: 'joseph.r@example.org', password: '' });
+  assert.equal(res.status, 422);
+  assert.match(await res.text(), /Enter your password/);
+
+  for (const email of ['joseph.r@example.org', 'mary.a@example.org']) {
+    res = await post('/staff/sign-in', { email, password: 'anything' });
+    assert.equal(res.status, 303);
+    assert.equal(res.headers.get('location'), '/work?done=signed-in');
+    assert.equal((await get('/work', cookieFrom(res))).status, 200);
+  }
+  res = await post('/staff/sign-in', { email: 'daniel.m@example.org', password: 'anything' });
+  assert.equal(res.headers.get('location'), '/office?done=signed-in');
+  res = await post('/staff/sign-in', { email: 'samuel.k@example.org', password: 'anything' });
+  assert.equal(res.status, 422);
+
+  for (const path of ['/staff/sign-in/code', '/staff/sign-in/setup', '/staff/sign-in/finish']) {
+    assert.equal((await get(path)).headers.get('location'), '/staff/sign-in');
+    assert.equal((await post(path, { code: '123456' })).headers.get('location'), '/staff/sign-in');
+  }
+});
+
+test('every staff page says it is a prototype with fictional data', async () => {
+  const page = await (await get('/staff/sign-in')).text();
+  assert.match(page, /Prototype<\/strong> · fictional demo data/);
+  assert.match(page, /Prototype sign-in: not secure/);
+  assert.match(page, /noindex/);
+});
+
+// ------------------------------------------------------------ Permissions
+
+test('permission matrix: admin-only staff and exports; viewers read only; evidence for checkers', () => {
+  const user = (role) => ({ role, active: true });
+  assert.ok(can(user('admin'), 'exports.csv'));
+  assert.ok(!can(user('editor'), 'exports.csv'));
+  assert.ok(!can(user('editor'), 'staff.manage'));
+  assert.ok(can(user('viewer'), 'supporters.view') && !can(user('viewer'), 'supporters.edit'));
+  assert.ok(!can(user('viewer'), 'records.evidence'));
+  assert.ok(!can(user('field_worker'), 'office.use'));
+  assert.ok(!can({ role: 'admin', active: false }, 'office.use'), 'deactivated accounts can do nothing');
+  assert.throws(() => can(user('admin'), 'made.up'));
+  for (const roles of Object.values(PERMISSIONS)) assert.ok(roles.includes('admin') || roles.includes('field_worker'));
+});
+
+test('pages are gated by role, and the nav only shows what the role can use', async () => {
+  assert.equal((await get('/office')).status, 303, 'signed out → sign-in');
+  const viewer = await signInAs('viewer');
+  const viewerHome = await (await get('/office', viewer)).text();
+  assert.ok(!viewerHome.includes('href="/office/staff"') && !viewerHome.includes('href="/office/exports"'));
+  assert.equal((await get('/office/staff', viewer)).status, 403);
+  assert.equal((await get('/office/exports/supporters.csv', viewer)).status, 403);
+  assert.equal((await post('/office/supporters/101/notes', { note: 'hi' }, viewer)).status, 403);
+
+  const worker = await signInAs('field_worker');
+  assert.equal((await get('/office', worker)).status, 403);
+  assert.equal((await get('/work', worker)).status, 200);
+
+  const admin = await signInAs('admin');
+  const adminHome = await (await get('/office', admin)).text();
+  assert.ok(adminHome.includes('href="/office/staff"') && adminHome.includes('href="/office/exports"'));
+});
+
+test('viewers see records but not receipts or private evidence', async () => {
+  const id = '6f1c2a40-0001-4c1a-9b10-000000000001';
+  const viewerPage = await (await get(`/office/checks/${id}`, await signInAs('viewer'))).text();
+  assert.ok(!viewerPage.includes('demo-receipt.svg'));
+  assert.match(viewerPage, /only shown to staff who check reports/);
+  const editorPage = await (await get(`/office/checks/${id}`, await signInAs('editor'))).text();
+  assert.ok(editorPage.includes('demo-receipt.svg'));
+});
+
+// ---------------------------------------------------- Field worker sync API
+
+const newRecord = (overrides = {}) => ({
+  id: '11111111-2222-4333-8444-555555555555',
+  revision: 'aaaaaaaa-2222-4333-8444-555555555555',
+  kind: 'school_payment',
+  details: { student: 'Lily P. (Year 4)', school: 'Hillside Primary School', amount: 300, currency: 'SBD' },
+  occurredOn: new Date().toISOString().slice(0, 10),
+  community: 'East Point',
+  location: null,
+  baseVersion: 0,
+  photoIds: ['bbbbbbbb-2222-4333-8444-555555555555'],
+  photosExpected: 1,
+  ...overrides,
+});
+
+test('a phone sends a record once, even when it retries', async () => {
+  const worker = await signInAs('field_worker'); // Joseph R.
+  let res = await postJson('/work/demo-api/records', newRecord(), worker);
+  assert.equal(res.status, 201);
+  assert.equal((await res.json()).record.status, 'submitted');
+
+  res = await postJson('/work/demo-api/records', newRecord(), worker); // same revision = a retry
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).result, 'duplicate');
+  assert.equal(demo.listRecords().filter((r) => r.id === newRecord().id).length, 1);
+
+  const photo = { id: 'bbbbbbbb-2222-4333-8444-555555555555', kind: 'receipt', dataUrl: 'data:image/jpeg;base64,/9j/AAAA' };
+  assert.equal((await postJson(`/work/demo-api/records/${newRecord().id}/photos`, photo, worker)).status, 201);
+  assert.equal((await postJson(`/work/demo-api/records/${newRecord().id}/photos`, photo, worker)).status, 200, 'photo retry ignored');
+  assert.equal(demo.getRecord(newRecord().id).photosReceived, 1);
+});
+
+test('the phone gets specific errors, and only for its assigned work', async () => {
+  const worker = await signInAs('field_worker');
+  let res = await postJson('/work/demo-api/records', newRecord({ details: { student: 'A', school: 'B', amount: '' } }), worker);
+  assert.equal(res.status, 422);
+  assert.ok((await res.json()).problems.includes('Enter the amount paid.'));
+  res = await postJson('/work/demo-api/records', newRecord({ community: '', location: null }), worker);
+  assert.ok((await res.json()).problems.includes('We could not find your location. Add the community name.'));
+  res = await postJson('/work/demo-api/records', newRecord({ kind: 'water_station' }), worker); // Joseph isn't assigned water work
+  assert.ok((await res.json()).problems.includes('This record type isn’t assigned to you.'));
+  res = await postJson('/work/demo-api/records', newRecord(), '');
+  assert.equal(res.status, 401);
+  res = await postJson(`/work/demo-api/records/${newRecord().id}/photos`, { id: 'x', dataUrl: 'javascript:alert(1)' }, worker);
+  assert.equal(res.status, 422);
+});
+
+test('if the office changed a record meanwhile, both copies are kept', async () => {
+  const worker = await signInAs('field_worker');
+  const editor = await signInAs('editor');
+  await postJson('/work/demo-api/records', newRecord(), worker);
+  // Office corrects the amount (version 2)...
+  await post(`/office/checks/${newRecord().id}/correct`, { d_amount: '310' }, editor);
+  // ...while the phone edits version 1.
+  const res = await postJson('/work/demo-api/records', newRecord({ revision: 'cccccccc-2222-4333-8444-555555555555', baseVersion: 1, details: { ...newRecord().details, amount: 350 } }), worker);
+  assert.equal(res.status, 409);
+  const record = demo.getRecord(newRecord().id);
+  assert.equal(record.openConflicts.length, 1);
+  assert.equal(record.openConflicts[0].officeCopy.details.amount, '310');
+  assert.equal(record.openConflicts[0].phoneCopy.details.amount, 350);
+
+  const page = await (await get(`/office/checks/${record.id}`, editor)).text();
+  assert.match(page, /Two copies of this record/);
+  await post(`/office/checks/${record.id}/conflicts/${record.openConflicts[0].id}`, { choice: 'used_phone' }, editor);
+  assert.equal(demo.getRecord(record.id).details.amount, 350);
+  assert.equal(demo.getRecord(record.id).openConflicts.length, 0);
+});
+
+// ------------------------------------------------------ Checking reports
+
+test('checkers accept a report or ask for a change, and the worker sees it', async () => {
+  const editor = await signInAs('editor');
+  const [first, second] = demo.listRecords({ status: 'submitted' });
+  let res = await post(`/office/checks/${first.id}/accept`, {}, editor);
+  assert.equal(res.status, 303);
+  assert.match(res.headers.get('location'), new RegExp(`/office/checks/${second.id}\\?done=accepted`), 'goes to the next report');
+  assert.equal(demo.getRecord(first.id).status, 'accepted');
+
+  res = await post(`/office/checks/${second.id}/request-change`, { note: '' }, editor);
+  assert.equal(res.status, 422);
+  assert.match(await res.text(), /Write what the worker needs to change/);
+  await post(`/office/checks/${second.id}/request-change`, { note: 'Add the community name.' }, editor);
+  const forPhone = demo.recordsForWorker(second.workerId).find((r) => r.id === second.id);
+  assert.equal(forPhone.status, 'changes_requested');
+  assert.equal(forPhone.reviewNote, 'Add the community name.');
+
+  assert.equal((await post(`/office/checks/${first.id}/accept`, {}, await signInAs('viewer'))).status, 403);
+});
+
+// -------------------------------------------------------------------- CRM
+
+test('a public inquiry appears in the CRM with demo emails', async () => {
+  const res = await post('/contact', {
+    inquiryType: 'other', name: 'Test Person', email: 'test.person@example.org', country: 'Fiji',
+    pillars: 'education', supportType: 'not-sure', message: 'Hello there', consent: 'yes',
+  });
+  assert.equal(res.status, 303);
+  const inquiry = demo.listInquiries({ q: 'test.person' })[0];
+  assert.ok(inquiry, 'in the CRM');
+  const emails = demo.listEmails().filter((email) => email.relatedHref === `/office/supporters/${inquiry.id}`);
+  assert.ok(emails.some((email) => email.kind === 'Acknowledgment' && email.to === 'test.person@example.org'));
+  assert.ok(emails.some((email) => email.kind === 'Staff notification'));
+  assert.ok(!emails.find((email) => email.kind === 'Acknowledgment').body.includes('Hello there'), 'acknowledgment never echoes the message');
+});
+
+test('staff filter, assign, follow up, note, edit and delete', async () => {
+  const editor = await signInAs('editor'); // Daniel M., id 2
+  const list = await (await get('/office/supporters?status=New&type=university', editor)).text();
+  assert.match(list, /Tom Becker/);
+  assert.ok(!list.includes('Rachel Hughes'));
+  assert.match(await (await get('/office/supporters?followUp=due', editor)).text(), /Rachel Hughes/);
+
+  await post('/office/supporters/103/update', { status: 'Contacted', assignedTo: '1', followUpOn: '2027-01-10', followUpNote: 'Send project brief' }, editor);
+  const inquiry = demo.getInquiry(103);
+  assert.equal(inquiry.status, 'Contacted');
+  assert.equal(inquiry.assignee.name, 'Grace T.');
+  assert.ok(inquiry.history.some((entry) => entry.summary === 'Assigned to Grace T.'));
+  assert.ok(demo.listEmails().some((email) => email.to === 'grace.t@example.org' && email.kind === 'Staff notification'));
+
+  assert.equal((await post('/office/supporters/103/notes', { note: '' }, editor)).status, 422);
+  await post('/office/supporters/103/notes', { note: 'Called Tom.' }, editor);
+  assert.ok(demo.getInquiry(103).notes.some((note) => note.body === 'Called Tom.'));
+
+  assert.equal((await post('/office/supporters/103/contact', { name: '', email: 'bad' }, editor)).status, 422);
+  assert.equal((await post('/office/supporters/103/delete-contact', {}, editor)).status, 403, 'editors cannot delete');
+  await post('/office/supporters/103/delete-contact', {}, await signInAs('admin'));
+  assert.equal(demo.getInquiry(103), null);
+});
+
+// ------------------------------------------------------ Stories and consent
+
+test('stories keep every version; publishing checks consent', async () => {
+  const editor = await signInAs('editor');
+  let res = await post('/office/stories', { title: 'Named story', pillar: 'education', body: 'Text', personLabel: 'Ruth' }, editor);
+  const id = res.headers.get('location').match(/stories\/(\d+)/)[1];
+  res = await post(`/office/stories/${id}/publish`, {}, editor);
+  assert.equal(res.status, 422);
+  assert.match(await res.text(), /Link a consent record before naming a person/);
+
+  // Ruth K.'s consent (id 2) covers the story but not her name.
+  await post(`/office/stories/${id}`, { title: 'Named story', pillar: 'education', body: 'Text', personLabel: 'Ruth', consentId: '2' }, editor);
+  assert.match(await (await post(`/office/stories/${id}/publish`, {}, editor)).text(), /doesn’t cover using their name/);
+
+  await post(`/office/stories/${id}`, { title: 'Anonymous story', pillar: 'education', body: 'Text', consentId: '2', changeNote: 'Removed name' }, editor);
+  res = await post(`/office/stories/${id}/publish`, {}, editor);
+  assert.equal(res.status, 303);
+  const story = demo.getStory(id);
+  assert.equal(story.versions.length, 3);
+  assert.equal(story.status.label, 'Published');
+
+  await post(`/office/stories/${id}/restore/1`, {}, editor);
+  assert.equal(demo.getStory(id).latest.changeNote, 'Restored from version 1');
+  assert.equal(demo.getStory(id).status.label, 'Published · has unpublished changes');
+
+  const preview = await (await get(`/office/stories/${id}/preview?version=1`, editor)).text();
+  assert.match(preview, /Preview of “Named story” \(not published\)/);
+  assert.match(preview, /id="preview-story"/);
+});
+
+test('withdrawing consent takes dependent stories off the site', async () => {
+  const editor = await signInAs('editor');
+  assert.equal(demo.getStory(4).isLive, true);
+  await post('/office/consent/1/withdraw', { reason: 'Asked by phone' }, editor);
+  assert.equal(demo.getStory(4).isLive, false);
+  assert.equal(demo.getStory(4).status.label, 'Off the site: consent withdrawn');
+  assert.match(demo.getStory(4).publishProblem, /withdrew consent/);
+});
+
+test('consent for a child needs a guardian; requests can be handled', async () => {
+  const editor = await signInAs('editor');
+  const res = await post('/office/consent', { subjectName: 'Child A', subjectIsChild: 'yes', givenBy: 'Parent', method: 'Signed form', covers: 'story', givenOn: '2026-11-01' }, editor);
+  assert.equal(res.status, 422);
+  assert.match(await res.text(), /A child needs a parent or guardian’s consent/);
+
+  const open = demo.listWithdrawalRequests().find((request) => request.status === 'open');
+  await post(`/office/consent/requests/${open.id}`, { outcome: 'withdrawn', note: 'Photo removed' }, editor);
+  assert.equal(demo.listWithdrawalRequests().find((r) => r.id === open.id).status, 'withdrawn');
+  assert.ok(demo.listEmails().some((email) => email.to === open.email && email.kind === 'Withdrawal outcome'));
+});
+
+// --------------------------------------------------------- Staff, exports
+
+test('admins manage staff, but never remove the last administrator', async () => {
+  const admin = await signInAs('admin');
+  let res = await post('/office/staff', { name: 'New Worker', email: 'new.worker@example.org', role: 'field_worker' }, admin);
+  assert.match(await res.text(), /Choose at least one kind of work/);
+  await post('/office/staff', { name: 'New Worker', email: 'new.worker@example.org', role: 'field_worker', assignedKinds: 'home_visit' }, admin);
+  assert.equal(demo.staffByEmail('new.worker@example.org').mfaEnrolled, false);
+
+  res = await post('/office/staff/1', { role: 'viewer' }, admin);
+  assert.match(res.headers.get('location'), /done=last-admin/);
+  assert.equal(demo.getStaff(1).role, 'admin');
+});
+
+test('CSV exports are admin-only, labelled demo, and safe from formula injection', async () => {
+  const res = await get('/office/exports/supporters.csv', await signInAs('admin'));
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /text\/csv/);
+  assert.match(res.headers.get('content-disposition'), /srca-DEMO-supporters-/);
+  const bytes = Buffer.from(await res.arrayBuffer());
+  assert.deepEqual(bytes.subarray(0, 3), Buffer.from([0xef, 0xbb, 0xbf]));
+  const csv = bytes.toString('utf8');
+  assert.match(csv, /^\uFEFF?Received,Name,Email/);
+  assert.match(csv, /Rachel Hughes/);
+  assert.equal(toCsv([{ a: '=HYPERLINK("x")' }], [{ header: 'A', value: (r) => r.a }]).split('\r\n')[1], `"'=HYPERLINK(""x"")"`);
+});
+
+// ----------------------------------------------------------- Performance
+
+test('staff pages stay light: under 100 KB gzip of HTML, CSS and JS on first load, no web fonts', async () => {
+  const admin = await signInAs('admin');
+  for (const path of ['/work', '/work/new', '/office', '/office/supporters', '/office/checks']) {
+    const html = await (await get(path, admin)).text();
+    assert.ok(!html.includes('fonts.googleapis.com'), `${path} uses system fonts`);
+    const assets = [...html.matchAll(/(?:href|src)="(\/(?:css|js|vendor)\/[^"]+\.(?:css|js))"/g)].map((m) => m[1]);
+    let total = gzipSync(html).length;
+    for (const asset of new Set(assets)) total += gzipSync(await (await get(asset)).text()).length;
+    // Imported JS modules (work app) are counted too.
+    if (path.startsWith('/work')) for (const mod of ['/js/work/store.js', '/js/work/sync.js', '/js/work/ui.js']) total += gzipSync(await (await get(mod)).text()).length;
+    assert.ok(total < 100 * 1024, `${path} is ${Math.round(total / 1024)} KB gzip`);
+  }
+});

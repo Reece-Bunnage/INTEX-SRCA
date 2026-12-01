@@ -1,0 +1,14 @@
+<%- include('../partials/start') %>
+
+<a class="back-link" href="/office/stories"><%- include('../../partials/icon', { iconName: 'back', size: 22 }) %> Stories</a>
+<h1>New story</h1>
+<p>Saved as a draft. Nothing appears on the website until it’s published.</p>
+
+<%- include('../../partials/error-summary') %>
+
+<form method="post" action="/office/stories" class="panel narrow" novalidate>
+  <%- include('partials/story-fields') %>
+  <button class="btn btn-primary" type="submit">Save draft</button>
+</form>
+
+<%- include('../partials/end') %>

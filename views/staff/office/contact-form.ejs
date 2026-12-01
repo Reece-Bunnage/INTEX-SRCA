@@ -1,0 +1,24 @@
+<%- include('../partials/start') %>
+
+<a class="back-link" href="<%= mode === 'edit' ? `/office/supporters/${inquiry.id}` : '/office/supporters' %>"><%- include('../../partials/icon', { iconName: 'back', size: 22 }) %> <%= mode === 'edit' ? 'Back to the message' : 'Supporters' %></a>
+<h1><%= pageTitle %></h1>
+<% if (mode === 'new') { %><p>For someone you met in person or who contacted you another way. They’ll appear in the supporter list, assigned to you.</p><% } %>
+
+<%- include('../../partials/error-summary') %>
+
+<form method="post" action="<%= mode === 'edit' ? `/office/supporters/${inquiry.id}/contact` : '/office/supporters' %>" class="panel narrow" novalidate>
+  <%- include('../partials/field', { name: 'name', label: 'Name', value: values.name, error: errors.name, maxlength: 150 }) %>
+  <%- include('../partials/field', { name: 'email', label: 'Email', type: 'email', value: values.email, error: errors.email, hint: 'An email address or a phone number is needed.' }) %>
+  <%- include('../partials/field', { name: 'phone', label: 'Phone', type: 'tel', optional: true, value: values.phone }) %>
+  <%- include('../partials/field', { name: 'organization', label: 'Organization', optional: true, value: values.organization }) %>
+  <%- include('../partials/field', { name: 'role', label: 'Role', optional: true, value: values.role }) %>
+  <%- include('../partials/field', { name: 'country', label: 'Country, and state or province', optional: true, value: values.country }) %>
+  <% if (mode === 'new') { %>
+    <%- include('../partials/field', { name: 'inquiryType', label: 'Who are they?', value: values.inquiryType, options: inquiryTypes }) %>
+    <%- include('../partials/field', { name: 'message', label: 'What they’re interested in', optional: true, multiline: true, rows: 3, value: values.message }) %>
+  <% } %>
+  <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="f-newsletter" name="newsletter" value="yes"<%= values.newsletter ? ' checked' : '' %>><label class="form-check-label" for="f-newsletter">They asked to receive the newsletter</label></div>
+  <button class="btn btn-primary" type="submit"><%= mode === 'edit' ? 'Save contact details' : 'Add contact' %></button>
+</form>
+
+<%- include('../partials/end') %>

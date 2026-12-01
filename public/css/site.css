@@ -2525,3 +2525,9 @@ img.business-profile__image {
     scroll-behavior: auto !important;
   }
 }
+
+/* Office story preview (only on /office/stories/:id/preview) ------------- */
+.preview-banner { position: sticky; top: 0; z-index: 1100; background: #fff3cd; color: #5b4a12; border-bottom: 3px dashed #c99a2e; padding: 0.75rem 1rem; text-align: center; font-weight: 700; }
+.preview-banner a { color: inherit; }
+.story-card--preview { outline: 3px dashed #c99a2e; outline-offset: 6px; }
+.story-card__photo { width: 100%; height: auto; border-radius: 12px; margin-bottom: 1rem; }

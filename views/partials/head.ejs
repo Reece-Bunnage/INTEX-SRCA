@@ -16,4 +16,9 @@
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
+  <% if (locals.previewBanner) { %>
+    <div class="preview-banner" role="status">
+      <%= previewBanner.text %> <a href="<%= previewBanner.backHref %>">Back to the office</a> · <a href="#preview-story">Jump to the story</a>
+    </div>
+  <% } %>
   <%- include('header') %>

@@ -69,11 +69,10 @@ router.get('/our-work', (req, res) => {
   });
 });
 
-router.get('/our-work/:pillar', (req, res, next) => {
-  const pillar = findPillar(req.params.pillar);
-  if (!pillar) return next();
+/** Everything a pillar page shows. Also used by the office story preview. */
+function pillarPageData(pillar) {
   const results = impact.getHeadlineResults();
-  res.render('pages/our-work-pillar', {
+  return {
     pageTitle: pillar.title,
     pageDescription: pillar.intro,
     pillar,
@@ -83,7 +82,13 @@ router.get('/our-work/:pillar', (req, res, next) => {
     pillarPhotos: getPillarPhotos(pillar.slug),
     stat: results.stats.find((s) => s.pillar === pillar.slug),
     results,
-  });
+  };
+}
+
+router.get('/our-work/:pillar', (req, res, next) => {
+  const pillar = findPillar(req.params.pillar);
+  if (!pillar) return next();
+  res.render('pages/our-work-pillar', pillarPageData(pillar));
 });
 
 // Our Businesses is a section of Our Work; keep the old address working.
@@ -128,3 +133,4 @@ router.get('/privacy', (req, res) => {
 });
 
 module.exports = router;
+module.exports.pillarPageData = pillarPageData;

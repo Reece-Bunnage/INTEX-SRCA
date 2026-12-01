@@ -1,0 +1,10 @@
+<%
+  // Data and icons for the phone app scripts. JSON in a non-executing script
+  // tag; "<" is escaped so no value can close the tag early.
+  const iconNames = ['phoneSaved', 'wifiOff', 'refresh', 'alert', 'edit', 'image', 'checkCircle', 'send', 'lock', 'camera', 'x', 'plus', 'file', 'pin', 'arrow', 'back'];
+%>
+<script type="application/json" id="work-config"><%- JSON.stringify(config).replace(/</g, '\\u003c') %></script>
+<% iconNames.forEach((name) => { %><template data-icon="<%= name %>"><%- include('../../../partials/icon', { iconName: name, size: 20 }) %></template><% }) %>
+<noscript>
+  <div class="notice notice--warning"><p class="notice__title">Turn on JavaScript</p><p>The field work app needs JavaScript to save records on this phone.</p></div>
+</noscript>
