@@ -52,25 +52,41 @@
           </div>
         <% } %>
       </div>
-      <% if (mode === 'office' && staffUser) { %>
-        <nav class="office-nav" aria-label="Office">
-          <ul>
-            <% officeNav.filter((item) => can(item.permission)).forEach((item) => { %>
+    </header>
+    <% if (mode === 'office' && staffUser) { %>
+      <aside class="office-sidebar">
+        <details class="office-menu" open>
+          <summary><%- include('../../partials/icon', { iconName: 'menu', size: 20 }) %> Office menu</summary>
+          <nav class="office-nav" aria-label="Office">
+            <p class="office-nav__heading">Your workspace</p>
+            <ul>
+              <% officeNav.filter((item) => can(item.permission)).forEach((item) => { %>
               <li>
                 <a href="<%= item.href %>"<%- isHere(item) ? ' aria-current="page"' : '' %>>
                   <%- include('../../partials/icon', { iconName: item.icon, size: 20 }) %>
                   <span><%= item.label %></span>
                 </a>
               </li>
-            <% }) %>
-          </ul>
-        </nav>
-      <% } %>
-    </header>
+              <% }) %>
+            </ul>
+            <div class="office-sidebar__mission">
+              <%- include('../../partials/icon', { iconName: 'heart', size: 24 }) %>
+              <p>Teach a man to fish</p>
+              <span>Working alongside communities in the Solomon Islands.</span>
+              <div class="office-sidebar__pillars" aria-label="Education, basic needs and livelihoods">
+                <%- include('../../partials/icon', { iconName: 'cap', size: 20 }) %>
+                <%- include('../../partials/icon', { iconName: 'water', size: 20 }) %>
+                <%- include('../../partials/icon', { iconName: 'briefcase', size: 20 }) %>
+              </div>
+            </div>
+          </nav>
+        </details>
+      </aside>
+    <% } %>
 
     <main id="main" class="staff-main staff-main--<%= mode %>" tabindex="-1">
       <% if (mode === 'office') { %>
-        <p class="muted small">Demo: fictional data. Changes are temporary and reset when the server restarts. Nothing is emailed or published.</p>
+        <p class="office-demo-note">Demo: fictional data. Changes are temporary and reset when the server restarts. Nothing is emailed or published.</p>
       <% } %>
       <% if (locals.flash) { %>
         <div class="flash flash--<%= flash.tone || 'success' %>" role="status">
