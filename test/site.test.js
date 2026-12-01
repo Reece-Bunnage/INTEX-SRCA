@@ -52,7 +52,7 @@ const validInquiry = (overrides = {}) => ({
 test('every public page renders with the shared header and grouped menu', async () => {
   const pages = [
     '/', '/about', '/our-work', '/our-work/education', '/our-work/basic-needs', '/our-work/job-creation',
-    '/our-businesses', '/impact', '/get-involved', '/get-involved/donors', '/get-involved/universities',
+    '/impact', '/get-involved', '/get-involved/donors', '/get-involved/universities',
     '/get-involved/businesses', '/university-projects', '/university-projects/water-station-repair-reports',
     '/accountability', '/contact', '/privacy',
   ];
@@ -79,7 +79,7 @@ test('home shows the interactive map, headline results and both groups', async (
     assert.ok(page.includes(`data-place="${place.slug}"`), `marker for ${place.slug}`);
   }
   assert.ok(page.includes('From approved field entries, as of 28 November 2026'), 'as-of date');
-  for (const href of ['/about', '/our-work/education', '/our-businesses', '/impact', '/get-involved/donors',
+  for (const href of ['/about', '/our-work/education', '/our-work#our-businesses', '/impact', '/get-involved/donors',
     '/get-involved/universities', '/get-involved/businesses', '/university-projects', '/accountability']) {
     assert.ok(page.includes(`href="${href}"`), `home links to ${href}`);
   }
@@ -98,7 +98,8 @@ test('headline results are calculated from approved field entries', () => {
 });
 
 test('business profiles show employees, start date and progress toward self-sustaining', async () => {
-  const page = await html('/our-businesses');
+  const page = await html('/our-work');
+  assert.ok(page.includes('id="our-businesses"'), 'businesses section on Our Work');
   assert.ok(page.includes('id="business-cafe-shave-ice"'));
   assert.ok(page.includes('Not yet open'), 'start date shows the pilot has not opened');
   assert.match(page, /aria-valuenow="0"/, 'self-sustaining progress');
@@ -329,13 +330,13 @@ test('/donate redirects to /get-involved', async () => {
   assert.equal(res.headers.get('location'), '/get-involved');
 });
 
-// Adapted from Abby's tests: Our Work and Our Businesses now have their own pages.
+// Our Work holds the pillars and the business profiles on one page.
 test('Our Work links each pillar, and business profiles use the brief’s fields', async () => {
   const work = await html('/our-work');
   for (const slug of ['education', 'basic-needs', 'job-creation']) {
     assert.ok(work.includes(`href="/our-work/${slug}"`), `links to ${slug} page`);
   }
-  const businesses = await html('/our-businesses');
+  const businesses = work;
   for (const field of ['What it does', 'People employed', 'Start date', 'Progress toward self-sustaining']) {
     assert.ok(businesses.includes(field), `business field: ${field}`);
   }
@@ -366,4 +367,12 @@ test('contact page shows SRCA contact details as links', async () => {
   assert.ok(html.includes('href="mailto:solomonriseandcare@gmail.com"'));
   assert.ok(html.includes('href="tel:+6777150132"'));
   assert.ok(html.includes('Kukum Highway, Honiara'));
+});
+
+test('old Our Businesses address forwards to the section on Our Work', async () => {
+  const res = await get('/our-businesses');
+  assert.equal(res.status, 301);
+  assert.equal(res.headers.get('location'), '/our-work#our-businesses');
+  const menu = await html('/');
+  assert.ok(!menu.includes('>Our Businesses<'), 'no separate menu item');
 });

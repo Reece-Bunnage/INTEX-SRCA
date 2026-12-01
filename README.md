@@ -25,7 +25,7 @@ The public site follows the INTEX brief. Navigation is grouped the way the home 
 | | Home | `/` | Leading photo and mission → **interactive impact map** with headline results → About SRCA group → Get Involved & Accountability group |
 | **About SRCA** | About Us | `/about` | History (founded 2025 by Corey and Janis), mission and values, board and leadership, legal status, partners |
 | | Our Work | `/our-work`, `/our-work/:pillar` | One page per pillar: goals, projects, photos, success stories, results |
-| | Our Businesses | `/our-businesses` | One profile per SRCA business: what it does, people employed, start date, progress toward self-sustaining |
+| | Our Work › Our businesses | `/our-work#our-businesses` | One profile per SRCA business: what it does, people employed, start date, progress toward self-sustaining |
 | | Impact Map | `/impact` | Map of projects and businesses with filters, details of each, and a list view |
 | **Get Involved** | Get Involved | `/get-involved` | Paths for donors, universities and businesses (`/get-involved/donors` …), other ways in, and the inquiry form |
 | | University Projects | `/university-projects`, `/university-projects/:slug` | Open problems, how it works, milestone funding, team application form |

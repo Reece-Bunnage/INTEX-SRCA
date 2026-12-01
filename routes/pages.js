@@ -54,13 +54,15 @@ router.get('/our-work', (req, res) => {
   const results = impact.getHeadlineResults();
   res.render('pages/our-work', {
     pageTitle: 'Our Work',
-    pageDescription: 'SR&C’s three pillars: education, basic human needs, and job creation.',
+    pageDescription: 'SR&C’s three pillars, education, basic human needs and job creation, and the businesses SR&C is starting.',
     pillars: content.pillars.map((pillar) => ({
       ...pillar,
       stat: results.stats.find((stat) => stat.pillar === pillar.slug),
     })),
     results,
     band: getSlot('our-work-band'),
+    jobCreation: findPillar('job-creation'),
+    businesses: impact.getBusinesses(),
   });
 });
 
@@ -81,15 +83,8 @@ router.get('/our-work/:pillar', (req, res, next) => {
   });
 });
 
-router.get('/our-businesses', (req, res) => {
-  res.render('pages/our-businesses', {
-    pageTitle: 'Our Businesses',
-    pageDescription: 'Profiles of the small businesses SR&C starts to create local jobs.',
-    jobCreation: findPillar('job-creation'),
-    businesses: impact.getBusinesses(),
-    results: impact.getHeadlineResults(),
-  });
-});
+// Our Businesses is a section of Our Work; keep the old address working.
+router.get('/our-businesses', (req, res) => res.redirect(301, '/our-work#our-businesses'));
 
 router.get('/impact', (req, res) => {
   const places = impact.getPlaces();

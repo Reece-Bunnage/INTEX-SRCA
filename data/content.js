@@ -16,7 +16,6 @@ const navGroups = [
     items: [
       { label: 'About Us', href: '/about' },
       { label: 'Our Work', href: '/our-work' },
-      { label: 'Our Businesses', href: '/our-businesses' },
       { label: 'Impact Map', href: '/impact' },
     ],
   },

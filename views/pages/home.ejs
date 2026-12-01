@@ -46,7 +46,7 @@
     </div>
   </section>
 
-  <!-- Group 1: About SR&amp;C — About, Our Work, Our Businesses, Impact Map -->
+  <!-- Group 1: About SR&amp;C — About, Our Work (with businesses), Impact Map -->
   <section class="section" aria-labelledby="about-group-title">
     <div class="container">
       <div class="group-head">
@@ -69,7 +69,7 @@
           </a>
         </div>
         <div class="col-md-4">
-          <a class="link-tile" href="/our-businesses">
+          <a class="link-tile" href="/our-work#our-businesses">
             <span class="icon-badge"><%- include('../partials/icon', { iconName: 'building', size: 22 }) %></span>
             <span class="link-tile__title">Our businesses</span>
             <span class="link-tile__text">SR&amp;C’s business pilots: <%= businesses.map((b) => b.name).join(', ').replace(/, ([^,]*)$/, ' and $1') %>.</span>

@@ -180,7 +180,7 @@ function getPlaces() {
     position: toMapPosition(place.coords),
     result: describeResult(place),
     summary: place.summary || place.whatItDoes,
-    link: place.kind === 'business' ? `/our-businesses#business-${place.slug}` : `/our-work/${place.pillar}`,
+    link: place.kind === 'business' ? `/our-work#business-${place.slug}` : `/our-work/${place.pillar}`,
   }));
 }
 

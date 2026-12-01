@@ -5,7 +5,7 @@
     <div class="container">
       <p class="eyebrow">About SR&amp;C · Our Work</p>
       <h1 class="page-title">Three pillars. One shared purpose.</h1>
-      <p class="page-lead">SR&amp;C focuses on education, basic human needs, and job creation. Each pillar has its own page with goals, projects, photos, stories and results.</p>
+      <p class="page-lead">SR&amp;C focuses on education, basic human needs, and job creation. Each pillar has its own page with goals, projects, photos, stories and results. Below the pillars are the businesses SR&amp;C is starting to create local jobs.</p>
     </div>
   </section>
 
@@ -20,7 +20,7 @@
               <h2 class="pillar-row__title"><%= pillar.title %></h2>
               <p><%= pillar.intro %></p>
               <% if (pillar.stat) { %>
-                <p class="pillar-row__stat"><strong><%= pillar.stat.value %></strong> <%= pillar.stat.label.toLowerCase() %> <span class="demo-tag">Demo data</span></p>
+                <p class="pillar-row__stat"><strong><%= pillar.stat.value %></strong> <%= pillar.stat.label.replace(/^[A-Z](?=[a-z])/, (letter) => letter.toLowerCase()) %> <span class="demo-tag">Demo data</span></p>
               <% } %>
               <a class="btn btn-primary" href="/our-work/<%= pillar.slug %>">Explore <%= pillar.title.toLowerCase() %> <%- include('../partials/icon', { iconName: 'arrow', size: 18 }) %></a>
             </div>
@@ -31,7 +31,63 @@
     </div>
   </section>
 
-    <section class="section pt-0">
+  <section class="section section--tint" id="our-businesses" aria-labelledby="businesses-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Job creation</p>
+          <h2 class="section-title" id="businesses-title">Our businesses</h2>
+        </div>
+      </div>
+      <p class="page-lead mb-4"><%= jobCreation.intro %></p>
+      <p class="page-meta mb-4"><span>SR&amp;C’s business pilots · People employed and costs covered come from approved business reports</span></p>
+      <div class="business-list">
+        <% businesses.forEach((business) => { %>
+          <article class="business-profile" id="business-<%= business.slug %>" tabindex="-1" aria-labelledby="business-<%= business.slug %>-title">
+            <img class="business-profile__image" src="<%= business.image %>" width="640" height="440" alt="<%= business.imageAlt %>" loading="lazy">
+            <div class="business-profile__body">
+              <p class="place-card__meta">
+                <span class="kind-tag kind-tag--business">Business <%= business.number %></span>
+                <span><%= business.location %></span>
+              </p>
+              <h3 class="business-profile__title" id="business-<%= business.slug %>-title"><%= business.name %></h3>
+              <p class="business-profile__label">What it does</p>
+              <p><%= business.whatItDoes %></p>
+
+              <dl class="business-facts">
+                <div>
+                  <dt>People employed</dt>
+                  <dd><%= business.employees %></dd>
+                </div>
+                <div>
+                  <dt>Start date</dt>
+                  <dd><%= business.startedLabel %></dd>
+                </div>
+                <div>
+                  <dt>Last report</dt>
+                  <dd><%= business.reportedOn || 'None yet' %></dd>
+                </div>
+              </dl>
+
+              <div class="sustain">
+                <p class="sustain__label" id="sustain-<%= business.slug %>">Progress toward self-sustaining: <strong><%= business.costsCoveredPct %>%</strong> of its operating costs covered by its own revenue</p>
+                <div class="sustain__bar" role="progressbar" aria-labelledby="sustain-<%= business.slug %>" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= business.costsCoveredPct %>">
+                  <span style="width: <%= business.costsCoveredPct %>%"></span>
+                </div>
+                <p class="sustain__scale"><span>Starting out</span><span>Self-sustaining at 100%</span></p>
+              </div>
+            </div>
+          </article>
+        <% }) %>
+      </div>
+
+      <div class="notice mt-4">
+        <p><strong>About these profiles.</strong> These are SR&amp;C’s planned business pilots. None has opened yet, so there are no business reports and the figures show 0. Once a business opens, its approved reports will show the number of people employed in the latest reporting period and the share of operating costs it covers from its own revenue.</p>
+      </div>
+    </div>
+  </section>
+
+    <section class="section">
       <div class="container">
         <figure class="photo-band">
           <%- include('../partials/photo', { photo: band.photo, hint: band.hint, sizes: '(min-width: 1320px) 1296px, 100vw' }) %>
