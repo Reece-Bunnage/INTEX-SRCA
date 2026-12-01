@@ -12,9 +12,8 @@
     </div>
   <% }) %>
   <div class="results-strip__meta">
-    <span class="demo-tag">Demo data</span>
-    <p class="results-strip__period"><%= results.period %></p>
-    <p class="results-strip__asof">From approved field entries, as of <%= results.asOf %></p>
+    <p class="results-strip__period">As of <%= results.asOf %></p>
+    <p class="results-strip__asof"><%= results.source %>.</p>
     <% if (locals.showLink) { %>
       <a class="link-arrow" href="/impact">Explore the impact map</a>
     <% } %>

@@ -20,14 +20,14 @@
               <h2 class="pillar-row__title"><%= pillar.title %></h2>
               <p><%= pillar.intro %></p>
               <% if (pillar.stat) { %>
-                <p class="pillar-row__stat"><strong><%= pillar.stat.value %></strong> <%= pillar.stat.label.toLowerCase() %> <span class="demo-tag">Demo data</span></p>
+                <p class="pillar-row__stat"><strong><%= pillar.stat.value %></strong> <%= pillar.stat.label.toLowerCase() %></p>
               <% } %>
               <a class="btn btn-primary" href="/our-work/<%= pillar.slug %>">Explore <%= pillar.title.toLowerCase() %> <%- include('../partials/icon', { iconName: 'arrow', size: 18 }) %></a>
             </div>
           </article>
         <% }) %>
       </div>
-      <p class="results-note">Results from approved field entries, <%= results.period %>, as of <%= results.asOf %>.</p>
+      <p class="results-note"><%= results.source %>, as of <%= results.asOf %>.</p>
     </div>
   </section>
 
