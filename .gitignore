@@ -8,3 +8,6 @@ Thumbs.db
 
 # Photos kept off the site and out of git (e.g. photos showing children)
 photos/withheld/
+
+# Raw photo uploads (HEIC/large originals); converted copies go in photos/originals/
+photos/uploads/
