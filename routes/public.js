@@ -159,12 +159,20 @@ router.get('/impact', (req, res) => {
   res.render('pages/impact', {
     pageTitle: 'Our Impact',
     pageDescription:
-      'Where support goes: approved results, projects and stories from SRCA’s work in education, clean water and shelter, and job creation.',
-    focusAreas: content.focusAreas,
-    impactStats: content.impactStats,
-    reportingPeriod: content.reportingPeriod,
-    projects: content.projects,
-    stories: content.stories,
+      'SRCA’s work in education, basic human needs and job creation, and the businesses it supports.',
+    pillars: content.pillars,
+    businesses: content.businesses,
+  });
+});
+
+// Our work: one page per pillar.
+router.get('/impact/:pillar', (req, res, next) => {
+  const pillar = content.pillars.find((p) => p.slug === req.params.pillar);
+  if (!pillar) return next();
+  res.render('pages/impact-pillar', {
+    pageTitle: `${pillar.title} · Our Impact`,
+    pageDescription: `SRCA’s ${pillar.title.toLowerCase()} work: goals, projects, photos, success stories and results.`,
+    pillar,
   });
 });
 

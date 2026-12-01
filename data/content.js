@@ -301,13 +301,153 @@ const contactInquiryTypes = [
   { value: 'media', label: 'Media or something else' },
 ];
 
-// Contact details are awaiting confirmation from SRCA. Leave values null to
-// show a clearly marked placeholder on the Contact page.
+// Contact details from the SRCA Company Profile. Each detail has one or more
+// lines; a line with an href becomes a link. Leave lines empty ([]) to show a
+// clearly marked placeholder instead.
 const contactDetails = [
-  { label: 'Contact person', value: null, placeholder: 'SRCA to confirm name' },
-  { label: 'Email', value: null, placeholder: 'SRCA to confirm email' },
-  { label: 'Phone', value: null, placeholder: 'SRCA to confirm phone' },
-  { label: 'Office', value: null, placeholder: 'SRCA to confirm location' },
+  { label: 'Contact person', lines: [], placeholder: 'SRCA to confirm name' },
+  {
+    label: 'Email',
+    lines: [{ text: 'solomonriseandcare@gmail.com', href: 'mailto:solomonriseandcare@gmail.com' }],
+  },
+  {
+    label: 'Phone',
+    lines: [
+      { text: '+677 715 0132', href: 'tel:+6777150132' },
+      { text: '+677 756 6868', href: 'tel:+6777566868' },
+    ],
+  },
+  {
+    label: 'Office',
+    lines: [{ text: 'Unit F, ACE Compound' }, { text: 'Kukum Highway, Honiara' }, { text: 'Solomon Islands' }],
+  },
+  {
+    label: 'Postal address',
+    lines: [{ text: 'PO Box 739' }, { text: 'Honiara, Solomon Islands' }],
+  },
+];
+
+// ------------------------------------------------------------ Our Impact
+// Placeholders waiting for SRCA's real information. Anything left empty ([] or
+// null) shows a "To be added" placeholder on the site.
+
+// Our work: one page per pillar, at /impact/<slug>.
+//   goals:    ['A goal written as one sentence', ...]
+//   projects: [{ name: '', location: '', summary: '' }, ...]
+//   photos:   [{ src: '/img/...', alt: 'What the photo shows', caption: '' }, ...]
+//   stories:  [{ title: '', body: '' }, ...]
+//   results:  [{ value: '', label: '', note: '' }, ...]
+//   results:  value is optional; leave it '' until SRCA confirms a figure.
+// Source for the filled-in text: SRCA Company Profile (CT 134 of 2026).
+const pillarContent = {
+  education: {
+    goals: [
+      'Give every child the chance to learn and grow, with educational support from nursery to Form 7.',
+      'Support access to higher education and vocational training where possible.',
+      'Expand educational sponsorships to more families.',
+    ],
+    projects: [
+      {
+        name: 'Tuition assistance',
+        location: '',
+        summary:
+          'Tuition fees for children and youth from nursery to Form 7, provided in part through SRCA’s role as an authorized provider of Church P-13 funds, so support is channelled responsibly and equitably.',
+      },
+      {
+        name: 'School essentials',
+        location: '',
+        summary:
+          'Uniforms, books and other school essentials, only for families in genuine need, particularly those without any source of income.',
+      },
+      {
+        name: 'Student mentoring',
+        location: '',
+        summary: 'Mentoring students to encourage both academic success and spiritual growth.',
+      },
+    ],
+    photos: [],
+    stories: [],
+    results: [
+      { value: '', label: 'Educational sponsorships for children and youth', note: 'Ongoing. Figures to be added.' },
+    ],
+  },
+  'basic-needs': {
+    goals: [
+      'Transform shelters into safe and dignified homes.',
+      'Ensure every family has access to safe drinking water.',
+      'Increase water and sanitation projects in rural areas.',
+      'Extend humanitarian aid in partnership with The Church of Jesus Christ of Latter-day Saints and charitable donors.',
+    ],
+    projects: [
+      {
+        name: 'Housing repair and home improvement',
+        location: '',
+        summary: 'Structural repairs for vulnerable families, including widows, the elderly and single parents.',
+      },
+      {
+        name: 'Disaster-resistant homes',
+        location: '',
+        summary: 'Reinforcing homes against natural disasters.',
+      },
+      {
+        name: 'Clean water',
+        location: '',
+        summary: 'Supplying water tanks and washing sinks for healthier living.',
+      },
+      {
+        name: 'Hygiene and sanitation',
+        location: '',
+        summary: 'Providing sanitation facilities and promoting hygiene to prevent disease.',
+      },
+      {
+        name: 'Emergency and disaster relief',
+        location: '',
+        summary: 'Extending aid during emergencies and natural disasters, working with local Church leaders to identify urgent needs.',
+      },
+      {
+        name: 'Support for vulnerable families',
+        location: '',
+        summary: 'Humanitarian assistance for widows, the elderly and families with disabilities.',
+      },
+    ],
+    photos: [],
+    stories: [],
+    results: [
+      { value: '', label: 'Water tanks and sanitation facilities distributed in rural communities', note: 'Ongoing. Figures to be added.' },
+      { value: '', label: 'Housing repairs for vulnerable families', note: 'Ongoing. Figures to be added.' },
+      { value: '', label: 'Emergency relief during natural disasters', note: 'Ongoing. Figures to be added.' },
+    ],
+  },
+  'job-creation': {
+    goals: ['Build capacity for families to sustain their own progress.'],
+    projects: [
+      {
+        name: 'Employment on SRCA projects',
+        location: '',
+        summary: 'Active members of the Church are engaged in SRCA projects, providing both livelihood and service.',
+      },
+    ],
+    photos: [],
+    stories: [],
+    results: [],
+  },
+};
+
+const pillars = focusAreas.map((area) => ({
+  slug: area.slug,
+  number: area.number,
+  icon: area.icon,
+  title: area.title,
+  ...pillarContent[area.slug],
+}));
+
+// Our businesses: one profile per SRCA business. Add or remove entries to match
+// the real number of businesses.
+//   selfSustainingPercent: 0-100, how close the business is to covering its own costs
+const businesses = [
+  { name: null, whatItDoes: null, peopleEmployed: null, startDate: null, selfSustainingPercent: null, selfSustainingNote: null },
+  { name: null, whatItDoes: null, peopleEmployed: null, startDate: null, selfSustainingPercent: null, selfSustainingNote: null },
+  { name: null, whatItDoes: null, peopleEmployed: null, startDate: null, selfSustainingPercent: null, selfSustainingNote: null },
 ];
 
 module.exports = {
@@ -317,6 +457,8 @@ module.exports = {
   impactStats,
   projects,
   stories,
+  pillars,
+  businesses,
   supportOptions,
   audiencePaths,
   givingRanges,

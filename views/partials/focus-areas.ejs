@@ -8,7 +8,7 @@
         </div>
         <h3 class="focus-card__title"><%= area.title %></h3>
         <p class="focus-card__text"><%= area.summary %></p>
-        <a class="link-arrow" href="/impact#area-<%= area.slug %>">How support helps<span class="visually-hidden"> with <%= area.title.toLowerCase() %></span></a>
+        <a class="link-arrow" href="/impact/<%= area.slug %>">How support helps<span class="visually-hidden"> with <%= area.title.toLowerCase() %></span></a>
       </article>
     </div>
   <% }) %>

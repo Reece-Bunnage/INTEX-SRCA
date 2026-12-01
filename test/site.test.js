@@ -28,7 +28,7 @@ test('all five public pages render with shared navigation', async () => {
     '/': 'Support education, clean water, and opportunities to earn.',
     '/get-involved': 'There’s more than one way to help.',
     '/about': 'Built around people. Rooted in care.',
-    '/impact': 'See where support becomes progress.',
+    '/impact': 'Our businesses',
     '/contact': 'Let’s talk about what’s possible.',
   };
   for (const [path, heading] of Object.entries(pages)) {
@@ -187,4 +187,35 @@ test('/donate redirects to /get-involved', async () => {
   const res = await get('/donate');
   assert.equal(res.status, 301);
   assert.equal(res.headers.get('location'), '/get-involved');
+});
+
+test('impact page has Our work and Our businesses with profile fields', async () => {
+  const html = await (await get('/impact')).text();
+  assert.ok(html.includes('Our work'));
+  for (const slug of ['education', 'basic-needs', 'job-creation']) {
+    assert.ok(html.includes(`href="/impact/${slug}"`), `links to ${slug} page`);
+  }
+  for (const field of ['What it does', 'People employed', 'Start date', 'Progress toward self-sustaining']) {
+    assert.ok(html.includes(field), `business field: ${field}`);
+  }
+});
+
+test('each pillar has its own page with all five sections', async () => {
+  for (const slug of ['education', 'basic-needs', 'job-creation']) {
+    const res = await get(`/impact/${slug}`);
+    assert.equal(res.status, 200, slug);
+    const html = await res.text();
+    for (const section of ['Goals', 'Projects', 'Photos', 'Success stories', 'Results']) {
+      assert.ok(html.includes(`>${section}</h2>`), `${slug}: ${section}`);
+    }
+    assert.match(html, /href="\/impact" aria-current="page"/, `${slug}: menu marks Our Impact`);
+  }
+  assert.equal((await get('/impact/not-a-pillar')).status, 404);
+});
+
+test('contact page shows SRCA contact details as links', async () => {
+  const html = await (await get('/contact')).text();
+  assert.ok(html.includes('href="mailto:solomonriseandcare@gmail.com"'));
+  assert.ok(html.includes('href="tel:+6777150132"'));
+  assert.ok(html.includes('Kukum Highway, Honiara'));
 });

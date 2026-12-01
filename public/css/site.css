@@ -1180,6 +1180,120 @@ legend.form-label {
 
 /* ---- Impact ------------------------------------------------------------- */
 
+/* Our businesses: one profile card per business */
+.business-card {
+  height: 100%;
+  padding: 1.6rem;
+  border: 1px solid var(--srca-border);
+  border-radius: var(--srca-radius-lg);
+  background: var(--srca-surface);
+}
+
+.business-card__name {
+  margin-bottom: 1.1rem;
+  font-size: 1.45rem;
+}
+
+.business-card__facts {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+}
+
+.business-card__facts dt {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--srca-text-muted);
+}
+
+.business-card__facts dd {
+  margin: 0.3rem 0 0;
+}
+
+.progress-meter {
+  height: 0.6rem;
+  margin-block: 0.35rem 0.45rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--srca-tint);
+}
+
+.progress-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--srca-primary);
+}
+
+.progress-meter--empty {
+  border: 1px dashed var(--srca-input-border);
+  background: transparent;
+}
+
+.progress-meter--empty > span {
+  display: none;
+}
+
+.progress-meter__label {
+  font-size: 0.92rem;
+  color: var(--srca-text-muted);
+}
+
+/* Our work: pillar pages */
+.pillar-goals {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 46rem;
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 1.1rem;
+}
+
+.pillar-photo {
+  margin: 0;
+}
+
+.pillar-photo img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--srca-radius);
+}
+
+.pillar-photo figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.92rem;
+  color: var(--srca-text-muted);
+}
+
+.pillar-photo--empty {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border: 1px dashed var(--srca-input-border);
+  border-radius: var(--srca-radius);
+}
+
+.pillar-result {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  height: 100%;
+  padding: 1.4rem;
+  border: 1px solid var(--srca-border);
+  border-radius: var(--srca-radius-lg);
+  background: var(--srca-surface);
+}
+
+.pillar-result__value {
+  font-family: var(--srca-font-heading);
+  font-size: 2.4rem;
+  line-height: 1;
+}
+
+
 .area-card {
   display: flex;
   flex-direction: column;

@@ -1,0 +1,116 @@
+<%- include('../partials/head') %>
+
+<main id="main">
+  <section class="page-intro">
+    <div class="container">
+      <p class="eyebrow"><a href="/impact">Our Impact</a> · Our work</p>
+      <h1 class="page-title"><%= pillar.title %></h1>
+    </div>
+  </section>
+
+  <%# Goals %>
+  <section class="section pt-0" aria-labelledby="goals-title">
+    <div class="container">
+      <h2 class="section-title" id="goals-title">Goals</h2>
+      <% if (pillar.goals.length) { %>
+        <ul class="pillar-goals">
+          <% pillar.goals.forEach((goal) => { %><li><%= goal %></li><% }) %>
+        </ul>
+      <% } else { %>
+        <div class="placeholder-card"><span class="placeholder-chip">To be added</span><p class="mt-3">Goals for <%= pillar.title.toLowerCase() %>.</p></div>
+      <% } %>
+    </div>
+  </section>
+
+  <%# Projects %>
+  <section class="section section--tint" aria-labelledby="projects-title">
+    <div class="container">
+      <h2 class="section-title" id="projects-title">Projects</h2>
+      <% if (pillar.projects.length) { %>
+        <div class="row g-4">
+          <% pillar.projects.forEach((project) => { %>
+            <div class="col-md-6 col-lg-4">
+              <article class="story-card">
+                <h3><%= project.name %></h3>
+                <% if (project.location) { %><p class="eyebrow"><%= project.location %></p><% } %>
+                <p><%= project.summary %></p>
+              </article>
+            </div>
+          <% }) %>
+        </div>
+      <% } else { %>
+        <div class="placeholder-card"><span class="placeholder-chip">To be added</span><p class="mt-3">Projects: name, location and a short summary of each.</p></div>
+      <% } %>
+    </div>
+  </section>
+
+  <%# Photos %>
+  <section class="section" aria-labelledby="photos-title">
+    <div class="container">
+      <h2 class="section-title" id="photos-title">Photos</h2>
+      <% if (pillar.photos.length) { %>
+        <div class="row g-3">
+          <% pillar.photos.forEach((photo) => { %>
+            <div class="col-6 col-lg-4">
+              <figure class="pillar-photo">
+                <img src="<%= photo.src %>" alt="<%= photo.alt %>" loading="lazy">
+                <% if (photo.caption) { %><figcaption><%= photo.caption %></figcaption><% } %>
+              </figure>
+            </div>
+          <% }) %>
+        </div>
+      <% } else { %>
+        <div class="row g-3">
+          <% [1, 2, 3].forEach(() => { %>
+            <div class="col-6 col-lg-4"><div class="pillar-photo pillar-photo--empty"><span class="placeholder-chip">Photo to be added</span></div></div>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+  </section>
+
+  <%# Success stories %>
+  <section class="section section--tint" aria-labelledby="stories-title">
+    <div class="container">
+      <h2 class="section-title" id="stories-title">Success stories</h2>
+      <% if (pillar.stories.length) { %>
+        <div class="row g-4">
+          <% pillar.stories.forEach((story) => { %>
+            <div class="col-md-6">
+              <article class="story-card">
+                <h3><%= story.title %></h3>
+                <p><%= story.body %></p>
+              </article>
+            </div>
+          <% }) %>
+        </div>
+      <% } else { %>
+        <div class="placeholder-card"><span class="placeholder-chip">To be added</span><p class="mt-3">Success stories from this work.</p></div>
+      <% } %>
+    </div>
+  </section>
+
+  <%# Results %>
+  <section class="section" aria-labelledby="results-title">
+    <div class="container">
+      <h2 class="section-title" id="results-title">Results</h2>
+      <% if (pillar.results.length) { %>
+        <div class="row g-4">
+          <% pillar.results.forEach((result) => { %>
+            <div class="col-md-4">
+              <div class="pillar-result">
+                <% if (result.value) { %><span class="pillar-result__value"><%= result.value %></span><% } %>
+                <strong><%= result.label %></strong>
+                <% if (result.note) { %><span class="text-muted-srca"><%= result.note %></span><% } %>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+      <% } else { %>
+        <div class="placeholder-card"><span class="placeholder-chip">To be added</span><p class="mt-3">Results: each figure with what it measures.</p></div>
+      <% } %>
+    </div>
+  </section>
+</main>
+
+<%- include('../partials/footer') %>
