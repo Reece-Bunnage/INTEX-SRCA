@@ -338,7 +338,8 @@ const contactDetails = [
 //   stories:  [{ title: '', body: '' }, ...]
 //   results:  [{ value: '', label: '', note: '' }, ...]
 //   results:  value is optional; leave it '' until SRCA confirms a figure.
-// Source for the filled-in text: SRCA Company Profile (CT 134 of 2026).
+// Sources: SRCA Company Profile (CT 134 of 2026); SR&C program data, November 2026
+// (BYU Information Systems presentation).
 const pillarContent = {
   education: {
     goals: [
@@ -368,7 +369,7 @@ const pillarContent = {
     photos: [],
     stories: [],
     results: [
-      { value: '', label: 'Educational sponsorships for children and youth', note: 'Ongoing. Figures to be added.' },
+      { value: '977', label: 'Children and youth kept in school this year through school fees', note: 'SR&C program data, November 2026.' },
     ],
   },
   'basic-needs': {
@@ -390,9 +391,9 @@ const pillarContent = {
         summary: 'Reinforcing homes against natural disasters.',
       },
       {
-        name: 'Clean water',
+        name: 'Clean water (WASH stations)',
         location: '',
-        summary: 'Supplying water tanks and washing sinks for healthier living.',
+        summary: 'Building WASH stations at members’ homes: a water tank, toilet, shower and sink for each family.',
       },
       {
         name: 'Hygiene and sanitation',
@@ -409,27 +410,50 @@ const pillarContent = {
         location: '',
         summary: 'Humanitarian assistance for widows, the elderly and families with disabilities.',
       },
+      {
+        name: 'Food support',
+        location: '',
+        summary: 'Food for widows and single mothers who have no way to earn a living and no family to help.',
+      },
     ],
     photos: [],
     stories: [],
     results: [
-      { value: '', label: 'Water tanks and sanitation facilities distributed in rural communities', note: 'Ongoing. Figures to be added.' },
+      { value: '105', label: 'WASH stations built at members’ homes', note: 'Each has a water tank, toilet, shower and sink, serving 450+ people. SR&C program data, November 2026.' },
+      { value: '65', label: 'Widows and single mothers receiving food support', note: 'For those with no way to earn a living and no family to help. SR&C program data, November 2026.' },
       { value: '', label: 'Housing repairs for vulnerable families', note: 'Ongoing. Figures to be added.' },
       { value: '', label: 'Emergency relief during natural disasters', note: 'Ongoing. Figures to be added.' },
     ],
   },
   'job-creation': {
-    goals: ['Build capacity for families to sustain their own progress.'],
+    goals: [
+      'Build capacity for families to sustain their own progress.',
+      'A job first, then a business: give people work experience before helping them start a business.',
+      'Build businesses SR&C owns that create local jobs.',
+    ],
     projects: [
       {
         name: 'Employment on SRCA projects',
+        location: 'Honiara',
+        summary: 'Active members of the Church, including many local priesthood leaders, are employed on SRCA projects, providing both livelihood and service.',
+      },
+      {
+        name: 'Local building crews',
         location: '',
-        summary: 'Active members of the Church are engaged in SRCA projects, providing both livelihood and service.',
+        summary: 'Local SR&C crews build the WASH stations and repair homes, so that work also creates jobs.',
+      },
+      {
+        name: 'Microloans',
+        location: '',
+        summary: 'More than 600 microloans went to members who had taken the Church’s Starting and Growing a Business class. Most of those businesses didn’t succeed: most borrowers had never held a job, and business money often went to family needs. That lesson led to the new model: a job first, then a business.',
       },
     ],
     photos: [],
     stories: [],
-    results: [],
+    results: [
+      { value: '110', label: 'Local employees, all members of the Church', note: 'Including many local priesthood leaders. SR&C program data, November 2026.' },
+      { value: '600+', label: 'Microloans provided to start small businesses', note: 'SR&C program data, November 2026.' },
+    ],
   },
 };
 
@@ -443,11 +467,42 @@ const pillars = focusAreas.map((area) => ({
 
 // Our businesses: one profile per SRCA business. Add or remove entries to match
 // the real number of businesses.
+//   status:                shown above the name, e.g. 'Pilot 1'
 //   selfSustainingPercent: 0-100, how close the business is to covering its own costs
+//   selfSustainingNote:    shown with the percentage, or on its own until there is one
+// Source: SR&C program data and SI trip report, November 2026. Both pilots are
+// planned 6-month pilots that have not opened yet.
 const businesses = [
-  { name: null, whatItDoes: null, peopleEmployed: null, startDate: null, selfSustainingPercent: null, selfSustainingNote: null },
-  { name: null, whatItDoes: null, peopleEmployed: null, startDate: null, selfSustainingPercent: null, selfSustainingNote: null },
-  { name: null, whatItDoes: null, peopleEmployed: null, startDate: null, selfSustainingPercent: null, selfSustainingNote: null },
+  {
+    status: 'Pilot 1',
+    name: 'Café / shave ice shop',
+    whatItDoes:
+      'A café and shave ice shop led by the SR&C women’s team, in a location outside the hotels such as Pematina Plaza or the port.',
+    peopleEmployed: null,
+    startDate: 'Not yet open · planned 6-month pilot',
+    selfSustainingPercent: null,
+    selfSustainingNote: 'Planning: rent quotes and a forecast are in progress.',
+  },
+  {
+    status: 'Pilot 2',
+    name: 'Farming & gardens',
+    whatItDoes:
+      'Raising chickens, pigs and crops to sell in local markets. Poultry demand is high: one supplier imports all the day-old chicks.',
+    peopleEmployed: null,
+    startDate: 'Not yet open · planned 6-month pilot',
+    selfSustainingPercent: null,
+    selfSustainingNote: 'Planning.',
+  },
+  {
+    status: 'Possible pilot',
+    name: 'HER Project',
+    whatItDoes:
+      'With World Vision: women make and sell reusable sanitary pads, paired with menstrual health education for girls in Makira Province.',
+    peopleEmployed: null,
+    startDate: 'Not yet started · under consideration',
+    selfSustainingPercent: null,
+    selfSustainingNote: 'Under consideration.',
+  },
 ];
 
 module.exports = {

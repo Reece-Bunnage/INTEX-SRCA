@@ -40,6 +40,7 @@
              const pct = business.selfSustainingPercent; %>
           <div class="col-lg-4 col-md-6">
             <article class="business-card">
+              <% if (business.status) { %><p class="eyebrow mb-1"><%= business.status %></p><% } %>
               <h3 class="business-card__name">
                 <% if (business.name) { %><%= business.name %><% } else { %><span class="placeholder-value">Business <%= i + 1 %> name</span><% } %>
               </h3>
@@ -66,7 +67,7 @@
                       <span class="progress-meter__label"><%= pct %>%<% if (business.selfSustainingNote) { %> · <%= business.selfSustainingNote %><% } %></span>
                     <% } else { %>
                       <div class="progress-meter progress-meter--empty" aria-hidden="true"><span></span></div>
-                      <span class="placeholder-value">To be added</span>
+                      <% if (business.selfSustainingNote) { %><span class="progress-meter__label"><%= business.selfSustainingNote %></span><% } else { %><span class="placeholder-value">To be added</span><% } %>
                     <% } %>
                   </dd>
                 </div>
