@@ -23,7 +23,7 @@
     <h2 class="offcanvas-title" id="site-menu-title">Menu</h2>
     <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close menu"></button>
   </div>
-  <div class="offcanvas-body">
+  <div class="offcanvas-body d-flex flex-column">
     <nav aria-label="Main">
       <%
         // Groups: Home, About SR&C (…), Get Involved (…), Contact Us.
@@ -53,5 +53,8 @@
       <% }) %>
     </nav>
     <p class="site-menu__note">Working alongside communities in the Solomon Islands.</p>
+    <div class="mt-auto pt-3">
+      <a class="btn btn-primary w-100" href="/staff/sign-in">Staff login</a>
+    </div>
   </div>
 </div>

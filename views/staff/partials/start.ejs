@@ -33,8 +33,6 @@
 <body class="staff staff--<%= mode %>">
   <a class="skip-link" href="#main">Skip to main content</a>
 
-  <%- include('prototype-bar', { mode }) %>
-
   <div class="staff-app">
     <header class="staff-header">
       <div class="staff-header__inner">
@@ -71,6 +69,9 @@
     </header>
 
     <main id="main" class="staff-main staff-main--<%= mode %>" tabindex="-1">
+      <% if (mode === 'office') { %>
+        <p class="muted small">Demo: fictional data. Changes are temporary and reset when the server restarts. Nothing is emailed or published.</p>
+      <% } %>
       <% if (locals.flash) { %>
         <div class="flash flash--<%= flash.tone || 'success' %>" role="status">
           <%- include('../../partials/icon', { iconName: flash.tone === 'danger' ? 'alert' : 'checkCircle', size: 22 }) %>

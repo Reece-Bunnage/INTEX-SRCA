@@ -70,7 +70,7 @@ test('demo sign-in goes directly to work without a two-factor step', async () =>
 
 test('every staff page says it is a prototype with fictional data', async () => {
   const page = await (await get('/staff/sign-in')).text();
-  assert.match(page, /Prototype<\/strong> · fictional demo data/);
+  assert.ok(!page.includes('class="proto-bar"'), 'sign-in has no prototype banner');
   assert.match(page, /Prototype sign-in: not secure/);
   assert.match(page, /noindex/);
 });
