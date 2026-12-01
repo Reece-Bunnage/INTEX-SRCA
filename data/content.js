@@ -242,6 +242,22 @@ const stories = [
   },
 ];
 
+// REAL success story for the home page. Every fact comes from the SR&C Company
+// Profile, SR&C program data (November 2026) or the photo descriptions. The
+// family is not named or described, because no source says who they are.
+const featuredStory = {
+  slug: 'home-rebuilt',
+  pillar: 'basic-needs',
+  title: 'From patched iron to a safe, raised home.',
+  body: [
+    'This house had rusted, patched corrugated iron walls and a sagging roof. Today it is a rebuilt raised home with bright blue walls, a veranda and its own water tank beside it.',
+    'SR&C repairs and rebuilds homes for vulnerable families, including widows, the elderly and single parents, and reinforces them against cyclones and other disasters. Local SR&C crews do the building, so the work also creates jobs.',
+  ],
+  before: 'home-repair-before',
+  after: 'home-repair-after',
+  source: 'From SR&C’s Company Profile and program data, November 2026. Photos shared with SR&C’s approval. The family is not named.',
+};
+
 // ------------------------------------------------------- Inquiry form options
 
 // "Inquiry type" is who is getting in touch (client brief).
@@ -477,6 +493,7 @@ module.exports = {
   organization,
   pillars,
   stories,
+  featuredStory,
   inquiryTypes,
   supportTypes,
   pillarInterests,

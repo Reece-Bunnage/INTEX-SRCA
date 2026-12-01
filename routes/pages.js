@@ -4,8 +4,7 @@
 const express = require('express');
 const content = require('../data/content');
 const impact = require('../data/impact');
-const { getSlot, getPillarPhotos } = require('../data/photos');
-const projectBoard = require('../data/university-projects');
+const { getSlot, getPillarPhotos, getPhoto } = require('../data/photos');
 
 const router = express.Router();
 
@@ -30,9 +29,11 @@ router.get('/', (req, res) => {
     places,
     mapPlaces: mapData(places),
     businesses: impact.getBusinesses(),
-    story: content.stories.find((story) => story.pillar === 'basic-needs'),
-    audiencePaths: content.audiencePaths,
-    openProblemCount: projectBoard.listProblems().length,
+    story: {
+      ...content.featuredStory,
+      beforePhoto: getPhoto(content.featuredStory.before),
+      afterPhoto: getPhoto(content.featuredStory.after),
+    },
   });
 });
 
