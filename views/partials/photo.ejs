@@ -1,0 +1,15 @@
+<%
+  // An approved photo from data/photos.js, or a labelled placeholder showing
+  // the kind of photo that fits.
+  // include('photo', { photo, hint, sizes, className, eager })
+  const imgClass = locals.className || '';
+%>
+<% if (locals.photo) { %>
+  <img class="<%= imgClass %>" src="<%= photo.src %>" srcset="<%= photo.srcset %>" sizes="<%= locals.sizes || '100vw' %>" width="<%= photo.width %>" height="<%= photo.height %>" alt="<%= photo.alt %>"<%- locals.eager ? ' fetchpriority="high"' : ' loading="lazy"' %> decoding="async">
+<% } else { %>
+  <div class="photo-placeholder <%= imgClass %>">
+    <span class="photo-placeholder__icon" aria-hidden="true"><%- include('icon', { iconName: 'camera', size: 28 }) %></span>
+    <span class="photo-placeholder__title">Photo to be added</span>
+    <% if (locals.hint) { %><span class="photo-placeholder__hint"><%= hint %></span><% } %>
+  </div>
+<% } %>

@@ -1,0 +1,200 @@
+<%- include('../partials/head') %>
+
+<main id="main">
+  <section class="page-intro">
+    <div class="container">
+      <nav class="breadcrumb-trail" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="/our-work">Our Work</a></li>
+          <li aria-current="page"><%= pillar.title %></li>
+        </ol>
+      </nav>
+      <div class="row gy-4 gx-lg-5 align-items-center">
+        <div class="col-lg-6">
+          <p class="eyebrow">Pillar <%= pillar.number %></p>
+          <h1 class="page-title"><%= pillar.title %></h1>
+          <p class="page-lead"><%= pillar.intro %></p>
+        </div>
+        <div class="col-lg-6">
+          <figure class="story__art m-0">
+            <img src="<%= pillar.image %>" width="640" height="440" alt="<%= pillar.imageAlt %>">
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Goals (SR&amp;C Company Profile) -->
+  <section class="section pt-0" aria-labelledby="goals-title">
+    <div class="container">
+      <div class="row gy-4 gx-lg-5">
+        <div class="col-lg-4">
+          <p class="eyebrow">What we’re working toward</p>
+          <h2 class="section-title" id="goals-title">Goals</h2>
+          <span class="status-chip status-chip--draft">From the SR&amp;C Company Profile</span>
+        </div>
+        <div class="col-lg-8">
+          <ol class="goal-list">
+            <% pillar.goals.forEach((goal) => { %>
+              <li><%= goal %></li>
+            <% }) %>
+          </ol>
+          <div class="notice mt-4">
+            <p><strong>How support helps.</strong> <%= pillar.howSupportHelps %></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Projects: programs from the Company Profile, then places on the map -->
+  <section class="section section--tint" aria-labelledby="projects-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">What SR&amp;C does</p>
+          <h2 class="section-title" id="projects-title">Projects</h2>
+        </div>
+        <span class="status-chip status-chip--draft">From the SR&amp;C Company Profile</span>
+      </div>
+      <div class="row g-4">
+        <% pillar.programs.forEach((program) => { %>
+          <div class="col-md-6 col-lg-4">
+            <article class="story-card">
+              <h3><%= program.name %></h3>
+              <p><%= program.summary %></p>
+            </article>
+          </div>
+        <% }) %>
+      </div>
+
+      <% if (places.length) { %>
+        <div class="section-head mt-5">
+          <h3 class="subsection-title mb-0"><%= pillar.slug === 'job-creation' ? 'SR&C businesses on the impact map' : 'On the impact map' %></h3>
+          <a class="link-arrow" href="/impact">See everything on the impact map</a>
+        </div>
+        <div class="row g-4">
+          <% places.forEach((place) => { %>
+            <div class="col-md-6 col-lg-4">
+              <%- include('../partials/place-card', { place, anchor: false }) %>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+  </section>
+
+  <!-- Photos (only those with recorded consent) -->
+  <section class="section pb-0" aria-labelledby="photos-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">From the field</p>
+          <h2 class="section-title" id="photos-title">Photos</h2>
+        </div>
+      </div>
+      <%
+        // Approved photos first, then placeholders so there are always at least two.
+        const photoTiles = [...pillarPhotos, ...Array(Math.max(0, 2 - pillarPhotos.length)).fill(null)];
+        const photoHint = `A photo of SR&C’s ${pillar.title.toLowerCase()} work. No children’s faces.`;
+      %>
+      <div class="row g-3 photo-gallery">
+        <% photoTiles.forEach((photo) => { %>
+          <div class="<%= photoTiles.length > 2 ? 'col-6 col-lg-3' : 'col-md-6' %>">
+            <figure class="photo-frame">
+              <%- include('../partials/photo', { photo, hint: photoHint, sizes: photoTiles.length > 2 ? '(min-width: 992px) 25vw, 50vw' : '(min-width: 768px) 50vw, 100vw' }) %>
+              <% if (photo) { %><figcaption><%= photo.caption %> Shared with consent.</figcaption><% } %>
+            </figure>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </section>
+
+  <!-- Success stories -->
+  <section class="section" aria-labelledby="stories-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Everyday progress, told with care</p>
+          <h2 class="section-title" id="stories-title">Success stories</h2>
+        </div>
+        <span class="demo-tag">Demo stories · fictional</span>
+      </div>
+      <div class="row g-4">
+        <% stories.forEach((story) => { %>
+          <div class="col-lg-8">
+            <article class="story-card">
+              <h3><%= story.title %></h3>
+              <p><%= story.body %></p>
+            </article>
+          </div>
+        <% }) %>
+      </div>
+      <p class="story__note mt-4">Real stories are anonymous or shared with recorded consent. We never show children’s faces or publish their names or home locations.</p>
+    </div>
+  </section>
+
+  <!-- Results: calculated from approved entries, plus what SR&amp;C reports on -->
+  <section class="section section--tint" aria-labelledby="results-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Progress so far</p>
+          <h2 class="section-title" id="results-title">Results</h2>
+        </div>
+      </div>
+      <div class="row g-4">
+        <% if (stat) { %>
+          <div class="col-lg-6">
+            <div class="pillar-result h-100">
+              <p class="pillar-result__value"><%= stat.value %></p>
+              <div>
+                <p class="pillar-result__label"><%= stat.label %> <span class="demo-tag">Demo data</span></p>
+                <p class="pillar-result__note"><%= stat.note %> From approved field entries, <%= results.period %>, as of <%= results.asOf %>.</p>
+              </div>
+            </div>
+          </div>
+        <% } %>
+        <% if (pillar.reportedResults.length) { %>
+          <div class="col-lg-6">
+            <div class="reported-results h-100">
+              <h3 class="subsection-title">What SR&amp;C reports on <span class="status-chip status-chip--draft ms-1">Company Profile</span></h3>
+              <ul>
+                <% pillar.reportedResults.forEach((result) => { %>
+                  <li>
+                    <% if (result.value) { %><strong class="reported-results__value"><%= result.value %></strong><% } %>
+                    <span class="reported-results__label"><%= result.label %></span>
+                    <% if (result.note) { %><span class="reported-results__note"><%= result.note %></span><% } %>
+                  </li>
+                <% }) %>
+              </ul>
+            </div>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </section>
+
+  <!-- Other pillars -->
+  <section class="section" aria-labelledby="more-title">
+    <div class="container">
+      <h2 class="subsection-title" id="more-title">More of our work</h2>
+      <div class="row g-4">
+        <% otherPillars.forEach((other) => { %>
+          <div class="col-md-6">
+            <a class="link-tile" href="/our-work/<%= other.slug %>">
+              <span class="icon-badge"><%- include('../partials/icon', { iconName: other.icon, size: 22 }) %></span>
+              <span class="link-tile__title"><%= other.title %></span>
+              <span class="link-tile__text"><%= other.summary %></span>
+            </a>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </section>
+
+  <%- include('../partials/cta-band') %>
+</main>
+
+<%- include('../partials/footer') %>

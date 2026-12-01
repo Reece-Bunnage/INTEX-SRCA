@@ -1,0 +1,18 @@
+<%
+  // The three pillars, each linking to its Our Work page.
+%>
+<div class="row g-4">
+  <% pillars.forEach((pillar) => { %>
+    <div class="col-md-4">
+      <article class="focus-card">
+        <div class="focus-card__top">
+          <span class="icon-badge"><%- include('icon', { iconName: pillar.icon, size: 22 }) %></span>
+          <span class="focus-card__number"><%= pillar.number %></span>
+        </div>
+        <h3 class="focus-card__title"><%= pillar.title %></h3>
+        <p class="focus-card__text"><%= pillar.summary %></p>
+        <a class="link-arrow" href="/our-work/<%= pillar.slug %>">Explore <%= pillar.title.toLowerCase() %></a>
+      </article>
+    </div>
+  <% }) %>
+</div>

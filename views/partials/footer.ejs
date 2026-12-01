@@ -11,24 +11,26 @@
           </a>
           <p class="site-footer__blurb">Supporting communities in the Solomon Islands through education, basic human needs, and job creation.</p>
         </div>
-        <div class="col-sm-6 col-lg-3">
-          <h2 class="site-footer__heading">Explore</h2>
-          <ul class="site-footer__links">
-            <% mainNav.forEach((item) => { %>
-              <li><a href="<%= item.href %>"<%- isCurrent(item.href) ? ' aria-current="page"' : '' %>><%= item.label %></a></li>
-            <% }) %>
-          </ul>
-        </div>
-        <div class="col-sm-6 col-lg-4">
+        <% navGroups.filter((group) => group.items).forEach((group) => { %>
+          <div class="col-6 col-lg-2">
+            <h2 class="site-footer__heading"><%= group.label %></h2>
+            <ul class="site-footer__links">
+              <% group.items.forEach((item) => { %>
+                <li><a href="<%= item.href %>"<%- isCurrent(item.href) ? ' aria-current="page"' : '' %>><%= item.label %></a></li>
+              <% }) %>
+            </ul>
+          </div>
+        <% }) %>
+        <div class="col-lg-3">
           <h2 class="site-footer__heading">Get in touch</h2>
           <p>Questions about our work, a donation, or a partnership? <a href="/contact">Contact the team</a>.</p>
-          <a class="btn btn-outline-primary" href="/get-involved">Find a way to help</a>
+          <a class="btn btn-outline-primary" href="/get-involved">Get Involved</a>
         </div>
       </div>
 
       <div class="site-footer__legal">
-        <p>© 2026 Solomon Rise &amp; Care Association · Provisional logo and copy for review.</p>
-        <p><span class="demo-tag">Demo data</span> Figures and stories marked this way are fictional examples, not claims about SRCA.</p>
+        <p>© 2026 Solomon Rise &amp; Care Association · <a href="/privacy">Privacy policy</a> · Provisional copy for review.</p>
+        <p><span class="demo-tag">Demo data</span> Figures and stories marked this way are fictional examples, not claims about SR&amp;C.</p>
       </div>
     </div>
   </footer>

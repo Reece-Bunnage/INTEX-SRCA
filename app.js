@@ -2,8 +2,10 @@ const path = require('node:path');
 const express = require('express');
 const helmet = require('helmet');
 const compression = require('compression');
-const { mainNav } = require('./data/content');
-const publicRoutes = require('./routes/public');
+const { navGroups } = require('./data/content');
+const pageRoutes = require('./routes/pages');
+const inquiryRoutes = require('./routes/inquiries');
+const universityProjectRoutes = require('./routes/university-projects');
 
 const app = express();
 
@@ -23,7 +25,7 @@ app.use(compression());
 // Defaults every view can rely on (including the error page). Routes override
 // these through res.render().
 app.use((req, res, next) => {
-  res.locals.mainNav = mainNav;
+  res.locals.navGroups = navGroups;
   res.locals.pageTitle = null;
   res.locals.pageDescription =
     'Solomon Rise & Care Association supports communities in the Solomon Islands through education, clean water and shelter, and job creation.';
@@ -37,7 +39,9 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use('/vendor/bootstrap', express.static(path.join(__dirname, 'node_modules', 'bootstrap', 'dist')));
 app.use(express.urlencoded({ extended: false, limit: '20kb' }));
 
-app.use(publicRoutes);
+app.use(pageRoutes);
+app.use(inquiryRoutes);
+app.use(universityProjectRoutes);
 
 app.use((req, res) => {
   res.status(404).render('pages/not-found', { pageTitle: 'Page not found' });

@@ -3,134 +3,41 @@
 <main id="main">
   <section class="page-intro">
     <div class="container">
-      <p class="eyebrow">Our Impact</p>
+      <p class="eyebrow">About SR&amp;C · Impact Map</p>
       <h1 class="page-title">See where support becomes progress.</h1>
-      <p class="page-lead">Results on this page were recorded in the field and approved by SRCA staff. Entries still waiting for review are never included.</p>
+      <p class="page-lead">Every SR&amp;C project and business on one map. Results come from field entries that staff have approved. Entries still waiting for review are never included.</p>
       <p class="page-meta">
         <span class="demo-tag">Demo data</span>
-        <span>Reporting period: <strong><%= reportingPeriod.label %></strong></span>
-        <span>As of <%= reportingPeriod.asOf %></span>
+        <span>Reporting period: <strong><%= results.period %></strong></span>
+        <span>As of <%= results.asOf %></span>
       </p>
     </div>
   </section>
 
-  <%- include('../partials/impact-strip', { showImpactLink: false }) %>
+  <section class="section pt-0" aria-labelledby="map-title">
+    <div class="container">
+      <h2 class="visually-hidden" id="map-title">Interactive map</h2>
+      <%- include('../partials/impact-map', { variant: 'full' }) %>
+      <%- include('../partials/results-strip', { showLink: false }) %>
+    </div>
+  </section>
 
-  <section class="section" aria-labelledby="where-title">
+  <section class="section section--tint" aria-labelledby="list-title">
     <div class="container">
       <div class="section-head">
         <div>
-          <p class="eyebrow">Where support goes</p>
-          <h2 class="section-title" id="where-title">How support turns into results</h2>
+          <p class="eyebrow">List view</p>
+          <h2 class="section-title" id="list-title">All projects and businesses</h2>
         </div>
+        <a class="link-arrow" href="/accountability#results-checked">How results are checked</a>
       </div>
       <div class="row g-4">
-        <% focusAreas.forEach((area) => { const stat = impactStats.find((s) => s.area === area.slug); %>
-          <div class="col-lg-4">
-            <article class="area-card" id="area-<%= area.slug %>">
-              <span class="icon-badge"><%- include('../partials/icon', { iconName: area.icon, size: 22 }) %></span>
-              <h3><%= area.title %></h3>
-              <p><%= area.howSupportHelps %></p>
-              <% if (stat) { %>
-                <div class="area-card__stat">
-                  <span class="area-card__value"><%= stat.value %></span>
-                  <span><strong><%= stat.label %></strong><br><span class="text-muted-srca"><%= stat.note %> Demo data.</span></span>
-                </div>
-              <% } %>
-            </article>
+        <% places.forEach((place) => { %>
+          <div class="col-md-6 col-lg-4">
+            <%- include('../partials/place-card', { place, anchor: true }) %>
           </div>
         <% }) %>
       </div>
-    </div>
-  </section>
-
-  <section class="section pt-0" aria-labelledby="projects-title">
-    <div class="container">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">Projects</p>
-          <h2 class="section-title" id="projects-title">Work across the islands</h2>
-        </div>
-        <span class="demo-tag">Demo data</span>
-      </div>
-      <div class="row gy-4 gx-lg-5">
-        <div class="col-lg-7">
-          <%- include('../partials/map') %>
-        </div>
-        <div class="col-lg-5">
-          <h3 class="visually-hidden">Project list</h3>
-          <ol class="project-list">
-            <% projects.forEach((project) => { %>
-              <li class="project-card" id="project-<%= project.slug %>" tabindex="-1">
-                <span class="project-card__number" aria-hidden="true"><%= project.number %></span>
-                <div>
-                  <h4 class="project-card__title"><%= project.name %></h4>
-                  <p class="project-card__where"><%= project.area %> · <%= project.location %></p>
-                  <p class="project-card__result"><%= project.result %></p>
-                  <p class="project-card__summary"><%= project.summary %></p>
-                </div>
-              </li>
-            <% }) %>
-          </ol>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section section--tint" aria-labelledby="stories-title">
-    <div class="container">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">Stories</p>
-          <h2 class="section-title" id="stories-title">Everyday progress, told with care</h2>
-        </div>
-        <span class="demo-tag">Demo stories · fictional</span>
-      </div>
-      <div class="row g-4">
-        <% stories.forEach((story) => { %>
-          <div class="col-md-6">
-            <article class="story-card">
-              <p class="eyebrow"><%= story.area %></p>
-              <h3><%= story.title %></h3>
-              <p><%= story.body %></p>
-            </article>
-          </div>
-        <% }) %>
-      </div>
-      <p class="story__note mt-4">Stories are anonymous or shared with consent. When a child appears in a story or photo, a guardian’s consent is recorded first, and we never publish children’s names, faces, or home locations.</p>
-    </div>
-  </section>
-
-  <section class="section" aria-labelledby="checks-title">
-    <div class="container">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">Accountability</p>
-          <h2 class="section-title" id="checks-title">How a result reaches this page</h2>
-        </div>
-      </div>
-      <ol class="steps">
-        <li class="step">
-          <span class="icon-badge"><%- include('../partials/icon', { iconName: 'pin', size: 22 }) %></span>
-          <h3>Recorded in the field</h3>
-          <p>A field officer records the work, with a receipt or photo and consent where needed.</p>
-        </li>
-        <li class="step">
-          <span class="icon-badge"><%- include('../partials/icon', { iconName: 'upload', size: 22 }) %></span>
-          <h3>Sent to SRCA</h3>
-          <p>The entry syncs when the phone has a connection. Saving offline is safe.</p>
-        </li>
-        <li class="step">
-          <span class="icon-badge"><%- include('../partials/icon', { iconName: 'review', size: 22 }) %></span>
-          <h3>Reviewed by staff</h3>
-          <p>Staff check the evidence and consent, then approve it or ask for changes.</p>
-        </li>
-        <li class="step">
-          <span class="icon-badge"><%- include('../partials/icon', { iconName: 'globe', size: 22 }) %></span>
-          <h3>Shared here</h3>
-          <p>Only approved results are counted. Receipts and personal details stay private.</p>
-        </li>
-      </ol>
     </div>
   </section>
 

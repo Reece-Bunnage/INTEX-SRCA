@@ -1,0 +1,36 @@
+<%
+  // Schematic map of the main Solomon Islands (not to scale). The viewBox
+  // spans longitude 155.4–163.0°E and latitude 6.3–11.3°S, matching
+  // toMapPosition() in data/impact.js.
+%>
+<svg class="map__svg" viewBox="0 0 760 500" role="img" aria-label="Schematic map of the main Solomon Islands" focusable="false">
+  <g class="map__islands">
+    <path d="M110 28Q160 40 200 88Q212 108 196 106Q150 92 118 60Q102 42 110 28Z"/>
+    <path d="M280 120Q350 140 420 192Q458 222 450 232Q420 228 400 214Q340 180 292 146Q272 130 280 120Z"/>
+    <ellipse cx="125" cy="145" rx="18" ry="11" transform="rotate(-30 125 145)"/>
+    <circle cx="170" cy="168" r="14"/>
+    <ellipse cx="145" cy="184" rx="8" ry="4"/>
+    <path d="M190 182Q220 175 245 195Q255 212 235 218Q205 214 190 200Q182 190 190 182Z"/>
+    <ellipse cx="196" cy="230" rx="12" ry="6"/>
+    <ellipse cx="264" cy="226" rx="14" ry="9"/>
+    <ellipse cx="370" cy="276" rx="9" ry="5"/>
+    <ellipse cx="476" cy="276" rx="16" ry="7"/>
+    <path d="M418 300Q460 306 500 312Q535 325 546 346Q546 366 530 366Q480 360 432 342Q414 330 412 314Q410 302 418 300Z"/>
+    <path d="M520 205Q548 206 560 220Q588 255 600 290Q614 330 606 342Q590 336 574 312Q550 280 534 254Q514 228 514 214Q514 205 520 205Z"/>
+    <path d="M590 395Q630 398 662 410Q700 428 702 440Q680 448 650 445Q615 435 598 420Q584 405 590 395Z"/>
+  </g>
+  <g class="map__labels" aria-hidden="true">
+    <text x="150" y="20">Choiseul</text>
+    <text x="330" y="118">Isabel</text>
+    <text x="150" y="262">New Georgia</text>
+    <text x="400" y="392">Guadalcanal</text>
+    <text x="612" y="228">Malaita</text>
+    <text x="600" y="476">Makira</text>
+    <text class="map__sea" x="40" y="440">SOLOMON SEA</text>
+    <text class="map__sea" x="560" y="70">PACIFIC OCEAN</text>
+  </g>
+  <g class="map__compass" transform="translate(712 40)" aria-hidden="true">
+    <path d="M0 -18 7 4 0 0 -7 4Z"/>
+    <text x="0" y="22" text-anchor="middle">N</text>
+  </g>
+</svg>

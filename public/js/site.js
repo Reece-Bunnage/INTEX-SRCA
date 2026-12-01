@@ -19,16 +19,3 @@ if (errorSummary) {
     target.focus({ preventScroll: true });
   });
 }
-
-// Impact map: highlight the marker that matches the project in the URL hash.
-const markers = document.querySelectorAll('.map-marker');
-
-if (markers.length) {
-  const syncMarkers = () => {
-    markers.forEach((marker) => {
-      marker.classList.toggle('is-active', marker.getAttribute('href') === window.location.hash);
-    });
-  };
-  window.addEventListener('hashchange', syncMarkers);
-  syncMarkers();
-}

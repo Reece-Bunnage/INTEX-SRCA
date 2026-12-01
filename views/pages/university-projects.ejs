@@ -1,0 +1,79 @@
+<%- include('../partials/head') %>
+
+<main id="main">
+  <section class="page-intro">
+    <div class="container">
+      <p class="eyebrow">Get Involved · University Projects</p>
+      <h1 class="page-title">Put your team’s skills to work.</h1>
+      <p class="page-lead">Open problems for university student teams. Teams apply, reviewers score each application, and approved teams receive funding released at milestones, with a progress report at each one.</p>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section class="section section--tight" aria-labelledby="how-title">
+    <div class="container">
+      <h2 class="subsection-title" id="how-title">How it works</h2>
+      <ol class="steps">
+        <li class="step">
+          <h3>1. Choose a problem</h3>
+          <p>Pick an open problem below that fits your team’s skills.</p>
+        </li>
+        <li class="step">
+          <h3>2. Apply as a team</h3>
+          <p>Tell us who you are and how you’d approach the problem.</p>
+        </li>
+        <li class="step">
+          <h3>3. Reviewed and scored</h3>
+          <p>SR&amp;C reviewers score each application against a shared rubric.</p>
+        </li>
+        <li class="step">
+          <h3>4. Funded at milestones</h3>
+          <p>Approved teams get funding at each milestone after sending a progress report.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- Open problems -->
+  <section class="section" aria-labelledby="problems-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Open problems</p>
+          <h2 class="section-title" id="problems-title"><%= problems.length %> problems open for applications</h2>
+        </div>
+        <span class="demo-tag">Demo problems · examples</span>
+      </div>
+      <div class="row g-4">
+        <% problems.forEach((problem) => { %>
+          <div class="col-lg-4">
+            <article class="problem-card">
+              <p class="place-card__meta">
+                <span class="status-chip status-chip--open"><%= problem.status %></span>
+                <span><%= problem.pillarTitle %></span>
+              </p>
+              <h3 class="problem-card__title"><a href="/university-projects/<%= problem.slug %>"><%= problem.title %></a></h3>
+              <p class="problem-card__summary"><%= problem.summary %></p>
+              <dl class="problem-facts">
+                <div><dt>Funding</dt><dd>Up to <%= problem.fundingLabel %></dd></div>
+                <div><dt>Timeline</dt><dd><%= problem.timeline %></dd></div>
+                <div><dt>Apply by</dt><dd><%= problem.applyByLabel %></dd></div>
+              </dl>
+              <a class="link-arrow" href="/university-projects/<%= problem.slug %>" aria-hidden="true" tabindex="-1">See details and apply</a>
+            </article>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </section>
+
+  <section class="section pt-0">
+    <div class="container">
+      <div class="notice">
+        <p><strong>Not a student team?</strong> Faculty and departments can also <a href="/get-involved/universities">start a university conversation</a> about mentoring, workshops or research.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<%- include('../partials/footer') %>

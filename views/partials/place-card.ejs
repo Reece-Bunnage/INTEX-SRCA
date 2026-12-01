@@ -1,0 +1,20 @@
+<%
+  // A project or business on the impact map.
+  // include('place-card', { place, anchor: false })
+  // public/js/impact-map.js builds the same markup when a marker is chosen.
+  const kindLabel = place.kind === 'business' ? 'Business' : 'Project';
+%>
+<article class="place-card"<% if (locals.anchor) { %> id="place-<%= place.slug %>" tabindex="-1"<% } %> data-kind="<%= place.kind %>">
+  <img class="place-card__image" src="<%= place.image %>" width="640" height="440" alt="<%= place.imageAlt %>" loading="lazy">
+  <div class="place-card__body">
+    <p class="place-card__meta">
+      <span class="kind-tag kind-tag--<%= place.kind %>"><%= kindLabel %> <%= place.number %></span>
+      <span><%= place.pillarTitle %></span>
+    </p>
+    <h3 class="place-card__title"><%= place.name %></h3>
+    <p class="place-card__location"><%= place.location %></p>
+    <p class="place-card__result"><%= place.result %><% if (place.isDemo) { %> <span class="demo-tag">Demo data</span><% } %></p>
+    <p class="place-card__summary"><%= place.summary %></p>
+    <a class="link-arrow" href="<%= place.link %>">Learn more<span class="visually-hidden"> about <%= place.name %></span></a>
+  </div>
+</article>

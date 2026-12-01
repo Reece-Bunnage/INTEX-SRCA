@@ -1,0 +1,22 @@
+<%
+  // Headline results, calculated from approved field entries (data/impact.js).
+  // include('results-strip', { showLink: true })
+%>
+<div class="results-strip">
+  <h3 class="visually-hidden">Headline results</h3>
+  <% results.stats.forEach((stat) => { %>
+    <div class="stat">
+      <p class="stat__value"><%= stat.value %></p>
+      <p class="stat__label"><%= stat.label %></p>
+      <p class="stat__note"><%= stat.note %></p>
+    </div>
+  <% }) %>
+  <div class="results-strip__meta">
+    <span class="demo-tag">Demo data</span>
+    <p class="results-strip__period"><%= results.period %></p>
+    <p class="results-strip__asof">From approved field entries, as of <%= results.asOf %></p>
+    <% if (locals.showLink) { %>
+      <a class="link-arrow" href="/impact">Explore the impact map</a>
+    <% } %>
+  </div>
+</div>

@@ -9,7 +9,7 @@
     </a>
 
     <div class="site-header__actions">
-      <a class="btn btn-primary site-header__donate" href="/get-involved"<%- isCurrent('/get-involved') ? ' aria-current="page"' : '' %>>Donate / Get Involved</a>
+      <a class="btn btn-primary site-header__donate" href="/get-involved"<%- isCurrent('/get-involved') ? ' aria-current="page"' : '' %>>Get Involved</a>
       <button class="menu-toggle" type="button" data-bs-toggle="offcanvas" data-bs-target="#site-menu" aria-controls="site-menu" aria-haspopup="dialog">
         <%- include('icon', { iconName: 'menu', size: 22 }) %>
         <span>Menu</span>
@@ -24,22 +24,33 @@
     <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close menu"></button>
   </div>
   <div class="offcanvas-body">
-    <p class="eyebrow">Explore SRCA</p>
     <nav aria-label="Main">
-      <ul class="site-menu__list">
-        <% mainNav.forEach((item) => { const current = isCurrent(item.href); %>
-          <li>
-            <a class="site-menu__link<%= current ? ' is-current' : '' %>" href="<%= item.href %>"<%- current ? ' aria-current="page"' : '' %>>
-              <span><%= item.label %></span>
-              <% if (current) { %>
-                <span class="site-menu__here">You are here</span>
-              <% } else { %>
-                <%- include('icon', { iconName: 'arrow', size: 18 }) %>
-              <% } %>
-            </a>
-          </li>
-        <% }) %>
-      </ul>
+      <%
+        // Groups: Home, About SR&C (…), Get Involved (…), Contact Us.
+        const menuLink = (item) => {
+          const current = isCurrent(item.href);
+          return { ...item, current };
+        };
+      %>
+      <% navGroups.forEach((group) => { %>
+        <% if (group.items) { %>
+          <h3 class="site-menu__group"><%= group.label %></h3>
+        <% } %>
+        <ul class="site-menu__list">
+          <% (group.items || [group]).map(menuLink).forEach((item) => { %>
+            <li>
+              <a class="site-menu__link<%= item.current ? ' is-current' : '' %>" href="<%= item.href %>"<%- item.current ? ' aria-current="page"' : '' %>>
+                <span><%= item.label %></span>
+                <% if (item.current) { %>
+                  <span class="site-menu__here">You are here</span>
+                <% } else { %>
+                  <%- include('icon', { iconName: 'arrow', size: 18 }) %>
+                <% } %>
+              </a>
+            </li>
+          <% }) %>
+        </ul>
+      <% }) %>
     </nav>
     <p class="site-menu__note">Working alongside communities in the Solomon Islands.</p>
   </div>

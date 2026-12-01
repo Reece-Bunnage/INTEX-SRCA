@@ -1,0 +1,47 @@
+<%
+  // Interactive impact map: markers for projects and businesses, and a panel
+  // showing the chosen place. Reads `places` and `mapPlaces` from the page.
+  // include('impact-map', { variant: 'home' | 'full' })
+  //
+  // Without JavaScript, markers are links to the list on /impact.
+  // public/js/impact-map.js turns them into buttons that update the panel.
+  const featured = places[0];
+  const isFull = locals.variant === 'full';
+%>
+<div class="impact-map<%= isFull ? ' impact-map--full' : '' %>" data-impact-map>
+  <% if (isFull) { %>
+    <div class="map-filters" role="group" aria-label="Show on the map" data-map-filters hidden>
+      <button type="button" class="map-filter" aria-pressed="true" data-filter="all">Everything</button>
+      <button type="button" class="map-filter" aria-pressed="false" data-filter="project">Projects</button>
+      <button type="button" class="map-filter" aria-pressed="false" data-filter="business">Businesses</button>
+    </div>
+  <% } %>
+
+  <div class="impact-map__layout">
+    <figure class="impact-map__figure">
+      <div class="map">
+        <%- include('map-islands') %>
+        <% places.forEach((place) => { const isFeatured = place.slug === featured.slug; %>
+          <a class="map-marker map-marker--<%= place.kind %><%= isFeatured ? ' is-active' : '' %>"
+             href="/impact#place-<%= place.slug %>"
+             data-place="<%= place.slug %>"
+             data-kind="<%= place.kind %>"
+             style="--x: <%= place.position.x %>%; --y: <%= place.position.y %>%"
+             aria-label="<%= place.kind === 'business' ? 'Business' : 'Project' %> <%= place.number %>: <%= place.name %>, <%= place.location %>"<%- isFeatured ? ' aria-current="true"' : '' %>><%= place.number %></a>
+        <% }) %>
+      </div>
+      <figcaption class="map-legend">
+        <span class="map-legend__item"><span class="legend-swatch legend-swatch--project" aria-hidden="true"></span>Project (round)</span>
+        <span class="map-legend__item"><span class="legend-swatch legend-swatch--business" aria-hidden="true"></span>Business (square)</span>
+        <span class="map-legend__note">Schematic map, not to scale. Markers show approximate areas, never exact sites.</span>
+      </figcaption>
+    </figure>
+
+    <div class="impact-map__panel" data-map-panel aria-live="polite">
+      <p class="impact-map__hint" data-map-hint hidden>Choose a marker to see its details.</p>
+      <%- include('place-card', { place: featured, anchor: false }) %>
+    </div>
+  </div>
+
+  <script type="application/json" data-map-places><%- JSON.stringify(mapPlaces).replace(/</g, '\\u003c') %></script>
+</div>

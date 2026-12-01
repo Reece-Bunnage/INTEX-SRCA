@@ -1,0 +1,129 @@
+<%
+  // The inquiry form (fields from the client brief). Used by Get Involved,
+  // the three audience paths, and Contact.
+  //
+  // Reads page data: formAction, sourcePage, values, errors, limits,
+  // inquiryTypes, supportTypes, pillarInterests, givingRanges, and optionally
+  // audiencePath (pre-fills the inquiry type and tailors the intro).
+  //
+  // Conditional sections use data-show-when="field:value,value". The server
+  // renders them shown or hidden from the current values; inquiry-form.js
+  // re-applies the same rule when a dropdown changes.
+  const path = locals.audiencePath || null;
+  const showWhen = (field, ...allowed) => (allowed.includes(values[field]) ? '' : ' hidden disabled');
+  const describe = (field, hintId) => {
+    const ids = [hintId, errors[field] && `f-${field}-error`].filter(Boolean).join(' ');
+    return (ids ? ` aria-describedby="${ids}"` : '') + (errors[field] ? ' aria-invalid="true"' : '');
+  };
+  const errorText = (field) => errors[field]
+    ? `<p class="invalid-feedback" id="f-${field}-error"><span class="visually-hidden">Error: </span>${errors[field].replace(/</g, '&lt;')}</p>`
+    : '';
+  const typeLabel = (inquiryTypes.find((t) => t.value === values.inquiryType) || {}).label;
+%>
+<form class="form-panel" method="post" action="<%= formAction %>" novalidate data-inquiry-form>
+  <%- include('error-summary') %>
+  <input type="hidden" name="sourcePage" value="<%= sourcePage %>">
+
+  <% if (path) { %>
+    <p class="form-intro"><%= path.formIntro %></p>
+  <% } %>
+  <p class="form-required-note">All fields are required unless marked optional.</p>
+
+  <div class="row g-3">
+    <div class="col-12">
+      <label class="form-label" for="f-inquiryType">I’m getting in touch as</label>
+      <% if (path && typeLabel && !errors.inquiryType) { %>
+        <p class="form-hint" id="f-inquiryType-hint">Filled in for you. Change it if it doesn’t fit.</p>
+      <% } %>
+      <select class="form-select<%= errors.inquiryType ? ' is-invalid' : '' %>" id="f-inquiryType" name="inquiryType" data-controls-conditions<%- describe('inquiryType', path && typeLabel && !errors.inquiryType ? 'f-inquiryType-hint' : '') %>>
+        <option value="">Choose one</option>
+        <% inquiryTypes.forEach((type) => { %>
+          <option value="<%= type.value %>"<%= values.inquiryType === type.value ? ' selected' : '' %>><%= type.label %></option>
+        <% }) %>
+      </select>
+      <%- errorText('inquiryType') %>
+    </div>
+
+    <div class="col-md-6"><%- include('text-field', { field: 'name', label: 'Name', autocomplete: 'name' }) %></div>
+    <div class="col-md-6"><%- include('text-field', { field: 'email', label: 'Email', type: 'email', autocomplete: 'email' }) %></div>
+    <div class="col-md-6"><%- include('text-field', { field: 'phone', label: 'Phone', type: 'tel', autocomplete: 'tel', optional: true }) %></div>
+    <div class="col-md-6"><%- include('text-field', { field: 'country', label: 'Country and state or province', autocomplete: 'country-name' }) %></div>
+    <div class="col-md-6"><%- include('text-field', { field: 'organization', label: 'Organization', autocomplete: 'organization', hint: 'Required for foundations and businesses. Optional for individuals.' }) %></div>
+    <div class="col-md-6"><%- include('text-field', { field: 'role', label: 'Your role', autocomplete: 'organization-title', optional: true, hint: 'For example: student, director, volunteer.' }) %></div>
+  </div>
+
+  <fieldset class="conditional" data-show-when="inquiryType:university"<%= showWhen('inquiryType', 'university') %>>
+    <legend class="visually-hidden">University details</legend>
+    <div class="row g-3">
+      <div class="col-md-6"><%- include('text-field', { field: 'university', label: 'University' }) %></div>
+      <div class="col-md-6"><%- include('text-field', { field: 'program', label: 'Program or department' }) %></div>
+    </div>
+  </fieldset>
+
+  <fieldset class="mt-4" id="f-pillars" tabindex="-1"<%- errors.pillars ? ' aria-describedby="f-pillars-error"' : '' %>>
+    <legend class="form-label">Which areas interest you?</legend>
+    <div class="check-grid">
+      <% pillarInterests.forEach((pillar) => { %>
+        <div class="form-check">
+          <input class="form-check-input<%= errors.pillars ? ' is-invalid' : '' %>" type="checkbox" id="f-pillar-<%= pillar.value %>" name="pillars" value="<%= pillar.value %>"<%= values.pillars.includes(pillar.value) ? ' checked' : '' %>>
+          <label class="form-check-label" for="f-pillar-<%= pillar.value %>"><%= pillar.label %></label>
+        </div>
+      <% }) %>
+    </div>
+    <%- errorText('pillars') %>
+  </fieldset>
+
+  <div class="mt-4">
+    <label class="form-label" for="f-supportType">What kind of support do you have in mind?</label>
+    <select class="form-select<%= errors.supportType ? ' is-invalid' : '' %>" id="f-supportType" name="supportType" data-controls-conditions<%- describe('supportType') %>>
+      <option value="">Choose one</option>
+      <% supportTypes.forEach((type) => { %>
+        <option value="<%= type.value %>"<%= values.supportType === type.value ? ' selected' : '' %>><%= type.label %></option>
+      <% }) %>
+    </select>
+    <%- errorText('supportType') %>
+  </div>
+
+  <fieldset class="conditional" data-show-when="inquiryType:donor,funder"<%= showWhen('inquiryType', 'donor', 'funder') %>>
+    <legend class="visually-hidden">Giving details</legend>
+    <label class="form-label" for="f-givingRange">Giving range (USD)</label>
+    <p class="form-hint" id="f-givingRange-hint">This helps us suggest options. Nothing is charged on this site.</p>
+    <select class="form-select<%= errors.givingRange ? ' is-invalid' : '' %>" id="f-givingRange" name="givingRange"<%- describe('givingRange', 'f-givingRange-hint') %>>
+      <% givingRanges.forEach((range) => { %>
+        <option value="<%= range.value %>"<%= values.givingRange === range.value ? ' selected' : '' %>><%= range.label %></option>
+      <% }) %>
+    </select>
+    <%- errorText('givingRange') %>
+  </fieldset>
+
+  <fieldset class="conditional" data-show-when="supportType:equipment"<%= showWhen('supportType', 'equipment') %>>
+    <legend class="visually-hidden">Equipment details</legend>
+    <%- include('text-field', { field: 'equipmentDescription', label: 'What would you like to donate?', multiline: true, rows: 3, hint: 'For phones, include the model, condition, battery health, and how many.' }) %>
+    <div class="form-check mt-3">
+      <input class="form-check-input" type="checkbox" id="f-wantsInstructions" name="wantsInstructions" value="yes"<%= values.wantsInstructions ? ' checked' : '' %>>
+      <label class="form-check-label" for="f-wantsInstructions">Send me SR&amp;C’s donation instructions if the item is suitable. <span class="form-optional">(optional)</span></label>
+    </div>
+    <div class="notice notice--warm mt-3">
+      <p>Not every device can be accepted. Please don’t send anything until SR&amp;C replies with instructions.</p>
+    </div>
+  </fieldset>
+
+  <div class="mt-4">
+    <%- include('text-field', { field: 'message', label: 'Message', multiline: true, rows: 5, hint: 'How would you like to help? Anything we should know?' }) %>
+  </div>
+
+  <div class="form-check mt-4">
+    <input class="form-check-input<%= errors.consent ? ' is-invalid' : '' %>" type="checkbox" id="f-consent" name="consent" value="yes"<%= values.consent ? ' checked' : '' %><%- errors.consent ? ' aria-describedby="f-consent-error" aria-invalid="true"' : '' %>>
+    <label class="form-check-label" for="f-consent">SR&amp;C may contact me about this inquiry. See our <a href="/privacy">privacy policy</a>.</label>
+    <%- errorText('consent') %>
+  </div>
+  <div class="form-check mt-2">
+    <input class="form-check-input" type="checkbox" id="f-newsletter" name="newsletter" value="yes"<%= values.newsletter ? ' checked' : '' %>>
+    <label class="form-check-label" for="f-newsletter">Send me occasional SR&amp;C updates. <span class="form-optional">(optional)</span></label>
+  </div>
+
+  <div class="form-actions">
+    <button class="btn btn-primary btn-lg" type="submit">Send inquiry <%- include('icon', { iconName: 'arrow', size: 18 }) %></button>
+    <p class="form-privacy">We use your details only to reply to this inquiry, and to send updates if you ask for them.</p>
+  </div>
+</form>

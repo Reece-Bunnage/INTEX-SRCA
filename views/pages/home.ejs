@@ -1,6 +1,7 @@
 <%- include('../partials/head') %>
 
 <main id="main">
+  <!-- Hero: leading photo, mission, main action -->
   <section class="hero" aria-labelledby="hero-title">
     <div class="container">
       <div class="row align-items-center gy-5 gx-lg-5">
@@ -8,19 +9,20 @@
           <p class="eyebrow">Community-led. Possibility shared.</p>
           <h1 class="hero__title" id="hero-title">Support education, clean water, and opportunities to earn.</h1>
           <p class="hero__lead">We are Solomon Rise &amp; Care Association. We work alongside communities in the Solomon Islands to help everyday progress take root.</p>
+          <p class="hero__mission"><strong>Our mission:</strong> <%= organization.mission.replace(/^To /, 'to ') %></p>
           <div class="hero__actions">
-            <a class="btn btn-primary btn-lg" href="/get-involved">Find your way to help <%- include('../partials/icon', { iconName: 'arrow', size: 18 }) %></a>
-            <a class="link-arrow" href="/about">Meet SRCA</a>
+            <a class="btn btn-primary btn-lg" href="/get-involved">Get Involved <%- include('../partials/icon', { iconName: 'arrow', size: 18 }) %></a>
+            <a class="link-arrow" href="/about">Meet SR&amp;C</a>
           </div>
         </div>
         <div class="col-lg-6">
           <figure class="hero-art">
             <div class="hero-art__frame">
-              <img src="/img/scene-pavilion.svg" width="640" height="440" alt="Illustration of two adults talking at a community learning pavilion near the sea.">
+              <%- include('../partials/photo', { photo: hero.photo, hint: hero.hint, eager: true, sizes: '(min-width: 1200px) 620px, (min-width: 992px) 50vw, 100vw' }) %>
             </div>
             <p class="hero-art__stamp"><span class="eyebrow">Working together</span>More possibility.<br>Closer to home.</p>
             <figcaption class="hero-art__caption">
-              <span>Community learning · illustrative scene</span>
+              <span><%= hero.photo ? hero.photo.caption : '' %></span>
               <span>Solomon Islands</span>
             </figcaption>
           </figure>
@@ -29,100 +31,126 @@
     </div>
   </section>
 
-  <%- include('../partials/impact-strip', { showImpactLink: true }) %>
-
-  <section class="section" aria-labelledby="intro-title">
-    <div class="container">
-      <div class="row gy-3 align-items-end">
-        <div class="col-lg-5">
-          <p class="eyebrow">Who we are</p>
-          <h2 class="section-title mb-0" id="intro-title">A partner for everyday progress.</h2>
-        </div>
-        <div class="col-lg-6 offset-lg-1">
-          <p class="intro__text">SRCA is a nonprofit working with communities in the Solomon Islands on three connected needs: keeping students in school, bringing clean water and safer shelter closer to home, and helping local businesses create work.</p>
-          <a class="link-arrow" href="/about">Learn more about SRCA</a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section section--tint pt-0" aria-labelledby="organization-title">
+  <!-- Interactive impact map with headline results -->
+  <section class="section section--tint" aria-labelledby="map-title">
     <div class="container">
       <div class="section-head">
         <div>
-          <p class="eyebrow">How we are organized</p>
-          <h2 class="section-title" id="organization-title">A little more about SRCA.</h2>
-          <p class="mb-0 text-muted-srca">We’re adding verified details about the organization. These will be updated after SRCA confirms them.</p>
+          <p class="eyebrow">Impact map</p>
+          <h2 class="section-title" id="map-title">See where support becomes progress.</h2>
         </div>
+        <p class="section-head__lead">Projects and SR&amp;C businesses across the Solomon Islands. Choose a marker to learn more.</p>
       </div>
-      <div class="row g-4">
-        <div class="col-md-6 col-xl-3">
-          <article class="placeholder-card">
-            <span class="placeholder-chip">Awaiting SRCA confirmation</span>
-            <h3>Our history</h3>
-            <p>How SRCA began and key milestones in its work will be shared here once confirmed.</p>
-          </article>
-        </div>
-        <div class="col-md-6 col-xl-3">
-          <article class="placeholder-card">
-            <span class="placeholder-chip">Awaiting SRCA confirmation</span>
-            <h3>Board &amp; leadership</h3>
-            <p>Board members, leadership roles, and biographies will be listed here after SRCA approves them for publication.</p>
-          </article>
-        </div>
-        <div class="col-md-6 col-xl-3">
-          <article class="placeholder-card">
-            <span class="placeholder-chip">Awaiting SRCA confirmation</span>
-            <h3>Legal status</h3>
-            <p>SRCA’s registration details and the jurisdiction where it is legally registered will be posted when verified.</p>
-          </article>
-        </div>
-        <div class="col-md-6 col-xl-3">
-          <article class="placeholder-card">
-            <span class="placeholder-chip">Awaiting SRCA confirmation</span>
-            <h3>Current partners</h3>
-            <p>Organizations SRCA currently works with will be named here with confirmation and permission to publish.</p>
-          </article>
-        </div>
-      </div>
+      <%- include('../partials/impact-map', { variant: 'home' }) %>
+      <%- include('../partials/results-strip', { showLink: true }) %>
     </div>
   </section>
 
-  <section class="section pt-0" aria-labelledby="focus-title">
+  <!-- Group 1: About SR&amp;C — About, Our Work, Our Businesses, Impact Map -->
+  <section class="section" aria-labelledby="about-group-title">
     <div class="container">
-      <div class="section-head">
+      <div class="group-head">
         <div>
-          <p class="eyebrow">Three areas. One shared purpose.</p>
-          <h2 class="section-title" id="focus-title">Progress starts with people.</h2>
+          <p class="eyebrow">About SR&amp;C</p>
+          <h2 class="section-title" id="about-group-title">A partner for everyday progress.</h2>
+        </div>
+        <p class="group-head__lead">Founded in <%= organization.founded %> by <%= organization.founders %> while they were serving a mission in the Solomon Islands, SR&amp;C now has <%= organization.employees %> employees working across three pillars.</p>
+      </div>
+
+      <h3 class="subsection-title">Our work: three pillars</h3>
+      <%- include('../partials/pillar-cards') %>
+
+      <div class="row g-4 mt-1">
+        <div class="col-md-4">
+          <a class="link-tile" href="/about">
+            <span class="icon-badge"><%- include('../partials/icon', { iconName: 'people', size: 22 }) %></span>
+            <span class="link-tile__title">About us</span>
+            <span class="link-tile__text">Our history, board and leadership, legal status and partners.</span>
+          </a>
+        </div>
+        <div class="col-md-4">
+          <a class="link-tile" href="/our-businesses">
+            <span class="icon-badge"><%- include('../partials/icon', { iconName: 'building', size: 22 }) %></span>
+            <span class="link-tile__title">Our businesses</span>
+            <span class="link-tile__text">SR&amp;C’s business pilots: <%= businesses.map((b) => b.name).join(', ').replace(/, ([^,]*)$/, ' and $1') %>.</span>
+          </a>
+        </div>
+        <div class="col-md-4">
+          <a class="link-tile" href="/impact">
+            <span class="icon-badge"><%- include('../partials/icon', { iconName: 'pin', size: 22 }) %></span>
+            <span class="link-tile__title">Impact map</span>
+            <span class="link-tile__text">Every project and business on one map, with details and photos.</span>
+          </a>
         </div>
       </div>
-      <%- include('../partials/focus-areas') %>
-    </div>
-  </section>
 
-  <section class="section pt-0" aria-labelledby="story-title">
-    <div class="container">
-      <div class="row gy-4 gx-lg-5 align-items-center">
+      <div class="row gy-4 gx-lg-5 align-items-center story-row">
         <div class="col-lg-6">
           <figure class="story__art">
-            <img src="/img/scene-water.svg" width="640" height="440" alt="Illustration of a rainwater tank and handwashing station beside a community school.">
+            <img src="/img/scene-water.svg" width="640" height="440" alt="Illustration of a rainwater tank and handwashing station beside a community school." loading="lazy">
           </figure>
         </div>
         <div class="col-lg-6">
           <div class="story__meta">
-            <p class="eyebrow mb-0">An example of everyday progress</p>
+            <p class="eyebrow mb-0">Success story</p>
             <span class="demo-tag">Demo story · fictional</span>
           </div>
-          <h2 class="section-title" id="story-title"><%= stories[1].title %></h2>
-          <p class="story__body"><%= stories[1].body %></p>
-          <p class="story__note">Stories here are anonymous or shared with consent. We never publish children’s names, faces, or home locations.</p>
-          <a class="link-arrow" href="/impact">See how results are recorded</a>
+          <h3 class="section-title"><%= story.title %></h3>
+          <p class="story__body"><%= story.body %></p>
+          <p class="story__note">Stories are anonymous or shared with recorded consent. We never show children’s faces.</p>
+          <a class="link-arrow" href="/our-work/<%= story.pillar %>">More from this pillar</a>
         </div>
       </div>
     </div>
   </section>
 
-  <%- include('../partials/get-involved-paths') %>
+  <!-- Group 2: Get Involved and Accountability -->
+  <section class="paths" aria-labelledby="involved-group-title">
+    <div class="container">
+      <div class="paths__panel">
+        <div class="paths__head">
+          <div>
+            <p class="eyebrow">Get involved</p>
+            <h2 class="section-title" id="involved-group-title">Find the path that fits you.</h2>
+          </div>
+          <p class="paths__lead">Each path ends with a short inquiry, and our team follows up by email. No payment is taken on this site.</p>
+        </div>
+
+        <div class="row g-3 g-lg-4">
+          <% audiencePaths.forEach((path) => { %>
+            <div class="col-md-4">
+              <a class="path-card" href="/get-involved/<%= path.slug %>">
+                <span class="icon-badge"><%- include('../partials/icon', { iconName: path.icon, size: 22 }) %></span>
+                <span class="path-card__label"><%= path.label %></span>
+                <span class="path-card__title"><%= path.cardTitle %></span>
+                <span class="path-card__text"><%= path.summary %></span>
+                <span class="path-card__cta"><%= path.cta %></span>
+              </a>
+            </div>
+          <% }) %>
+        </div>
+
+        <div class="row g-3 g-lg-4 mt-1">
+          <div class="col-md-6">
+            <a class="path-card path-card--wide" href="/university-projects">
+              <span class="path-card__label">University projects</span>
+              <span class="path-card__title"><%= openProblemCount %> open problems for student teams</span>
+              <span class="path-card__text">Apply as a team. Reviewers score each application, and funding is released at milestones.</span>
+              <span class="path-card__cta">See open projects</span>
+            </a>
+          </div>
+          <div class="col-md-6">
+            <a class="path-card path-card--wide" href="/accountability">
+              <span class="path-card__label">Accountability</span>
+              <span class="path-card__title">Where the money goes</span>
+              <span class="path-card__text">Spending, annual reports, governance documents, and how every result is checked.</span>
+              <span class="path-card__cta">See how we account for support</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 </main>
 
 <%- include('../partials/footer') %>

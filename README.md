@@ -9,55 +9,72 @@ Stack: **PostgreSQL · Express · Node** with EJS templates, Bootstrap 5 and pla
 ```bash
 npm install
 npm run dev      # http://localhost:3000, restarts when files change
-npm test         # route + form validation tests (node:test, no extra deps)
+npm test         # route, form and data tests (node:test, no extra deps)
+npm run photos   # resize photos in photos/originals/ into public/img/photos/
 npm start        # production-style start
 ```
 
 Requires Node 20 or newer. Set `PORT` to change the port.
 
-## What's built (pass 1)
+## Site map
 
-| Page | Path | Notes |
-| --- | --- | --- |
-| Home | `/` | Hero, impact summary, intro, three focus areas, example story, calls to action |
-| Donate / Get Involved | `/get-involved` | Three support cards → inquiry form with that option pre-selected and only its fields shown → confirmation |
-| About Us | `/about` | Mission, values, areas of work, clearly marked placeholders for history, leadership and partners |
-| Our Impact | `/impact` | Approved demo results with reporting period, how support is used, a map with clickable markers plus a project list, stories, and how results are checked |
-| Contact Us | `/contact` | Placeholder contact details and an inquiry form with validation → confirmation |
+The public site follows the INTEX brief. Navigation is grouped the way the home page is:
 
-Every page shares the header (logo, **Donate / Get Involved** button, labeled **Menu** that opens a side panel marking the current page) and the footer.
+| Group | Page | Path | What it covers |
+| --- | --- | --- | --- |
+| | Home | `/` | Leading photo and mission → **interactive impact map** with headline results → About SRCA group → Get Involved & Accountability group |
+| **About SRCA** | About Us | `/about` | History (founded 2025 by Corey and Janis), mission and values, board and leadership, legal status, partners |
+| | Our Work | `/our-work`, `/our-work/:pillar` | One page per pillar: goals, projects, photos, success stories, results |
+| | Our Businesses | `/our-businesses` | One profile per SRCA business: what it does, people employed, start date, progress toward self-sustaining |
+| | Impact Map | `/impact` | Map of projects and businesses with filters, details of each, and a list view |
+| **Get Involved** | Get Involved | `/get-involved` | Paths for donors, universities and businesses (`/get-involved/donors` …), other ways in, and the inquiry form |
+| | University Projects | `/university-projects`, `/university-projects/:slug` | Open problems, how it works, milestone funding, team application form |
+| | Accountability | `/accountability` | Where the money goes, annual reports, governance documents, how results are checked |
+| | Contact Us | `/contact` | Named contact (placeholder until confirmed) and the inquiry form |
+| | Privacy Policy | `/privacy` | Draft policy for SRCA review |
 
-Forms are validated on the server (`lib/validation.js`). Errors appear in a summary at the top and next to each field, and the visitor's input is kept. A valid submission redirects to a thank-you page. **No payment details are ever collected.** Inquiries are inquiry-only.
+**The inquiry form** (`views/partials/inquiry-form.ejs`) is shared by Get Involved, the three paths and Contact. Its fields follow the brief: inquiry type (who's asking), name, email, phone (optional), organization and role, country, pillars of interest, type of support, giving range (donors and funders), university and program (universities), message, newsletter opt-in, consent, and the source page. Each path fills in the inquiry type. Validation is server-side in `lib/validation.js`. **No payment details are ever collected.**
+
+**Results are calculated, not typed.** Headline results, business numbers and map places come from `data/impact.js`, which totals demo *approved field entries* and reports an as-of date. When the field app and PostgreSQL exist, `approvedEntries` becomes a database query and nothing else changes. Places have real coordinates, so entries with GPS can be placed on the map automatically.
+
+**Photos: no children's faces, and recorded consent.** `data/photos.js` is the photo register. A photo shows only while its consent status is `approved`, and a photo marked `includesChildren` never shows. Photos showing children belong in `photos/withheld/` (git-ignored), not the repo. Each place that takes a photo is a named **slot**; an empty slot shows a "Photo to be added" placeholder describing what fits. Originals live in `photos/originals/` (not served); `npm run photos` makes compressed web copies with metadata stripped, keeping pages under the brief's 1 MB first-load budget (home is about 260 KB).
 
 ## Project structure
 
 ```
-index.js              Starts the server
-app.js                Express setup: security headers, static files, view defaults, 404/500
-routes/public.js      The five public pages and the two form handlers
-lib/validation.js     Form validation and the shape of each stored inquiry
-data/content.js       Page content and DEMO fixtures (figures, projects, stories)
-data/inquiries.js     Inquiry storage: in memory for now, swap for PostgreSQL later
-views/pages/          One EJS template per page
-views/partials/       Header, footer, icons, form field, error summary, map, shared sections
-public/css/tokens.css Design tokens (colors, fonts, radius), mapped onto Bootstrap variables
-public/css/site.css   Component styles
-public/js/            Progressive enhancements (the site works without JS)
-public/img/           Original SVG illustrations, favicon
-test/                 node:test suite
+index.js                   Starts the server
+app.js                     Express setup: security headers, static files, view defaults, 404/500
+routes/pages.js            Home, About SRCA pages, Accountability, Privacy
+routes/inquiries.js        Get Involved, the three paths, Contact (one inquiry form)
+routes/university-projects.js  Project board and team applications
+lib/validation.js          Form validation and the shape of each stored record
+data/content.js            Site copy, grouped navigation, pillars, form options
+data/impact.js             Projects, businesses, DEMO approved entries, calculated results
+data/photos.js             Photo register with consent status
+data/university-projects.js  DEMO open problems; applications (in memory for now)
+data/inquiries.js          Inquiry storage: in memory for now, swap for PostgreSQL later
+views/pages/               One EJS template per page
+views/partials/            Header, footer, inquiry form, impact map, place card, shared sections
+public/css/tokens.css      Design tokens (colors, fonts, radius), mapped onto Bootstrap variables
+public/css/site.css        Component styles
+public/js/                 Progressive enhancements: impact map, inquiry form (site works without JS)
+public/img/                Illustrations, favicon, and photos/ (generated web copies)
+photos/originals/          Full-size original photos (not served publicly)
+scripts/optimize-photos.js Resize and compress photos for the web
+test/                      node:test suite
 ```
 
 ## Conventions
 
 - **Change the look in `tokens.css`** first. Bootstrap components pick up the tokens through `--bs-*` variables.
-- **Demo content is labeled.** Anything fictional shows a "Demo data" tag. The fixtures live in `data/content.js`, and the numbers are described accurately (fee payments are not unique students; employees are a snapshot, not a running total).
-- **Placeholders are explicit.** Unconfirmed contact details, history, leadership, partners and values show as "Awaiting SRCA confirmation" rather than invented content.
-- **Privacy on public pages.** No children's identities, beneficiary addresses, receipts or personal contact details. Map markers show approximate areas only.
+- **Demo content is labeled.** Anything fictional shows a "Demo data" tag: results, business profiles, stories, project-board problems and the spending breakdown. Numbers are described accurately (fee payments are not unique students; employees are a snapshot, not a running total).
+- **Placeholders are explicit.** Unconfirmed contact details, milestones, leadership, legal registration, partners, mission wording and values show as "Awaiting SRCA confirmation" or "Proposed" rather than invented content.
+- **Privacy on public pages.** No children's faces in any photo, and no children's names, beneficiary addresses, receipts or personal contact details. Photos only with recorded consent. Map markers show approximate areas only.
 - **Accessibility.** Visible labels, an error summary that receives focus, statuses never shown by color alone, keyboard-friendly menu, skip link, focus outlines.
 
 ## Next steps
 
-1. **PostgreSQL.** Add Knex and an `inquiries` table, then rewrite the two functions in `data/inquiries.js`. Routes and views don't change. PostgreSQL 15, 17 and 18 are already installed on the main dev machine (`C:\Program Files\PostgreSQL`).
-2. **Approved results from the database** in place of the fixtures in `data/content.js`.
-3. **Staff dashboard** (field-entry review, inquiry statuses, AI reply drafts that need human approval, publishing) and the **mobile field-officer app** (offline save → sync → review).
-4. Real photography (consent-cleared) in place of the illustrations, plus confirmed contact details and copy from SRCA.
+1. **PostgreSQL.** Add Knex and tables for inquiries, project applications, approved field entries, projects, businesses and the photo register. Rewrite the functions in `data/*.js`; routes and views don't change. PostgreSQL 15, 17 and 18 are already installed on the main dev machine (`C:\Program Files\PostgreSQL`).
+2. **Admin site:** inquiry CRM, field-entry review, project-application scoring against a rubric, milestone funding and progress reports, and draft/publish content editing.
+3. **Mobile field-officer app** (offline save → sync → review) feeding the approved entries.
+4. Confirmed details from SRCA: contacts, leadership, legal registration, partners, financial statements, real business profiles and project photos.
