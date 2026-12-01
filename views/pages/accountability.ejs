@@ -14,8 +14,31 @@
     </div>
   </section>
 
+  <!-- Financial oversight (SRCA Company Profile) -->
+  <section class="section pt-0" aria-labelledby="oversight-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Financial oversight</p>
+          <h2 class="section-title" id="oversight-title">How SRCA manages its funds</h2>
+        </div>
+        <span class="status-chip status-chip--draft">From the SRCA Company Profile</span>
+      </div>
+      <div class="row g-4">
+        <% organization.financialOversight.forEach((item) => { %>
+          <div class="col-md-4">
+            <article class="value-card">
+              <h3><%= item.title %></h3>
+              <p><%= item.text %></p>
+            </article>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </section>
+
   <!-- Where the money goes -->
-  <section class="section pt-0" aria-labelledby="money-title">
+  <section class="section section--tint" aria-labelledby="money-title">
     <div class="container">
       <div class="row gy-4 gx-lg-5">
         <div class="col-lg-5">
@@ -67,7 +90,7 @@
           <article class="placeholder-card h-auto">
             <span class="placeholder-chip">Awaiting SRCA</span>
             <h3>Annual reports</h3>
-            <p>SRCA was established in <%= organization.founded %>. Its annual reports, including audited or reviewed financial statements, will be published here as they become available.</p>
+            <p>SRCA was established in <%= organization.founded %> and submits monthly reports to donors and authorities. Its annual reports, including financial statements, will be published here as they become available.</p>
           </article>
         </div>
         <div class="col-lg-7">
@@ -79,7 +102,8 @@
                 <span class="doc-list__title">
                   <% if (doc.href) { %><a href="<%= doc.href %>"><%= doc.title %></a><% } else { %><%= doc.title %><% } %>
                 </span>
-                <span class="<%= doc.status === 'draft' ? 'status-chip status-chip--draft' : 'placeholder-chip' %>"><%= doc.status === 'draft' ? 'Draft published' : 'Awaiting SRCA' %></span>
+                <% const docStatus = { draft: ['status-chip status-chip--draft', 'Draft published'], registered: ['status-chip status-chip--draft', 'Registered · copy to be posted'] }[doc.status] || ['placeholder-chip', 'Awaiting SRCA']; %>
+                <span class="<%= docStatus[0] %>"><%= docStatus[1] %></span>
               </li>
             <% }) %>
           </ul>

@@ -98,11 +98,11 @@
         const photoTiles = [...pillarPhotos, ...Array(Math.max(0, 2 - pillarPhotos.length)).fill(null)];
         const photoHint = `A photo of SRCA’s ${pillar.title.toLowerCase()} work. No children’s faces.`;
       %>
-      <div class="row g-4">
+      <div class="row g-3 photo-gallery">
         <% photoTiles.forEach((photo) => { %>
-          <div class="col-md-6">
+          <div class="<%= photoTiles.length > 2 ? 'col-6 col-lg-3' : 'col-md-6' %>">
             <figure class="photo-frame">
-              <%- include('../partials/photo', { photo, hint: photoHint, sizes: '(min-width: 768px) 50vw, 100vw' }) %>
+              <%- include('../partials/photo', { photo, hint: photoHint, sizes: photoTiles.length > 2 ? '(min-width: 992px) 25vw, 50vw' : '(min-width: 768px) 50vw, 100vw' }) %>
               <% if (photo) { %><figcaption><%= photo.caption %> Shared with consent.</figcaption><% } %>
             </figure>
           </div>

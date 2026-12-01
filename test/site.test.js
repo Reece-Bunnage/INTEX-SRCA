@@ -104,11 +104,30 @@ test('business profiles show employees, start date and progress toward self-sust
   assert.match(page, /aria-valuenow="72"/, 'self-sustaining progress');
 });
 
-test('empty photo slots show a labelled placeholder', async () => {
-  const home = await html('/');
-  assert.ok(home.includes('Photo to be added'), 'hero placeholder');
-  assert.ok(home.includes('No children’s faces.'), 'placeholder says what fits');
-  assert.ok(!home.includes('/img/scene-pavilion.svg" width="640" height="440" alt="Illustration of two adults talking'), 'no illustration in the hero');
+test('photo slots show their photo, or a labelled placeholder when empty', async () => {
+  const { slots } = require('../data/photos');
+  assert.ok((await html('/')).includes('/img/photos/village-waterfront-640.jpg'), 'hero photo');
+
+  const original = slots['home-hero'].photo;
+  slots['home-hero'].photo = null;
+  try {
+    const home = await html('/');
+    assert.ok(home.includes('Photo to be added'), 'hero placeholder');
+    assert.ok(home.includes('No children’s faces.'), 'placeholder says what fits');
+  } finally {
+    slots['home-hero'].photo = original;
+  }
+});
+
+test('About and Accountability use SRCA’s own documents', async () => {
+  const about = await html('/about');
+  for (const text of ['Corey and Janis Lindley', 'CT 134 of 2026', 'Rising Together, Caring Forever',
+    'Faith in Action', 'The Church of Jesus Christ of Latter-day Saints', 'founders-wash-station', 'office-team']) {
+    assert.ok(about.includes(text), `About shows: ${text}`);
+  }
+  const accountability = await html('/accountability');
+  assert.ok(accountability.includes('monthly reports submitted to donors and authorities'));
+  assert.ok(accountability.includes('Registered · copy to be posted'));
 });
 
 test('photos appear only while their consent is approved', async () => {

@@ -5,54 +5,56 @@
     <div class="container">
       <p class="eyebrow">About SRCA · About Us</p>
       <h1 class="page-title">Built around people. Rooted in care.</h1>
-      <p class="page-lead">Solomon Rise &amp; Care Association (SRCA) is a non-profit charitable association in the Solomon Islands. We work on three pillars: education, basic human needs such as clean water and shelter, and job creation.</p>
+      <p class="page-lead">Solomon Rise &amp; Care Association (SRCA) is a charitable trust in the Solomon Islands serving vulnerable families through education, safe homes, clean water and humanitarian aid.</p>
+      <p class="about-tagline">“<%= organization.tagline %>”</p>
     </div>
   </section>
 
-  <!-- History -->
+  <!-- History and founders -->
   <section class="section pt-0" aria-labelledby="history-title">
     <div class="container">
-      <div class="row gy-5 gx-lg-5 align-items-center">
-        <div class="col-lg-6">
-          <figure class="photo-frame">
-            <%- include('../partials/photo', { photo: founders.photo, hint: founders.hint, sizes: '(min-width: 992px) 50vw, 100vw' }) %>
+      <div class="row gy-5 gx-lg-5 align-items-start">
+        <div class="col-lg-5">
+          <figure class="photo-frame photo-frame--portrait">
+            <%- include('../partials/photo', { photo: founders.photo, hint: founders.hint, sizes: '(min-width: 992px) 40vw, 100vw' }) %>
             <% if (founders.photo) { %><figcaption><%= founders.photo.caption %> Shared with consent.</figcaption><% } %>
           </figure>
         </div>
-        <div class="col-lg-6 about-copy">
+        <div class="col-lg-7 about-copy">
           <p class="eyebrow">Our history</p>
-          <h2 id="history-title">Started by two people. Carried by many.</h2>
-          <p>SRCA was founded in <%= organization.founded %> by <%= organization.founders %> while they were serving a mission in the Solomon Islands. It now has <%= organization.employees %> employees.</p>
-          <p>Key milestones since then will be added here once SRCA confirms them.</p>
-          <span class="placeholder-chip">Milestones awaiting SRCA confirmation</span>
+          <h2 id="history-title">Our founders</h2>
+          <p class="about-lead">SRCA was founded in <%= organization.founded %> by <%= organization.founders %>, with the support of local Solomon Islander citizens. It now has <%= organization.employees %> employees.</p>
+          <% organization.foundersBio.forEach((paragraph) => { %>
+            <p><%= paragraph %></p>
+          <% }) %>
+          <span class="status-chip status-chip--draft">From the founders’ bio</span>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Mission and values -->
+  <!-- Vision, mission and values -->
   <section class="section section--tint" aria-labelledby="mission-title">
     <div class="container">
       <div class="row gy-4 gx-lg-5">
-        <div class="col-lg-5 about-copy">
-          <p class="eyebrow">Our mission</p>
+        <div class="col-lg-6 about-copy">
+          <p class="eyebrow">Vision and mission</p>
           <h2 id="mission-title">Why we exist</h2>
-          <p><%= organization.mission %></p>
-          <p>School fees, distance to clean water, and a lack of steady work can hold families back. Practical, well-documented support can remove some of those barriers.</p>
-          <span class="placeholder-chip">Mission wording proposed · awaiting SRCA review</span>
+          <blockquote class="vision-quote"><%= organization.vision %></blockquote>
+          <p>Solomon Rise and Care exists to serve vulnerable families and communities through:</p>
+          <ul class="mission-list">
+            <% organization.missionPoints.forEach((point) => { %><li><%= point %></li><% }) %>
+          </ul>
+          <p><%= organization.missionClosing %></p>
         </div>
-        <div class="col-lg-7">
-          <h3 class="subsection-title">What guides our work <span class="placeholder-chip ms-2">Proposed values</span></h3>
+        <div class="col-lg-6">
+          <h3 class="subsection-title">Core values <span class="status-chip status-chip--draft ms-2">From the SRCA Company Profile</span></h3>
           <div class="row g-3">
-            <% [
-              ['Community first', 'Listen to local priorities and build with people, not for them.'],
-              ['Care and dignity', 'Tell stories respectfully, protect privacy, and use images only with consent.'],
-              ['Accountability', 'Document the work and review results before sharing them publicly.'],
-            ].forEach(([title, text]) => { %>
-              <div class="col-md-4">
+            <% organization.values.forEach((value) => { %>
+              <div class="col-sm-6">
                 <article class="value-card">
-                  <h4><%= title %></h4>
-                  <p><%= text %></p>
+                  <h4><%= value.title %></h4>
+                  <p><%= value.text %></p>
                 </article>
               </div>
             <% }) %>
@@ -62,38 +64,53 @@
     </div>
   </section>
 
-  <!-- How SRCA is organized (placeholders until SRCA confirms the details) -->
+  <!-- How SRCA is organized -->
   <section class="section" aria-labelledby="organization-title">
     <div class="container">
-      <div class="section-head">
-        <div>
+      <div class="row gy-4 gx-lg-5 align-items-center mb-4">
+        <div class="col-lg-6">
           <p class="eyebrow">How we are organized</p>
           <h2 class="section-title" id="organization-title">Leadership, legal status and partners</h2>
-          <p class="mb-0 text-muted-srca">We’re adding verified details about the organization. These will be updated after SRCA confirms them.</p>
+          <ul class="structure-list">
+            <% organization.structure.forEach((item) => { %>
+              <li><strong><%= item.title %>.</strong> <%= item.text %></li>
+            <% }) %>
+          </ul>
+        </div>
+        <div class="col-lg-6">
+          <figure class="photo-frame">
+            <%- include('../partials/photo', { photo: team.photo, hint: team.hint, sizes: '(min-width: 992px) 50vw, 100vw' }) %>
+            <% if (team.photo) { %><figcaption><%= team.photo.caption %> Shared with consent.</figcaption><% } %>
+          </figure>
         </div>
       </div>
       <div class="row g-4">
         <div class="col-md-6 col-xl-4">
-          <article class="placeholder-card" id="leadership">
-            <span class="placeholder-chip">Awaiting SRCA confirmation</span>
+          <article class="value-card" id="leadership">
             <h3>Board &amp; leadership</h3>
-            <p>SRCA’s founders are <%= organization.founders %>. Board members, leadership roles, and biographies will be listed here after SRCA approves them for publication.</p>
+            <p>SRCA’s founders are <%= organization.founders %>. Decisions are guided by a committee in consultation with donors and partners.</p>
+            <p class="mt-2"><span class="placeholder-chip">Committee members to be added</span></p>
           </article>
         </div>
         <div class="col-md-6 col-xl-4">
-          <article class="placeholder-card" id="legal-status">
-            <span class="placeholder-chip">Awaiting SRCA confirmation</span>
+          <article class="value-card" id="legal-status">
             <h3>Legal status</h3>
-            <p>SRCA is a non-profit charitable association in the Solomon Islands. Its registration details and the jurisdiction where it is legally registered will be posted when verified.</p>
+            <p><%= organization.legalStatus %> SRCA operates as a non-profit, directing all resources to humanitarian and educational support.</p>
           </article>
         </div>
-        <div class="col-md-6 col-xl-4">
-          <article class="placeholder-card" id="partners">
-            <span class="placeholder-chip">Awaiting SRCA confirmation</span>
+        <div class="col-md-12 col-xl-4">
+          <article class="value-card" id="partners">
             <h3>Current partners</h3>
-            <p>Organizations SRCA currently works with will be named here with confirmation and permission to publish.</p>
+            <ul class="partner-list">
+              <% organization.partners.forEach((partner) => { %>
+                <li><strong><%= partner.name %></strong> <%= partner.role %></li>
+              <% }) %>
+            </ul>
           </article>
         </div>
+      </div>
+      <div class="notice mt-4">
+        <p><strong>Who we serve.</strong> <%= organization.beneficiaries %></p>
       </div>
     </div>
   </section>

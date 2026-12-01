@@ -43,6 +43,7 @@ router.get('/about', (req, res) => {
     pageTitle: 'About Us',
     pageDescription: 'Who SRCA is: our history, mission, leadership, legal status and partners.',
     founders: getSlot('about-founders'),
+    team: getSlot('about-team'),
     community: getSlot('about-community'),
     organization: content.organization,
     pillars: content.pillars,

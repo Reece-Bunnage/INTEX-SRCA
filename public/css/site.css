@@ -1728,6 +1728,61 @@ legend.form-label {
   color: var(--srca-text-muted);
 }
 
+/* About: real organization content */
+.about-tagline {
+  margin: 1rem 0 0;
+  font-family: var(--srca-font-heading);
+  font-size: 1.3rem;
+  font-style: italic;
+  color: var(--srca-accent);
+}
+
+.about-lead {
+  font-size: 1.15rem;
+  color: var(--srca-text) !important;
+}
+
+.vision-quote {
+  margin: 0 0 1.5rem;
+  padding: 1rem 1.25rem;
+  border-left: 4px solid var(--srca-accent);
+  border-radius: 0 var(--srca-radius) var(--srca-radius) 0;
+  background: var(--srca-surface);
+  font-family: var(--srca-font-heading);
+  font-size: 1.25rem;
+  line-height: 1.4;
+  color: var(--srca-text);
+}
+
+.mission-list,
+.structure-list,
+.partner-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0 0 1.25rem;
+  padding-left: 1.1rem;
+}
+
+.partner-list {
+  margin: 0;
+}
+
+.partner-list strong,
+.structure-list strong {
+  color: var(--srca-text);
+}
+
+.partner-list strong {
+  display: block;
+}
+
+/* Photo gallery on pillar pages: uniform tiles */
+.photo-gallery .photo-frame img,
+.photo-gallery .photo-placeholder {
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+}
+
 .reported-results {
   padding: 1.5rem 1.75rem;
   border: 1px solid var(--srca-border);

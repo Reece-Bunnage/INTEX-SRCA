@@ -31,12 +31,55 @@ const navGroups = [
   { label: 'Contact Us', href: '/contact' },
 ];
 
+// From the SRCA Company Profile (CT 134 of 2026) and the founders' bio,
+// both shared by SRCA. "about 115 employees" is from the project brief.
 const organization = {
   founded: 2025,
-  founders: 'Corey and Janis',
+  founders: 'Corey and Janis Lindley',
   employees: 'about 115',
-  mission:
-    'To work alongside communities in the Solomon Islands to expand access to learning, clean water and shelter, and opportunities to earn.',
+  tagline: 'Rising Together, Caring Forever',
+  legalStatus: 'Registered under the Charitable Trust Act of the Solomon Islands, CT 134 of 2026.',
+  vision:
+    'To uplift families in the Solomon Islands by bridging the gap between need and opportunity, empowering lives of dignity, faith, and self-reliance.',
+  // Short form for the home page; the full mission is missionPoints below.
+  mission: 'To serve vulnerable families and communities through education, housing repair, clean water and humanitarian aid.',
+  missionPoints: [
+    'Educational support from nursery to Form 7, ensuring every child has the chance to learn and grow.',
+    'Housing repair and improvement, transforming shelters into safe and dignified homes.',
+    'Clean water initiatives, providing tanks, sinks, and sanitation facilities for healthier living.',
+    'Humanitarian aid, extending assistance in partnership with The Church of Jesus Christ of Latter-day Saints and charitable donors.',
+  ],
+  missionClosing:
+    'Our mission is guided by gospel principles, humility, and a commitment to sustainable change, one family at a time.',
+  values: [
+    { title: 'Faith in Action', text: 'Every effort is rooted in gospel-centred service.' },
+    { title: 'Compassion', text: 'We listen with empathy and act with respect.' },
+    { title: 'Integrity', text: 'Honesty and accountability guide all decisions.' },
+    { title: 'Self-Reliance', text: 'We build capacity for families to sustain their own progress.' },
+    { title: 'Family-Centred Support', text: 'Strong families are the foundation of strong communities.' },
+  ],
+  foundersBio: [
+    'Corey and Janis Lindley have spent decades helping families around the world build lives of dignity and self-reliance. Together, and with the support of local Solomon Islander citizens, they founded and continue to fund SRCA to solve the complex set of humanitarian issues they observed while living in the Solomon Islands on an 18-month mission for The Church of Jesus Christ of Latter-day Saints.',
+    'Corey built his career scaling multiple billion-dollar businesses in the wellness industry, including Nu Skin Enterprises, where he was CFO, and doTERRA International, where he served as both CFO and CEO. Janis previously founded and supports several charities, including Bridle Up Hope Mapleton, an equine therapy non-profit that creates life-changing experiences for girls and women.',
+    'They love the people of the Solomon Islands and feel a deep sense of stewardship over the resources they have been blessed with. They are committed to using a portion of those resources to help uplift communities in the Solomon Islands.',
+  ],
+  structure: [
+    { title: 'Community integration', text: 'Needs are assessed through local Church leaders, Relief Society sisters, and ministering assignments.' },
+    { title: 'Decision-making', text: 'Guided by a committee in consultation with donors and partners.' },
+    { title: 'Employment', text: 'Active members of the Church are engaged in projects, ensuring both livelihood and service.' },
+  ],
+  beneficiaries:
+    'SRCA’s primary beneficiaries are members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands. SRCA also extends assistance to others in the wider community when directed by Church leadership.',
+  partners: [
+    { name: 'The Lindley Family', role: 'Whose charitable vision and generosity have been the foundation of SRCA’s work.' },
+    { name: 'The Church of Jesus Christ of Latter-day Saints', role: 'Spiritual guidance, and direction in extending assistance beyond its membership when needed.' },
+    { name: 'Local Church leaders, Relief Society sisters and volunteers', role: 'Who help identify the families most in need.' },
+  ],
+  financialOversight: [
+    { title: 'Funding sources', text: 'Primarily the charitable generosity of the Lindley family of the United States, supplemented by other donors and potential Church grants.' },
+    { title: 'Transparent reporting', text: 'Cash-based accounting, with monthly reports submitted to donors and authorities.' },
+    { title: 'Accountability', text: 'All expenditures are reviewed and approved to ensure responsible stewardship.' },
+  ],
 };
 
 // ----------------------------------------------------------------- Pillars
@@ -378,7 +421,7 @@ const moneyBreakdown = [
 
 const governanceDocuments = [
   { title: 'Constitution or rules of association', status: 'pending' },
-  { title: 'Registration certificate', status: 'pending' },
+  { title: 'Registration under the Charitable Trust Act (CT 134 of 2026)', status: 'registered' },
   { title: 'Board members and terms', status: 'pending' },
   { title: 'Conflict of interest policy', status: 'pending' },
   { title: 'Financial controls policy', status: 'pending' },
