@@ -2,6 +2,9 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const app = require('../app');
 const inquiries = require('../data/inquiries');
+const impact = require('../data/impact');
+const { photos } = require('../data/photos');
+const projectBoard = require('../data/university-projects');
 
 let server;
 let baseUrl;
@@ -15,172 +18,257 @@ before(async () => {
 after(() => server.close());
 
 const get = (path) => fetch(baseUrl + path, { redirect: 'manual' });
-const post = (path, fields) =>
-  fetch(baseUrl + path, {
+const html = async (path) => (await get(path)).text();
+// Sends arrays as repeated fields (pillars=a&pillars=b), like a real form.
+const post = (path, fields) => {
+  const body = new URLSearchParams();
+  for (const [key, value] of Object.entries(fields)) {
+    for (const item of [].concat(value)) body.append(key, item);
+  }
+  return fetch(baseUrl + path, {
     method: 'POST',
     redirect: 'manual',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams(fields).toString(),
+    body: body.toString(),
   });
+};
 
-test('all five public pages render with shared navigation', async () => {
-  const pages = {
-    '/': 'Support education, clean water, and opportunities to earn.',
-    '/get-involved': 'There’s more than one way to help.',
-    '/about': 'Built around people. Rooted in care.',
-    '/impact': 'See where support becomes progress.',
-    '/contact': 'Let’s talk about what’s possible.',
-  };
-  for (const [path, heading] of Object.entries(pages)) {
+// A complete, valid inquiry; tests override fields as needed.
+const validInquiry = (overrides = {}) => ({
+  inquiryType: 'donor',
+  name: 'Alex Example',
+  email: 'alex@example.org',
+  country: 'Utah, United States',
+  pillars: 'education',
+  supportType: 'financial',
+  givingRange: '100-499',
+  message: 'I would like to support school fees.',
+  consent: 'yes',
+  ...overrides,
+});
+
+// ------------------------------------------------------------------ Pages
+
+test('every public page renders with the shared header and grouped menu', async () => {
+  const pages = [
+    '/', '/about', '/our-work', '/our-work/education', '/our-work/basic-needs', '/our-work/job-creation',
+    '/our-businesses', '/impact', '/get-involved', '/get-involved/donors', '/get-involved/universities',
+    '/get-involved/businesses', '/university-projects', '/university-projects/water-station-repair-reports',
+    '/accountability', '/contact', '/privacy',
+  ];
+  for (const path of pages) {
     const res = await get(path);
     assert.equal(res.status, 200, path);
-    const html = await res.text();
-    assert.ok(html.includes(heading), `${path} heading`);
-    assert.ok(html.includes('Donate / Get Involved'), `${path} donate button`);
-    assert.ok(html.includes('id="site-menu"'), `${path} menu`);
-    assert.match(html, /aria-current="page"/, `${path} marks current page`);
+    const page = await res.text();
+    assert.match(page, /class="btn btn-primary site-header__donate"[^>]*>Get Involved</, `${path} header button`);
+    assert.ok(!page.includes('Donate / Get Involved'), `${path} uses the new name`);
+    assert.ok(page.includes('>About SRCA<') && page.includes('>Accountability<'), `${path} grouped menu`);
+    assert.ok(page.includes('href="/privacy"'), `${path} links the privacy policy`);
   }
 });
 
-test('choosing a support option opens the form with it pre-selected', async () => {
-  const closed = await (await get('/get-involved')).text();
-  assert.match(closed, /id="inquiry"[^>]*hidden/);
-
-  const open = await (await get('/get-involved?type=equipment')).text();
-  assert.doesNotMatch(open, /id="inquiry"[^>]*hidden/);
-  assert.match(open, /name="supportType" value="equipment"/);
-  assert.match(open, /data-support-fields="equipment"\s*>/, 'equipment fields visible');
-  assert.match(open, /data-support-fields="financial" hidden disabled/, 'financial fields hidden');
+test('the menu and footer mark the current page', async () => {
+  const page = await html('/our-work/education');
+  assert.match(page, /href="\/our-work"[^>]*aria-current="page"/);
 });
 
-test('get-involved form shows errors and keeps values', async () => {
-  const res = await post('/get-involved', { supportType: 'equipment', name: 'Sam', email: 'not-an-email' });
+test('home shows the interactive map, headline results and both groups', async () => {
+  const page = await html('/');
+  assert.ok(page.includes('data-impact-map'), 'interactive map');
+  for (const place of impact.getPlaces()) {
+    assert.ok(page.includes(`data-place="${place.slug}"`), `marker for ${place.slug}`);
+  }
+  assert.ok(page.includes('From approved field entries, as of 28 November 2026'), 'as-of date');
+  for (const href of ['/about', '/our-work/education', '/our-businesses', '/impact', '/get-involved/donors',
+    '/get-involved/universities', '/get-involved/businesses', '/university-projects', '/accountability']) {
+    assert.ok(page.includes(`href="${href}"`), `home links to ${href}`);
+  }
+  assert.ok(page.includes('Our mission:'), 'mission');
+});
+
+// ------------------------------------------------- Results and photos
+
+test('headline results are calculated from approved field entries', () => {
+  const results = impact.getHeadlineResults();
+  assert.deepEqual(results.stats.map((stat) => stat.value), [36, 8, 24]);
+  assert.equal(results.asOf, '28 November 2026');
+  const businesses = impact.getBusinesses();
+  assert.equal(businesses.reduce((sum, b) => sum + b.employees, 0), 24, 'employees = latest report per business');
+  assert.deepEqual(impact.toMapPosition({ lat: -9.43, lon: 159.95 }), { x: 59.9, y: 62.6 }, 'Honiara on the map');
+});
+
+test('business profiles show employees, start date and progress toward self-sustaining', async () => {
+  const page = await html('/our-businesses');
+  assert.ok(page.includes('id="business-coastal-fish-market"'));
+  assert.ok(page.includes('March 2025'), 'start date');
+  assert.match(page, /aria-valuenow="72"/, 'self-sustaining progress');
+});
+
+test('photos appear only while their consent is approved', async () => {
+  assert.ok((await html('/')).includes('/img/photos/village-visit-640.jpg'), 'approved photo shown');
+
+  const consent = photos['village-visit'].consent;
+  const original = consent.status;
+  consent.status = 'withdrawn';
+  try {
+    const page = await html('/');
+    assert.ok(!page.includes('village-visit'), 'withdrawn photo removed');
+    assert.ok(page.includes('/img/scene-pavilion.svg'), 'falls back to an illustration');
+  } finally {
+    consent.status = original;
+  }
+});
+
+test('pillar pages show only consent-approved pillar photos', async () => {
+  const before = await html('/our-work/basic-needs');
+  assert.ok(!before.includes('home-repair-before'), 'pending photos stay off the page');
+  assert.ok(before.includes('once consent for each one is recorded'));
+
+  const consent = photos['home-repair-after'].consent;
+  consent.status = 'approved';
+  try {
+    const after = await html('/our-work/basic-needs');
+    assert.ok(after.includes('/img/photos/home-repair-after-1280.jpg 960w'), 'real width in srcset');
+  } finally {
+    consent.status = 'pending';
+  }
+});
+
+// ------------------------------------------------------------ Inquiries
+
+test('each path ends at the inquiry form with the inquiry type filled in', async () => {
+  const expected = { donors: 'donor', universities: 'university', businesses: 'business' };
+  for (const [slug, type] of Object.entries(expected)) {
+    const page = await html(`/get-involved/${slug}`);
+    assert.match(page, new RegExp(`action="/get-involved/${slug}"`), `${slug} posts to its own page`);
+    assert.match(page, new RegExp(`<option value="${type}" selected>`), `${slug} inquiry type`);
+    assert.ok(page.includes('Filled in for you.'), `${slug} explains the pre-fill`);
+  }
+  const university = await html('/get-involved/universities');
+  assert.match(university, /data-show-when="inquiryType:university"\s*>/, 'university fields shown');
+  const donor = await html('/get-involved/donors');
+  assert.match(donor, /data-show-when="inquiryType:donor,funder"\s*>/, 'giving range shown for donors');
+  assert.match(donor, /data-show-when="inquiryType:university" hidden disabled/, 'university fields hidden');
+});
+
+test('other ways in pre-fill the general form from the link', async () => {
+  const page = await html('/get-involved?type=funder&support=financial');
+  assert.match(page, /<option value="funder" selected>/);
+  assert.match(page, /<option value="financial" selected>/);
+});
+
+test('the inquiry form requires the brief’s fields and keeps what was typed', async () => {
+  const res = await post('/get-involved', { name: 'Sam', email: 'not-an-email' });
   assert.equal(res.status, 422);
-  const html = await res.text();
-  assert.ok(html.includes('id="error-summary"'));
-  assert.ok(html.includes('Enter an email address like name@example.com.'));
-  assert.ok(html.includes('Describe the phone or equipment you would like to donate.'));
-  assert.ok(html.includes('Tick this box so we have permission to reply to you.'));
-  assert.match(html, /id="f-name"[^>]*value="Sam"/);
+  const page = await res.text();
+  for (const message of [
+    'Choose who you’re getting in touch as.',
+    'Enter an email address like name@example.com.',
+    'Enter your country, and state or province if you have one.',
+    'Choose at least one area, or “Not sure yet”.',
+    'Choose the kind of support you have in mind.',
+    'Write a short message so we know how to help.',
+    'Tick this box so we have permission to reply to you.',
+  ]) {
+    assert.ok(page.includes(message), message);
+  }
+  assert.match(page, /id="f-name"[^>]*value="Sam"/);
 });
 
-test('valid get-involved inquiry is stored and redirects to confirmation', async () => {
-  const before = (await inquiries.listInquiries()).length;
-  const res = await post('/get-involved', {
-    supportType: 'financial',
-    name: 'Alex Example',
-    email: 'alex@example.org',
-    givingRange: '100-499',
-    interests: 'education',
-    equipmentDescription: 'should be dropped',
-    message: 'I would like to support school fees.',
-    consent: 'yes',
-  });
+test('conditional fields are required only for the right inquiry types', async () => {
+  const university = await (await post('/get-involved', validInquiry({ inquiryType: 'university' }))).text();
+  assert.ok(university.includes('Enter your university.'));
+  assert.ok(university.includes('Enter your program or department.'));
+
+  const business = await (await post('/get-involved', validInquiry({ inquiryType: 'business' }))).text();
+  assert.ok(business.includes('Enter your organization’s name.'));
+
+  const equipment = await (await post('/get-involved', validInquiry({ supportType: 'equipment' }))).text();
+  assert.ok(equipment.includes('Describe the phone or equipment you would like to donate.'));
+});
+
+test('a valid path inquiry is stored with its fields and source page', async () => {
+  const res = await post('/get-involved/universities', validInquiry({
+    inquiryType: 'university',
+    university: 'Example University',
+    program: 'Information Systems',
+    supportType: 'partnership',
+    pillars: ['education', 'job-creation'],
+    sourcePage: '/somewhere-else', // ignored: the route decides the source
+  }));
   assert.equal(res.status, 303);
-  assert.equal(res.headers.get('location'), '/get-involved/thank-you?type=financial');
+  assert.equal(res.headers.get('location'), '/get-involved/thank-you?support=partnership');
 
-  const all = await inquiries.listInquiries();
-  assert.equal(all.length, before + 1);
-  const saved = all.at(-1);
-  assert.equal(saved.inquiryType, 'financial');
+  const saved = (await inquiries.listInquiries()).at(-1);
+  assert.equal(saved.sourcePage, '/get-involved/universities');
+  assert.equal(saved.inquiryType, 'university');
+  assert.equal(saved.university, 'Example University');
+  assert.equal(saved.givingRange, null, 'giving range only for donors and funders');
+  assert.deepEqual(saved.pillars, ['education', 'job-creation']);
   assert.equal(saved.status, 'New');
-  assert.equal(saved.equipmentDescription, null, 'fields for other options are not stored');
-  assert.deepEqual(saved.interests, ['education']);
-
-  const thanks = await (await get('/get-involved/thank-you?type=financial')).text();
-  assert.ok(thanks.includes('Thank you for reaching out.'));
 });
 
-test('contact form validates and confirms', async () => {
-  const bad = await post('/contact', { inquiryType: 'general' });
-  assert.equal(bad.status, 422);
-  const badHtml = await bad.text();
-  assert.ok(badHtml.includes('Enter your name.'));
-
-  const good = await post('/contact', {
-    inquiryType: 'media',
-    name: 'Jo',
-    email: 'jo@example.org',
-    message: 'Hello!',
-    consent: 'yes',
-  });
-  assert.equal(good.status, 303);
-  assert.equal(good.headers.get('location'), '/contact/thank-you');
+test('Contact uses the same inquiry form', async () => {
+  const page = await html('/contact');
+  assert.match(page, /<option value="other" selected>/);
+  const res = await post('/contact', validInquiry({ inquiryType: 'other', supportType: 'not-sure', pillars: 'not-sure' }));
+  assert.equal(res.status, 303);
+  assert.equal(res.headers.get('location'), '/contact/thank-you');
+  assert.equal((await inquiries.listInquiries()).at(-1).sourcePage, '/contact');
 });
 
 test('user input is escaped when re-rendered', async () => {
-  const res = await post('/contact', { inquiryType: 'general', name: '<script>alert(1)</script>' });
-  const html = await res.text();
-  assert.ok(!html.includes('<script>alert(1)</script>'));
-  assert.ok(html.includes('&lt;script&gt;'));
+  const page = await (await post('/contact', { name: '<script>alert(1)</script>' })).text();
+  assert.ok(!page.includes('<script>alert(1)</script>'));
+  assert.ok(page.includes('&lt;script&gt;'));
 });
 
-test('home page offers separate paths for donors, universities and businesses', async () => {
-  const html = await (await get('/')).text();
-  for (const slug of ['donors', 'universities', 'businesses']) {
-    assert.ok(html.includes(`href="/get-involved/${slug}"`), `home links to ${slug} path`);
+// ------------------------------------------------- University Project Board
+
+test('the project board lists open problems with milestone funding', async () => {
+  const board = await html('/university-projects');
+  for (const problem of projectBoard.listProblems()) {
+    assert.ok(board.includes(`href="/university-projects/${problem.slug}"`), problem.slug);
   }
+  const detail = await html('/university-projects/water-station-repair-reports');
+  assert.ok(detail.includes('Funding milestones'));
+  assert.ok(detail.includes('US$750'), 'first milestone = 30% of US$2,500');
 });
 
-test('each path ends at the inquiry form with the inquiry type filled in', async () => {
-  const expected = {
-    donors: { supportType: 'financial', partnershipType: null, heading: 'Give where it makes a practical difference.' },
-    universities: { supportType: 'partnership', partnershipType: 'university', heading: 'Bring your skills and research' },
-    businesses: { supportType: 'partnership', partnershipType: 'business', heading: 'Partner with SRCA to create lasting work.' },
-  };
-  for (const [slug, want] of Object.entries(expected)) {
-    const res = await get(`/get-involved/${slug}`);
-    assert.equal(res.status, 200, slug);
-    const html = await res.text();
-    assert.ok(html.includes(want.heading), `${slug} heading`);
-    assert.match(html, new RegExp(`action="/get-involved/${slug}"`), `${slug} form posts to its own path`);
-    assert.match(html, new RegExp(`name="supportType" value="${want.supportType}"`), `${slug} support type`);
-    assert.match(html, new RegExp(`data-support-fields="${want.supportType}"\\s*>`), `${slug} fields visible`);
-    if (want.partnershipType) {
-      assert.match(html, new RegExp(`value="${want.partnershipType}" selected`), `${slug} partnership type`);
-    }
-    assert.match(html, /aria-current="page"/, `${slug} marks Donate / Get Involved as current`);
-  }
-});
+test('a team can apply, with validation', async () => {
+  const bad = await post('/university-projects/small-business-bookkeeping', { teamName: 'Team A', teamSize: '40' });
+  assert.equal(bad.status, 422);
+  const badPage = await bad.text();
+  assert.ok(badPage.includes('Enter how many students are on the team, from 1 to 12.'));
+  assert.ok(badPage.includes('Tick this box to agree to milestone progress reports.'));
 
-test('path form errors re-render on the same path, and the path decides the type', async () => {
-  const res = await post('/get-involved/universities', { supportType: 'equipment', name: 'Sam' });
-  assert.equal(res.status, 422);
-  const html = await res.text();
-  assert.ok(html.includes('Bring your skills and research'), 'stays on the universities page');
-  assert.ok(html.includes('id="error-summary"'));
-  assert.match(html, /name="supportType" value="partnership"/, 'tampered supportType is ignored');
-});
-
-test('valid path inquiry is stored with its type and source', async () => {
-  const res = await post('/get-involved/universities', {
-    supportType: 'financial', // ignored: the path sets partnership
-    partnershipType: 'university',
-    name: 'Dr. Example',
-    email: 'faculty@example.edu',
-    organization: 'Example University',
-    message: 'Our students could run a skills workshop.',
+  const good = await post('/university-projects/small-business-bookkeeping', {
+    teamName: 'Ledger Lights',
+    teamSize: '4',
+    university: 'Example University',
+    program: 'Accounting',
+    contactName: 'Jordan R.',
+    email: 'jordan@example.edu',
+    approach: 'Co-design paper templates with employees, then test them for a month.',
+    availability: 'Winter 2027 semester',
+    milestoneAgreement: 'yes',
     consent: 'yes',
   });
-  assert.equal(res.status, 303);
-  assert.equal(res.headers.get('location'), '/get-involved/thank-you?type=partnership');
-
-  const saved = (await inquiries.listInquiries()).at(-1);
-  assert.equal(saved.inquiryType, 'partnership');
-  assert.equal(saved.partnershipType, 'university');
-  assert.equal(saved.source, 'get-involved/universities');
-  assert.equal(saved.organization, 'Example University');
+  assert.equal(good.status, 303);
+  assert.equal(good.headers.get('location'), '/university-projects/small-business-bookkeeping/applied');
+  const saved = (await projectBoard.listApplications()).at(-1);
+  assert.equal(saved.status, 'Submitted');
+  assert.equal(saved.teamSize, 4);
 });
 
-test('unknown get-involved paths return 404', async () => {
-  assert.equal((await get('/get-involved/robots')).status, 404);
+// ------------------------------------------------------------- Routing
+
+test('unknown pages and slugs return a friendly 404', async () => {
+  for (const path of ['/nope', '/our-work/robots', '/get-involved/robots', '/university-projects/robots']) {
+    const res = await get(path);
+    assert.equal(res.status, 404, path);
+  }
   assert.equal((await post('/get-involved/robots', { name: 'x' })).status, 404);
-});
-
-test('unknown pages return a friendly 404', async () => {
-  const res = await get('/nope');
-  assert.equal(res.status, 404);
-  assert.ok((await res.text()).includes('We couldn’t find that page.'));
 });
 
 test('/donate redirects to /get-involved', async () => {

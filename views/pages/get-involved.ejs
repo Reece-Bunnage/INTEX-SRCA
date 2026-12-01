@@ -1,39 +1,27 @@
 <%- include('../partials/head') %>
-<% const showForm = Boolean(selected) || Object.keys(errors).length > 0; %>
 
 <main id="main">
   <section class="page-intro">
     <div class="container">
-      <p class="eyebrow">Donate / Get Involved</p>
+      <p class="eyebrow">Get Involved</p>
       <h1 class="page-title">There’s more than one way to help.</h1>
-      <p class="page-lead">Give, offer useful equipment, or share what you know. Choose an option below to start a conversation with our team.</p>
-      <p class="path-links">
-        Or start from your situation:
-        <% audiencePaths.forEach((path, index) => { %><a href="/get-involved/<%= path.slug %>"><%= path.label %></a><%= index < audiencePaths.length - 1 ? ' · ' : '' %><% }) %>
-      </p>
+      <p class="page-lead">Choose the path that fits you. Each one ends with a short inquiry, and our team follows up by email. No payment is taken on this site.</p>
     </div>
   </section>
 
-  <section class="section section--tight" id="support-options" aria-labelledby="support-options-title">
+  <!-- Separate paths for donors, universities and businesses -->
+  <section class="section section--tight" aria-labelledby="paths-title">
     <div class="container">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">Step 1</p>
-          <h2 class="section-title" id="support-options-title">Choose how you’d like to help</h2>
-        </div>
-      </div>
+      <h2 class="subsection-title" id="paths-title">Start from your situation</h2>
       <div class="row g-4">
-        <% supportOptions.forEach((option) => { const isSelected = selected && selected.slug === option.slug; %>
+        <% audiencePaths.forEach((path) => { %>
           <div class="col-md-4">
-            <a class="support-card<%= isSelected ? ' is-selected' : '' %>"
-               href="/get-involved?type=<%= option.slug %>#inquiry"
-               data-support-card="<%= option.slug %>"
-               data-title="<%= option.title %>"
-               data-intro="<%= option.formIntro %>"<%- isSelected ? ' aria-current="true"' : '' %>>
-              <span class="icon-badge"><%- include('../partials/icon', { iconName: option.icon, size: 24 }) %></span>
-              <h3 class="support-card__title"><%= option.title %></h3>
-              <p class="support-card__text"><%= option.summary %></p>
-              <span class="support-card__cta" data-card-cta><%= isSelected ? 'Selected' : 'Choose this option' %></span>
+            <a class="support-card" href="/get-involved/<%= path.slug %>">
+              <span class="icon-badge"><%- include('../partials/icon', { iconName: path.icon, size: 24 }) %></span>
+              <span class="path-card__label"><%= path.label %></span>
+              <h3 class="support-card__title"><%= path.cardTitle %></h3>
+              <p class="support-card__text"><%= path.summary %></p>
+              <span class="support-card__cta"><%= path.cta %></span>
             </a>
           </div>
         <% }) %>
@@ -41,32 +29,57 @@
     </div>
   </section>
 
-  <section class="section" id="inquiry" aria-labelledby="inquiry-title"<%= showForm ? '' : ' hidden' %>>
+  <!-- Other ways, University Projects and Accountability -->
+  <section class="section section--tight" aria-labelledby="other-title">
     <div class="container">
-      <div class="row gy-4 gx-lg-5">
-        <div class="col-lg-4">
-          <p class="eyebrow">Step 2</p>
-          <h2 class="section-title" id="inquiry-title" tabindex="-1">Tell us a little more.</h2>
-          <p class="text-muted-srca">Our team reads every inquiry and will follow up by email.</p>
-          <div class="notice mt-4">
-            <p><strong>No payment is taken on this site.</strong> Giving options and equipment suitability are discussed directly with SRCA.</p>
+      <h2 class="subsection-title" id="other-title">Other ways to help</h2>
+      <div class="row g-3">
+        <% otherWays.forEach((way) => { %>
+          <div class="col-md-4">
+            <a class="link-tile" href="<%= way.href %>">
+              <span class="icon-badge"><%- include('../partials/icon', { iconName: way.icon, size: 22 }) %></span>
+              <span class="link-tile__title"><%= way.title %></span>
+              <span class="link-tile__text"><%= way.text %></span>
+            </a>
           </div>
+        <% }) %>
+        <div class="col-md-6">
+          <a class="link-tile" href="/university-projects">
+            <span class="icon-badge"><%- include('../partials/icon', { iconName: 'cap', size: 22 }) %></span>
+            <span class="link-tile__title">University Projects</span>
+            <span class="link-tile__text"><%= openProblemCount %> open problems for student teams, with funding released at milestones.</span>
+          </a>
         </div>
-
-        <div class="col-lg-8">
-          <%- include('../partials/support-inquiry-form') %>
+        <div class="col-md-6">
+          <a class="link-tile" href="/accountability">
+            <span class="icon-badge"><%- include('../partials/icon', { iconName: 'file', size: 22 }) %></span>
+            <span class="link-tile__title">Accountability</span>
+            <span class="link-tile__text">Where the money goes, annual reports, and governance documents.</span>
+          </a>
         </div>
       </div>
     </div>
   </section>
 
-  <% if (!showForm) { %>
-    <section class="section pt-0" data-choose-prompt>
-      <div class="container">
-        <p class="notice text-center mb-0">Choose an option above and a short inquiry form will open here.</p>
+  <!-- General inquiry form -->
+  <section class="section section--tint" id="inquiry" aria-labelledby="inquiry-title">
+    <div class="container">
+      <div class="row gy-4 gx-lg-5">
+        <div class="col-lg-4">
+          <p class="eyebrow">Start a conversation</p>
+          <h2 class="section-title" id="inquiry-title" tabindex="-1">Send us an inquiry.</h2>
+          <ol class="next-steps">
+            <li>Send a short inquiry.</li>
+            <li>Our team reads it and replies by email.</li>
+            <li>Together, we work out what fits.</li>
+          </ol>
+        </div>
+        <div class="col-lg-8">
+          <%- include('../partials/inquiry-form') %>
+        </div>
       </div>
-    </section>
-  <% } %>
+    </div>
+  </section>
 </main>
 
 <%- include('../partials/footer') %>

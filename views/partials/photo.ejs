@@ -1,0 +1,11 @@
+<%
+  // A consent-approved photo from data/photos.js, or an illustration if the
+  // photo is missing or not approved.
+  // include('photo', { photo, sizes, fallbackSrc, fallbackAlt, className, eager })
+  const imgClass = locals.className || '';
+%>
+<% if (locals.photo) { %>
+  <img class="<%= imgClass %>" src="<%= photo.src %>" srcset="<%= photo.srcset %>" sizes="<%= locals.sizes || '100vw' %>" width="<%= photo.width %>" height="<%= photo.height %>" alt="<%= photo.alt %>"<%- locals.eager ? ' fetchpriority="high"' : ' loading="lazy"' %> decoding="async">
+<% } else { %>
+  <img class="<%= imgClass %>" src="<%= fallbackSrc %>" width="640" height="440" alt="<%= fallbackAlt %>"<%- locals.eager ? '' : ' loading="lazy"' %>>
+<% } %>

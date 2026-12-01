@@ -1,0 +1,159 @@
+<%- include('../partials/head') %>
+
+<main id="main">
+  <section class="page-intro">
+    <div class="container">
+      <nav class="breadcrumb-trail" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="/our-work">Our Work</a></li>
+          <li aria-current="page"><%= pillar.title %></li>
+        </ol>
+      </nav>
+      <div class="row gy-4 gx-lg-5 align-items-center">
+        <div class="col-lg-6">
+          <p class="eyebrow">Pillar <%= pillar.number %></p>
+          <h1 class="page-title"><%= pillar.title %></h1>
+          <p class="page-lead"><%= pillar.intro %></p>
+        </div>
+        <div class="col-lg-6">
+          <figure class="story__art m-0">
+            <img src="<%= pillar.image %>" width="640" height="440" alt="<%= pillar.imageAlt %>">
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Results -->
+  <% if (stat) { %>
+    <section class="section section--tight" aria-labelledby="results-title">
+      <div class="container">
+        <div class="pillar-result">
+          <h2 class="visually-hidden" id="results-title">Results</h2>
+          <p class="pillar-result__value"><%= stat.value %></p>
+          <div>
+            <p class="pillar-result__label"><%= stat.label %></p>
+            <p class="pillar-result__note"><%= stat.note %> From approved field entries, <%= results.period %>, as of <%= results.asOf %>.</p>
+          </div>
+          <span class="demo-tag">Demo data</span>
+        </div>
+      </div>
+    </section>
+  <% } %>
+
+  <!-- Goals -->
+  <section class="section" aria-labelledby="goals-title">
+    <div class="container">
+      <div class="row gy-4 gx-lg-5">
+        <div class="col-lg-4">
+          <p class="eyebrow">Goals</p>
+          <h2 class="section-title" id="goals-title">What we’re working toward</h2>
+          <span class="placeholder-chip">Proposed goals · awaiting SRCA confirmation</span>
+        </div>
+        <div class="col-lg-8">
+          <ol class="goal-list">
+            <% pillar.goals.forEach((goal) => { %>
+              <li><%= goal %></li>
+            <% }) %>
+          </ol>
+          <div class="notice mt-4">
+            <p><strong>How support helps.</strong> <%= pillar.howSupportHelps %></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Projects (and businesses for job creation) -->
+  <section class="section section--tint" aria-labelledby="projects-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow"><%= pillar.slug === 'job-creation' ? 'Businesses' : 'Projects' %></p>
+          <h2 class="section-title" id="projects-title"><%= pillar.slug === 'job-creation' ? 'SRCA businesses' : 'Where this work happens' %></h2>
+        </div>
+        <a class="link-arrow" href="/impact">See everything on the impact map</a>
+      </div>
+      <div class="row g-4">
+        <% places.forEach((place) => { %>
+          <div class="col-md-6 col-lg-4">
+            <%- include('../partials/place-card', { place, anchor: false }) %>
+          </div>
+        <% }) %>
+      </div>
+      <p class="results-note">Photos of projects come from approved field entries. Until then, illustrations stand in.</p>
+    </div>
+  </section>
+
+  <!-- Photos (only those with recorded consent) -->
+  <section class="section pb-0" aria-labelledby="photos-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Photos</p>
+          <h2 class="section-title" id="photos-title">From the field</h2>
+        </div>
+      </div>
+      <% if (pillarPhotos.approved.length) { %>
+        <div class="row g-4">
+          <% pillarPhotos.approved.forEach((photo) => { %>
+            <div class="col-md-6">
+              <figure class="photo-frame">
+                <%- include('../partials/photo', { photo, sizes: '(min-width: 768px) 50vw, 100vw' }) %>
+                <figcaption><%= photo.caption %> Shared with consent.</figcaption>
+              </figure>
+            </div>
+          <% }) %>
+        </div>
+      <% } else { %>
+        <p class="notice mb-0">Photos from this work will appear here once consent for each one is recorded.</p>
+      <% } %>
+    </div>
+  </section>
+
+  <!-- Success stories -->
+  <section class="section" aria-labelledby="stories-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Success stories</p>
+          <h2 class="section-title" id="stories-title">Everyday progress, told with care</h2>
+        </div>
+        <span class="demo-tag">Demo stories · fictional</span>
+      </div>
+      <div class="row g-4">
+        <% stories.forEach((story) => { %>
+          <div class="col-lg-8">
+            <article class="story-card">
+              <h3><%= story.title %></h3>
+              <p><%= story.body %></p>
+            </article>
+          </div>
+        <% }) %>
+      </div>
+      <p class="story__note mt-4">Real stories are anonymous or shared with recorded consent, including a guardian’s consent for any child. We never publish children’s names or home locations.</p>
+    </div>
+  </section>
+
+  <!-- Other pillars -->
+  <section class="section pt-0" aria-labelledby="more-title">
+    <div class="container">
+      <h2 class="subsection-title" id="more-title">More of our work</h2>
+      <div class="row g-4">
+        <% otherPillars.forEach((other) => { %>
+          <div class="col-md-6">
+            <a class="link-tile" href="/our-work/<%= other.slug %>">
+              <span class="icon-badge"><%- include('../partials/icon', { iconName: other.icon, size: 22 }) %></span>
+              <span class="link-tile__title"><%= other.title %></span>
+              <span class="link-tile__text"><%= other.summary %></span>
+            </a>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </section>
+
+  <%- include('../partials/cta-band') %>
+</main>
+
+<%- include('../partials/footer') %>
