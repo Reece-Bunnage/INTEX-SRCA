@@ -4,100 +4,135 @@
   <section class="page-intro">
     <div class="container">
       <p class="eyebrow">About Us</p>
-      <h1 class="page-title">Built around people. Rooted in care.</h1>
-      <p class="page-lead">Solomon Rise &amp; Care Association (SRCA) supports communities in the Solomon Islands through education, basic human needs such as clean water and shelter, and job creation.</p>
+      <h1 class="page-title">Helping families build lives with dignity and self-reliance.</h1>
+      <p class="page-lead">Solomon Rise and Care Association (SRCA) supports families in the Solomon Islands through education, safer homes, clean water, and humanitarian assistance.</p>
     </div>
   </section>
 
-  <!-- Vision, mission and values -->
-  <section class="section section--tint" aria-labelledby="mission-title">
+  <section class="section pt-0">
     <div class="container">
-      <div class="row gy-4 gx-lg-5">
+      <div class="row gy-5 gx-lg-5 align-items-center">
         <div class="col-lg-6 about-copy">
           <h2>Who we are</h2>
-          <p>SRCA is a nonprofit organization. We work alongside communities, field officers, and supporters to meet everyday needs and keep a clear record of the progress made together.</p>
-
-          <h2>Why we exist</h2>
-          <p>School fees, distance to clean water, and a lack of steady work can hold families back. Practical, well-documented support can remove some of those barriers, and show supporters exactly where their help goes.</p>
+          <p>SRCA is a nonprofit organization based in Honiara. It works to support vulnerable families and communities through practical help and local service.</p>
 
           <h2>Our mission</h2>
-          <p>To work alongside communities in the Solomon Islands to expand access to learning, clean water and shelter, and opportunities to earn.</p>
+          <p>SRCA’s mission is to help families access education, safe and dignified housing, clean water, and support during emergencies. Its work is guided by faith, humility, and a goal of lasting change, one family at a time.</p>
 
-          <span class="placeholder-chip">Mission wording proposed · awaiting SRCA review</span>
+          <h2>Who receives support?</h2>
+          <p>The company profile says SRCA primarily serves members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands. It may also assist others in the wider community when directed by Church leadership.</p>
         </div>
         <div class="col-lg-6">
-          <h3 class="subsection-title">Core values <span class="status-chip status-chip--draft ms-2">From the SR&amp;C Company Profile</span></h3>
-          <div class="row g-3">
-            <% organization.values.forEach((value) => { %>
-              <div class="col-sm-6">
-                <article class="value-card">
-                  <h4><%= value.title %></h4>
-                  <p><%= value.text %></p>
-                </article>
-              </div>
-            <% }) %>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- How SR&amp;C is organized -->
-  <section class="section" aria-labelledby="organization-title">
-    <div class="container">
-      <div class="row gy-4 gx-lg-5 align-items-center mb-4">
-        <div class="col-lg-6">
-          <p class="eyebrow">How we are organized</p>
-          <h2 class="section-title" id="organization-title">Leadership, legal status and partners</h2>
-          <ul class="structure-list">
-            <% organization.structure.forEach((item) => { %>
-              <li><strong><%= item.title %>.</strong> <%= item.text %></li>
-            <% }) %>
-          </ul>
-        </div>
-        <div class="col-lg-6">
-          <figure class="photo-frame">
-            <%- include('../partials/photo', { photo: team.photo, hint: team.hint, sizes: '(min-width: 992px) 50vw, 100vw' }) %>
-            <% if (team.photo) { %><figcaption><%= team.photo.caption %> Shared with consent.</figcaption><% } %>
+          <figure class="about-art">
+            <img src="/img/scene-pavilion.svg" width="640" height="440" alt="Illustration of two adults talking at a community learning pavilion near the sea.">
           </figure>
         </div>
       </div>
-      <div class="row g-4">
-        <div class="col-md-4">
-          <article class="value-card">
-            <h3>Community first</h3>
-            <p>Listen to local priorities and build with people, not for them.</p>
-          </article>
-        </div>
-        <div class="col-md-4">
-          <article class="value-card">
-            <h3>Care and dignity</h3>
-            <p>Tell stories respectfully, protect privacy, and use images only with permission.</p>
-          </article>
-        </div>
-        <div class="col-md-4">
-          <article class="value-card">
-            <h3>Accountability</h3>
-            <p>Document the work and review results before sharing them publicly.</p>
-          </article>
+    </div>
+  </section>
+
+  <section class="section section--tint" aria-labelledby="values-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">What guides our work</p>
+          <h2 class="section-title" id="values-title">Our values</h2>
         </div>
       </div>
-      <div class="notice mt-4">
-        <p><strong>Who we serve.</strong> <%= organization.beneficiaries %></p>
+      <div class="row g-4">
+        <div class="col-md-6 col-lg-4">
+          <article class="value-card">
+            <h3>Faith in action</h3>
+            <p>We put our faith into service and care for others.</p>
+          </article>
+        </div>
+        <div class="col-md-6 col-lg-4">
+          <article class="value-card">
+            <h3>Compassion</h3>
+            <p>We listen with empathy and treat people with respect.</p>
+          </article>
+        </div>
+        <div class="col-md-6 col-lg-4">
+          <article class="value-card">
+            <h3>Integrity</h3>
+            <p>Honesty and accountability guide our decisions.</p>
+          </article>
+        </div>
+        <div class="col-md-6 col-lg-4">
+          <article class="value-card">
+            <h3>Self-reliance</h3>
+            <p>We support families in building the ability to sustain their progress.</p>
+          </article>
+        </div>
+        <div class="col-md-6 col-lg-4">
+          <article class="value-card">
+            <h3>Family-centered support</h3>
+            <p>We believe strong families help build strong communities.</p>
+          </article>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- Pillars and people -->
-  <section class="section pt-0" aria-labelledby="pillars-title">
+  <section class="section" aria-labelledby="areas-title">
     <div class="container">
-      <div class="row gy-4 gx-lg-5 align-items-center">
-        <div class="col-lg-8">
+      <div class="section-head">
+        <div>
           <p class="eyebrow">What we do</p>
-          <h2 class="section-title" id="areas-title">Three areas of work</h2>
+          <h2 class="section-title" id="areas-title">Four areas of support</h2>
         </div>
       </div>
-      <%- include('../partials/focus-areas') %>
+      <div class="row g-4">
+        <div class="col-md-6 col-xl-3">
+          <article class="area-card">
+            <h3>Education</h3>
+            <p>Tuition support for children and youth from nursery through Form 7, with school essentials for families in genuine need. SRCA also supports mentoring and, where possible, further education and vocational training.</p>
+          </article>
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <article class="area-card">
+            <h3>Safer homes</h3>
+            <p>Home repairs and improvements help vulnerable families create safer, cleaner, and more livable homes, including strengthening homes against natural disasters.</p>
+          </article>
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <article class="area-card">
+            <h3>Clean water and sanitation</h3>
+            <p>Water tanks, washing sinks, and sanitation support help families access safe water and practice healthier hygiene.</p>
+          </article>
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <article class="area-card">
+            <h3>Humanitarian assistance</h3>
+            <p>Emergency aid supports families during disasters and difficult circumstances, including widows, older adults, and families with disabilities.</p>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tint" aria-labelledby="accountability-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">How the work is guided</p>
+          <h2 class="section-title" id="accountability-title">Local needs and careful stewardship.</h2>
+        </div>
+      </div>
+      <div class="row g-4">
+        <div class="col-lg-6">
+          <article class="value-card">
+            <h3>Community-based decisions</h3>
+            <p>SRCA’s profile says local Church leaders, Relief Society sisters, and ministering assignments help identify needs. A committee guides decisions in consultation with donors and partners.</p>
+          </article>
+        </div>
+        <div class="col-lg-6">
+          <article class="value-card">
+            <h3>Financial accountability</h3>
+            <p>The profile says SRCA uses cash-based accounting, submits monthly reports to donors and authorities, and reviews and approves expenditures.</p>
+          </article>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -105,24 +140,37 @@
     <div class="container">
       <div class="section-head">
         <div>
-          <p class="eyebrow">Our story and people</p>
-          <h2 class="section-title" id="people-title">History, leadership and partners</h2>
+          <p class="eyebrow">Our organization</p>
+          <h2 class="section-title" id="people-title">More about SRCA</h2>
         </div>
       </div>
       <div class="row g-4">
-        <% [
-          ['History', 'How and when SRCA began, and the milestones since.'],
-          ['Leadership', 'The people who guide SRCA, with their roles.'],
-          ['Partners', 'Organizations SRCA works with, shared with their permission.'],
-        ].forEach(([title, description]) => { %>
-          <div class="col-md-4">
-            <article class="placeholder-card">
-              <span class="placeholder-chip">Awaiting SRCA confirmation</span>
-              <h3><%= title %></h3>
-              <p><%= description %> This space stays empty until SRCA confirms the details. We won’t publish names, biographies, or endorsements before then.</p>
-            </article>
-          </div>
-        <% }) %>
+        <div class="col-md-6 col-xl-3">
+          <article class="placeholder-card">
+            <span class="placeholder-chip">Awaiting SRCA confirmation</span>
+            <h3>History</h3>
+            <p>The company profile does not include when SRCA began or its key milestones.</p>
+          </article>
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <article class="placeholder-card">
+            <span class="placeholder-chip">Awaiting SRCA confirmation</span>
+            <h3>Board and leadership</h3>
+            <p>The profile describes committee-based decisions but does not list board members or leaders by name and role.</p>
+          </article>
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <article class="value-card">
+            <h3>Legal status</h3>
+            <p>The profile lists SRCA as a nonprofit under <strong>CT 134 of 2026</strong> and the <strong>Charitable Trust Act</strong>.</p>
+          </article>
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <article class="value-card">
+            <h3>Acknowledged supporters</h3>
+            <p>The profile thanks the Lindley Family, The Church of Jesus Christ of Latter-day Saints, local Church leaders, Relief Society sisters, volunteers, and community members.</p>
+          </article>
+        </div>
       </div>
     </div>
   </section>
