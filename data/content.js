@@ -274,27 +274,32 @@ const inquiryTypes = [
 const supportTypes = [
   {
     value: 'financial',
-    label: 'Financial gift',
+    label: 'Donate funds',
     confirmation: 'Our team will be in touch by email to talk through giving options. No payment is taken on this site.',
   },
   {
     value: 'equipment',
-    label: 'Phone or equipment donation',
+    label: 'Offer phones or equipment',
     confirmation: 'We’ll review what you described. If it suits current needs, we’ll email donation instructions. Please hold on to the item until you hear from us.',
   },
   {
     value: 'skills',
-    label: 'Skills, volunteering or mentoring',
+    label: 'Volunteer or offer expertise',
     confirmation: 'Our team will be in touch to talk about how your skills could help.',
   },
   {
     value: 'partnership',
-    label: 'Partnership or project',
+    label: 'Explore a partnership',
     confirmation: 'Our team will be in touch to talk about how we might work together.',
   },
   {
+    value: 'proposal',
+    label: 'Submit a funding proposal',
+    confirmation: 'Our team will review your summary and follow up. For student applications, use the University Projects page.',
+  },
+  {
     value: 'not-sure',
-    label: 'Not sure yet',
+    label: 'Something else / not sure yet',
     confirmation: 'Our team will be in touch to talk about what might fit.',
   },
 ];
