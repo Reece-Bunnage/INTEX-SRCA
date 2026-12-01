@@ -158,6 +158,118 @@ const supportOptions = [
   },
 ];
 
+// Audience paths: separate starting points for donors, universities and
+// businesses (/get-involved/<slug>). Each ends at the inquiry form with the
+// inquiry type already filled in from supportType / partnershipType.
+const audiencePaths = [
+  {
+    slug: 'donors',
+    icon: 'heart',
+    label: 'For donors',
+    cardTitle: 'Individuals and families',
+    summary: 'Give toward school fees, clean water, or local jobs.',
+    cta: 'Start as a donor',
+    heading: 'Give where it makes a practical difference.',
+    lead: 'Gifts from individuals and families can support school fees, clean water and shelter, and local jobs. Start with a short inquiry and our team will follow up about giving options.',
+    supportType: 'financial',
+    partnershipType: '',
+    chosenLabel: 'An individual donor',
+    formHeading: 'Tell us what you have in mind.',
+    formIntro:
+      'You don’t need to decide on an amount yet. Our team will follow up about giving options.',
+    organizationHint: 'Only if you’re giving through a family foundation, church or group.',
+    messageHint: 'Which work interests you most? Anything we should know?',
+    waysTitle: 'Where your gift can help',
+    waysNote: null,
+    ways: focusAreas.map((area) => ({ icon: area.icon, title: area.title, text: area.summary })),
+    aside: {
+      text: 'Have a phone or equipment to give instead?',
+      linkText: 'Donate equipment',
+      href: '/get-involved?type=equipment#inquiry',
+    },
+  },
+  {
+    slug: 'universities',
+    icon: 'cap',
+    label: 'For universities',
+    cardTitle: 'Universities and student groups',
+    summary: 'Share expertise, mentor, or explore research and service projects.',
+    cta: 'Start as a university',
+    heading: 'Bring your skills and research to community priorities.',
+    lead: 'Faculty, departments and student groups can share expertise, mentor, or explore research and service projects with SRCA. Start a conversation about what might fit.',
+    supportType: 'partnership',
+    partnershipType: 'university',
+    chosenLabel: 'A university or student group',
+    formHeading: 'Start a university conversation.',
+    formIntro:
+      'Tell us who you are and what you’d like to offer. Our team will reply to talk about what fits.',
+    organizationHint: 'Your university, department or student group.',
+    messageHint: 'What skills or projects could you offer, and when?',
+    waysTitle: 'Ideas to start a conversation',
+    waysNote: 'Ideas only · SRCA will confirm what fits',
+    ways: [
+      {
+        icon: 'people',
+        title: 'Skills workshops and mentoring',
+        text: 'Share practical expertise, such as teaching, health, engineering or business, in person or remotely.',
+      },
+      {
+        icon: 'book',
+        title: 'Student projects',
+        text: 'Explore service-learning or capstone projects that respond to a need SRCA identifies.',
+      },
+      {
+        icon: 'review',
+        title: 'Research partnerships',
+        text: 'Discuss research that goes through ethical review and protects community consent and privacy.',
+      },
+    ],
+    aside: null,
+  },
+  {
+    slug: 'businesses',
+    icon: 'building',
+    label: 'For businesses',
+    cardTitle: 'Companies and local enterprises',
+    summary: 'Partner on job creation, share professional skills, or donate equipment.',
+    cta: 'Start as a business',
+    heading: 'Partner with SRCA to create lasting work.',
+    lead: 'Businesses can support local job creation, share professional skills, or donate equipment our field team can use. Start a conversation about a partnership that fits.',
+    supportType: 'partnership',
+    partnershipType: 'business',
+    chosenLabel: 'A business',
+    formHeading: 'Start a business conversation.',
+    formIntro:
+      'Tell us about your company and the partnership you have in mind. Our team will reply to talk about what fits.',
+    organizationHint: 'Your company or organization name.',
+    messageHint: 'What kind of partnership do you have in mind?',
+    waysTitle: 'Ways businesses can help',
+    waysNote: 'Ideas only · SRCA will confirm what fits',
+    ways: [
+      {
+        icon: 'briefcase',
+        title: 'Support local jobs',
+        text: 'Explore partnerships that help local businesses start, grow and employ people.',
+      },
+      {
+        icon: 'people',
+        title: 'Share professional skills',
+        text: 'Offer expertise in areas such as finance, operations or technology.',
+      },
+      {
+        icon: 'phone',
+        title: 'Donate equipment',
+        text: 'Offer phones or other equipment. SRCA checks what suits current needs before anything is sent.',
+      },
+    ],
+    aside: {
+      text: 'Ready to offer phones or equipment?',
+      linkText: 'Donate equipment',
+      href: '/get-involved?type=equipment#inquiry',
+    },
+  },
+];
+
 const givingRanges = [
   { value: 'discuss', label: 'Prefer to discuss' },
   { value: 'under-100', label: 'Under $100' },
@@ -206,6 +318,7 @@ module.exports = {
   projects,
   stories,
   supportOptions,
+  audiencePaths,
   givingRanges,
   interestAreas,
   partnershipTypes,

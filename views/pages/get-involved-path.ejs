@@ -1,0 +1,71 @@
+<%- include('../partials/head') %>
+
+<main id="main">
+  <section class="page-intro">
+    <div class="container">
+      <nav class="breadcrumb-trail" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="/get-involved">Donate / Get Involved</a></li>
+          <li aria-current="page"><%= audiencePath.label %></li>
+        </ol>
+      </nav>
+      <p class="eyebrow"><%= audiencePath.cardTitle %></p>
+      <h1 class="page-title"><%= audiencePath.heading %></h1>
+      <p class="page-lead"><%= audiencePath.lead %></p>
+      <div class="hero__actions mt-4">
+        <a class="btn btn-primary btn-lg" href="#inquiry">Start your inquiry <%- include('../partials/icon', { iconName: 'arrow', size: 18 }) %></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section pt-3" aria-labelledby="ways-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Ways to help</p>
+          <h2 class="section-title" id="ways-title"><%= audiencePath.waysTitle %></h2>
+        </div>
+        <% if (audiencePath.waysNote) { %><span class="placeholder-chip"><%= audiencePath.waysNote %></span><% } %>
+      </div>
+      <div class="row g-4">
+        <% audiencePath.ways.forEach((way) => { %>
+          <div class="col-md-4">
+            <article class="value-card">
+              <span class="icon-badge"><%- include('../partials/icon', { iconName: way.icon, size: 22 }) %></span>
+              <h3><%= way.title %></h3>
+              <p><%= way.text %></p>
+            </article>
+          </div>
+        <% }) %>
+      </div>
+      <% if (audiencePath.aside) { %>
+        <p class="path-aside"><%= audiencePath.aside.text %> <a class="link-arrow" href="<%= audiencePath.aside.href %>"><%= audiencePath.aside.linkText %></a></p>
+      <% } %>
+    </div>
+  </section>
+
+  <section class="section section--tint" id="inquiry" aria-labelledby="inquiry-title">
+    <div class="container">
+      <div class="row gy-4 gx-lg-5">
+        <div class="col-lg-4">
+          <p class="eyebrow">Start a conversation</p>
+          <h2 class="section-title" id="inquiry-title" tabindex="-1"><%= audiencePath.formHeading %></h2>
+          <ol class="next-steps">
+            <li>Send a short inquiry.</li>
+            <li>Our team reads it and replies by email.</li>
+            <li>Together, we work out what fits.</li>
+          </ol>
+          <div class="notice mt-4">
+            <p><strong>No payment is taken on this site.</strong> Giving options and partnerships are discussed directly with SRCA.</p>
+          </div>
+        </div>
+
+        <div class="col-lg-8">
+          <%- include('../partials/support-inquiry-form') %>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>"Teach a man to fish" mockups · SRCA (draft)</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Lora:ital,wght@0,500;0,600;0,700;1,600&family=Source+Sans+3:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--srca-cream); color: var(--srca-ink); font-family: var(--srca-font-body); line-height: 1.5; }
+    main { max-width: 1240px; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+    h1 { font-family: var(--srca-font-heading); font-size: 2.2rem; margin: 0 0 .5rem; }
+    .lede { color: var(--srca-muted); max-width: 46rem; margin: 0 0 2.5rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 1.5rem; }
+    .card { background: var(--srca-paper); border: 1px solid var(--srca-line); border-radius: var(--srca-radius-lg); overflow: hidden; display: flex; flex-direction: column; }
+    .hero { display: grid; place-items: center; min-height: 360px; padding: 2rem 1.5rem; }
+    .hero svg { width: 100%; max-width: 300px; height: auto; display: block; }
+    .hero--a { background: #f6f1e4; }
+    .hero--b { background: #f8eedb; }
+    .hero--b svg { max-width: 360px; }
+    .hero--c { background: #0b2a4a; }
+    .body { padding: 1.25rem 1.5rem 1.5rem; display: flex; flex-direction: column; gap: .9rem; flex: 1; }
+    .tag { font-size: .75rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--srca-terracotta); margin: 0; }
+    h2 { font-family: var(--srca-font-heading); font-size: 1.4rem; margin: -.4rem 0 0; }
+    .body p { margin: 0; color: var(--srca-muted); }
+    .label { font-size: .75rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--srca-muted); margin-bottom: .35rem; }
+    .small-row { display: flex; align-items: center; gap: 1.25rem; padding: .9rem 1rem; border: 1px solid var(--srca-line); border-radius: var(--srca-radius); background: #fff; }
+    .small-row svg { height: 56px; width: auto; }
+    .small-row--dark { background: var(--srca-forest-dark); border-color: transparent; }
+    .swatches { display: flex; gap: .4rem; }
+    .swatches span { width: 1.4rem; height: 1.4rem; border-radius: 50%; border: 1px solid rgb(0 0 0 / .12); }
+    footer { margin-top: 3rem; color: var(--srca-muted); font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+
+      <!-- B: Modern minimal, horizontal ----------------------------------- -->
+      <symbol id="mock-b" viewBox="0 0 390 140">
+        <g fill="none" stroke-linecap="round">
+          <path d="M20 120C38 72 78 32 122 22" stroke="#233c31" stroke-width="6"/>
+          <path d="M122 22v48" stroke="#233c31" stroke-width="2"/>
+        </g>
+        <path d="M122 70a18 18 0 0 1 0 30 18 18 0 0 1 0-30Z" fill="#a24730"/>
+        <path d="M122 98l-10 16h20Z" fill="#a24730"/>
+        <circle cx="122" cy="78" r="2.2" fill="#f8eedb"/>
+        <path d="M156 32v76" stroke="#233c31" stroke-width="1.5" opacity=".35"/>
+        <text font-family="Lora, Georgia, serif" font-style="italic" font-weight="600" font-size="34" fill="#233c31">
+          <tspan x="176" y="64">Teach a man</tspan>
+          <tspan x="176" y="106">to <tspan fill="#a24730">fish.</tspan></tspan>
+        </text>
+      </symbol>
+
+
+      <!-- D: A + B mix. B's minimal drawing and palette inside a round seal.
+           Saved for later; the same seal is in views/partials/logo-seal.ejs. -->
+      <symbol id="mock-d-scene" viewBox="14 14 112 112">
+        <g fill="none" stroke-linecap="round">
+          <path d="M30 104C44 68 72 42 104 36" stroke="#233c31" stroke-width="5"/>
+          <path d="M104 36v28" stroke="#233c31" stroke-width="1.8"/>
+          <path d="M36 113q7-4 14 0t14 0 14 0 14 0" stroke="#a24730" stroke-width="2" opacity=".55"/>
+        </g>
+        <path d="M104 64a13 13 0 0 1 0 22 13 13 0 0 1 0-22Z" fill="#a24730"/>
+        <path d="M104 84l-7 11h14Z" fill="#a24730"/>
+        <circle cx="104" cy="70" r="1.7" fill="#f8eedb"/>
+      </symbol>
+      <symbol id="mock-d-mark" viewBox="0 0 140 140">
+        <circle cx="70" cy="70" r="66" fill="#fffaf0"/>
+        <circle cx="70" cy="70" r="64" fill="none" stroke="#233c31" stroke-width="3"/>
+        <circle cx="70" cy="70" r="57" fill="none" stroke="#233c31" stroke-width="1" opacity=".45"/>
+        <use href="#mock-d-scene" x="14" y="14" width="112" height="112"/>
+      </symbol>
+      <symbol id="mock-d" viewBox="0 0 430 140">
+        <use href="#mock-d-mark" width="140" height="140"/>
+        <path d="M164 30v80" stroke="#233c31" stroke-width="1.5" opacity=".35"/>
+        <text font-family="Lora, Georgia, serif" font-style="italic" font-weight="600" font-size="33" fill="#233c31">
+          <tspan x="184" y="60">Teach a man</tspan>
+          <tspan x="184" y="97">to <tspan fill="#a24730">fish.</tspan></tspan>
+        </text>
+        <text x="185" y="122" font-family="Source Sans 3, Arial, sans-serif" font-weight="700" font-size="10.5" letter-spacing="3" fill="#a24730">FEED HIM FOR A LIFETIME</text>
+      </symbol>
+      <symbol id="mock-d-badge" viewBox="0 0 200 200">
+        <path id="d-top" d="M25 100a75 75 0 0 1 150 0" fill="none"/>
+        <path id="d-bot" d="M16 100a84 84 0 0 0 168 0" fill="none"/>
+        <circle cx="100" cy="100" r="96" fill="#fffaf0"/>
+        <circle cx="100" cy="100" r="92" fill="none" stroke="#233c31" stroke-width="3.5"/>
+        <circle cx="100" cy="100" r="70" fill="none" stroke="#233c31" stroke-width="1" opacity=".45"/>
+        <text font-family="Lora, Georgia, serif" font-style="italic" font-weight="600" font-size="18" letter-spacing="1" fill="#233c31">
+          <textPath href="#d-top" startOffset="50%" text-anchor="middle">Teach a man to <tspan fill="#a24730">fish</tspan></textPath>
+        </text>
+        <text font-family="Source Sans 3, Arial, sans-serif" font-weight="700" font-size="9.5" letter-spacing="2.6" fill="#a24730">
+          <textPath href="#d-bot" startOffset="50%" text-anchor="middle">FEED HIM FOR A LIFETIME</textPath>
+        </text>
+        <circle cx="24" cy="100" r="2.2" fill="#a24730"/>
+        <circle cx="176" cy="100" r="2.2" fill="#a24730"/>
+        <use href="#mock-d-scene" x="36" y="36" width="128" height="128"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <main>
+    <h1>"Teach a man to fish"</h1>
+    <p class="lede">Mockup B is the logo now used in the site header and footer. Mockup D is saved for later use. Each is shown large, then at header size.</p>
+
+    <div class="grid">
+      <article class="card">
+        <div class="hero hero--b"><svg viewBox="0 0 390 140"><use href="#mock-b"/></svg></div>
+        <div class="body">
+          <p class="tag">Mockup B · in use on the site</p>
+          <h2>Modern minimal</h2>
+          <p>One bold sweep for the rod, a straight line and a simple geometric fish, with the phrase set beside it in italic serif and "fish." in terracotta. Calm and editorial, and it fits the site's current cream-and-terracotta look. It is wide, so it sits naturally in a header.</p>
+          <div class="swatches" title="Palette"><span style="background:#233c31"></span><span style="background:#a24730"></span><span style="background:#f8eedb"></span></div>
+          <div><div class="label">Header size</div><div class="small-row"><svg viewBox="0 0 390 140"><use href="#mock-b"/></svg></div></div>
+        </div>
+      </article>
+      <article class="card">
+        <div class="hero hero--b"><svg viewBox="0 0 430 140" style="max-width:380px"><use href="#mock-d"/></svg></div>
+        <div class="body">
+          <p class="tag">Mockup D · saved for later</p>
+          <h2>Minimal seal</h2>
+          <p>B's clean drawing, single-sweep rod, geometric terracotta fish and italic serif phrase, set inside a round seal with a soft wave. The main version sits side by side for headers and letterheads, with "feed him for a lifetime" tucked under the phrase. The stamp version wraps the words around the seal, for shirts, stickers and social media.</p>
+          <div class="swatches" title="Palette"><span style="background:#233c31"></span><span style="background:#a24730"></span><span style="background:#f8eedb"></span><span style="background:#fffaf0"></span></div>
+          <div><div class="label">Stamp version</div><div class="small-row" style="justify-content:center;background:#f8eedb"><svg viewBox="0 0 200 200" style="height:170px"><use href="#mock-d-badge"/></svg></div></div>
+          <div><div class="label">Header size</div><div class="small-row"><svg viewBox="0 0 430 140"><use href="#mock-d"/></svg></div></div>
+        </div>
+      </article>
+
+    </div>
+
+    <footer>Mockup B's rod and fish are live in the site header and footer (<code>views/partials/logo-mark.ejs</code>). Mockup D's seal is saved in <code>views/partials/logo-seal.ejs</code> but not used yet. This page is <code>public/fish-mockups.html</code>.</footer>
+  </main>
+</body>
+</html>

@@ -302,9 +302,14 @@ img {
 
 .brand__mark {
   flex-shrink: 0;
-  width: 2.6rem;
-  height: 2.6rem;
-  color: var(--srca-primary);
+  width: 3.3rem;
+  height: 2.9rem;
+}
+
+/* Footer uses the round seal version of the logo */
+.brand__mark--seal {
+  width: 3.75rem;
+  height: 3.75rem;
 }
 
 .brand__text {
@@ -314,15 +319,24 @@ img {
 }
 
 .brand__name {
-  font-size: 1.6rem;
+  font-family: var(--srca-font-heading);
+  font-size: 1.55rem;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 
+/* Tagline: "Teach a man to fish", italic serif with "fish" in terracotta */
 .brand__full {
-  margin-top: 0.2rem;
-  font-size: 0.72rem;
-  color: var(--srca-text-muted);
+  margin-top: 0.25rem;
+  font-family: var(--srca-font-heading);
+  font-size: 1rem;
+  font-style: italic;
+  font-weight: 600;
+  color: var(--srca-text);
+}
+
+.brand__accent {
+  color: var(--srca-accent);
 }
 
 .menu-toggle {
@@ -628,6 +642,176 @@ img {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
+}
+
+/* Get involved paths (home) */
+.paths {
+  padding-bottom: var(--srca-section-space);
+}
+
+.paths__panel {
+  --srca-focus: var(--srca-sun);
+  padding: clamp(1.5rem, 4vw, 3rem);
+  border-radius: var(--srca-radius-lg);
+  background: var(--srca-primary);
+  color: var(--srca-on-primary);
+}
+
+.paths__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 3rem;
+  margin-bottom: 2rem;
+}
+
+.paths .eyebrow {
+  color: var(--srca-sun);
+}
+
+.paths .section-title {
+  margin: 0;
+  color: var(--srca-on-primary);
+}
+
+.paths__lead {
+  max-width: 28rem;
+  margin: 0;
+  color: #e3ebe0;
+}
+
+.path-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 1.6rem;
+  border: 2px solid transparent;
+  border-radius: var(--srca-radius-lg);
+  background: var(--srca-paper);
+  color: var(--srca-text);
+  text-decoration: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.path-card:hover {
+  border-color: var(--srca-sun);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.18);
+  color: var(--srca-text);
+}
+
+.path-card__label {
+  margin-top: 1.1rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--srca-accent);
+}
+
+.path-card__title {
+  margin: 0.4rem 0 0.6rem;
+  font-size: 1.45rem;
+}
+
+.path-card__text {
+  flex-grow: 1;
+  margin-bottom: 1.25rem;
+  color: var(--srca-text-muted);
+}
+
+.path-card__cta {
+  font-weight: 700;
+  color: var(--srca-primary);
+}
+
+.path-card__cta::after {
+  content: " →";
+  content: " →" / "";
+}
+
+.paths__more {
+  margin: 1.75rem 0 0;
+  color: #e3ebe0;
+}
+
+.paths__more a {
+  color: var(--srca-on-primary);
+  font-weight: 700;
+}
+
+/* Get involved: audience path pages */
+.path-links {
+  margin: 1.25rem 0 0;
+  color: var(--srca-text-muted);
+}
+
+.path-links a {
+  font-weight: 700;
+}
+
+.breadcrumb-trail ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+  color: var(--srca-text-muted);
+}
+
+.breadcrumb-trail li + li::before {
+  content: "/";
+  content: "/" / "";
+  margin-right: 0.35rem;
+}
+
+.breadcrumb-trail [aria-current="page"] {
+  font-weight: 700;
+  color: var(--srca-text);
+}
+
+.value-card .icon-badge + h3 {
+  margin-top: 1rem;
+}
+
+.path-aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin: 1.75rem 0 0;
+}
+
+.next-steps {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: next-step;
+}
+
+.next-steps li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  counter-increment: next-step;
+}
+
+.next-steps li::before {
+  content: counter(next-step);
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: var(--srca-primary);
+  color: var(--srca-on-primary);
+  font-size: 0.85rem;
+  font-weight: 700;
 }
 
 /* ---- Inner pages -------------------------------------------------------- */
@@ -1326,7 +1510,16 @@ legend.form-label {
 
 @media (max-width: 575.98px) {
   .brand__full {
-    display: none;
+    font-size: 0.85rem;
+  }
+
+  .brand__name {
+    font-size: 1.15rem;
+  }
+
+  .brand__mark {
+    width: 2.6rem;
+    height: 2.3rem;
   }
 
   /* On phones the stamp sits below the illustration instead of covering it */
@@ -1357,8 +1550,8 @@ legend.form-label {
   }
 }
 
-/* Very narrow phones: put the Donate button on its own full-width row */
-@media (max-width: 479.98px) {
+/* Phones: put the Donate button on its own full-width row (the full name needs the room) */
+@media (max-width: 575.98px) {
   .site-header__inner {
     flex-wrap: wrap;
   }

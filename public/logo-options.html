@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Logo options · SRCA (draft)</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--srca-cream); color: var(--srca-ink); font-family: var(--srca-font-body); line-height: 1.5; }
+    main { max-width: 1100px; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+    h1 { font-family: var(--srca-font-heading); font-size: 2.2rem; margin: 0 0 .5rem; }
+    .lede { color: var(--srca-muted); max-width: 46rem; margin: 0 0 2.5rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; }
+    .card { background: var(--srca-paper); border: 1px solid var(--srca-line); border-radius: var(--srca-radius-lg); overflow: hidden; display: flex; flex-direction: column; }
+    .card--current { border-style: dashed; }
+    .card__hero { display: grid; place-items: center; padding: 2.5rem 1rem; background: var(--srca-sage); color: var(--srca-forest); --accent: var(--srca-terracotta); }
+    .card__hero svg { width: 120px; height: 120px; }
+    .card__body { padding: 1.25rem 1.5rem 1.5rem; display: flex; flex-direction: column; gap: 1rem; flex: 1; }
+    .tag { font-size: .75rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--srca-terracotta); margin: 0; }
+    h2 { font-family: var(--srca-font-heading); font-size: 1.4rem; margin: -.5rem 0 0; }
+    .card p { margin: 0; color: var(--srca-muted); }
+    .label { font-size: .75rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--srca-muted); margin-bottom: .35rem; }
+
+    .lockup { display: flex; align-items: center; gap: .7rem; padding: .9rem 1rem; border-radius: var(--srca-radius); }
+    .lockup svg { width: 2.6rem; height: 2.6rem; flex-shrink: 0; }
+    .lockup__name { display: block; font-family: var(--srca-font-heading); font-size: 1.55rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.05; }
+    .lockup__full { display: block; font-size: .72rem; margin-top: .2rem; }
+    .lockup--light { background: var(--srca-cream); border: 1px solid var(--srca-line); color: var(--srca-forest); --accent: var(--srca-terracotta); }
+    .lockup--light .lockup__name { color: var(--srca-ink); }
+    .lockup--light .lockup__full { color: var(--srca-muted); }
+    .lockup--dark { background: var(--srca-forest-dark); color: #fffdf5; --accent: var(--srca-sun); }
+    .lockup--dark .lockup__full { color: #d6e0d4; }
+
+    .small { display: flex; align-items: center; gap: 1rem; }
+    .fav { display: grid; place-items: center; background: var(--srca-forest); color: #fffdf5; --accent: var(--srca-sun); border-radius: 22%; }
+    .fav svg { width: 76%; height: 76%; }
+    .fav--32 { width: 32px; height: 32px; }
+    .fav--16 { width: 16px; height: 16px; }
+    .fav--64 { width: 64px; height: 64px; }
+    .small span { font-size: .85rem; color: var(--srca-muted); }
+
+    .old-name { font-family: var(--srca-font-body) !important; }
+    footer { margin-top: 3rem; color: var(--srca-muted); font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <!-- Design 1: SIHM monogram. Green M, H and I; slim gold S corner to corner whose ends curl around the M's corners; one white star. -->
+      <symbol id="design-1" viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="24" cy="24" r="23.5" stroke="none" style="fill:var(--mark-bg, none)"/>
+        <!-- Each end of the S slips behind the M's corner, loops around the outside of the upright, and comes back over the front -->
+        <clipPath id="design-1-ends"><rect x="33" y="0" width="15" height="13.5"/><rect x="0" y="34.5" width="15" height="13.5"/></clipPath>
+        <mask id="design-1-weave" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48">
+          <rect width="48" height="48" fill="#fff"/>
+          <path d="M10 40V8l14 11L38 8v32M10 28h28M24 8v32" stroke="#000" stroke-width="3.5" clip-path="url(#design-1-ends)"/>
+        </mask>
+        <path d="M10 40V8l14 11L38 8v32M10 28h28M24 8v32" stroke="#2e7545" stroke-width="3.5"/>
+        <!-- Thin S on the diagonal: top meets the M's top-right corner, bottom meets its bottom-left corner -->
+        <path d="M35 17.8C38.5 18.2 41.8 16.3 42 13.5C42.2 11.2 40.6 9.5 38 8C34.5 6 30.5 7.5 28.14 10.16C24.41 14.42 24.93 18.99 24.00 24.00C23.07 29.01 23.59 33.58 19.86 37.84C17.5 40.5 13.5 42 10 40C7.4 38.5 5.8 36.8 6 34.5C6.2 31.7 9.5 29.8 13 30.2" stroke="#e0a800" stroke-width="3" mask="url(#design-1-weave)"/>
+        <g fill="#fff"><path transform="translate(38 38.6) scale(.8)" d="M0-2.4.56-.77 2.28-.74.9.29 1.41 1.94 0 .95-1.41 1.94-.9.29-2.28-.74-.56-.77Z"/></g>
+      </symbol>
+
+    </defs>
+  </svg>
+
+  <main>
+    <h1>SIHM logo</h1>
+    <p class="lede">Logo designs, each shown large, in the site header (light), on a dark background, and at browser-tab icon sizes.</p>
+
+    <div class="grid" style="grid-template-columns:minmax(320px,520px)">
+      <article class="card">
+        <div class="card__hero"><svg><use href="#design-1"/></svg></div>
+        <div class="card__body">
+          <p class="tag">Design 1</p>
+          <h2>Slim diagonal S</h2>
+          <p>M, H and I in flag green share one frame. A slim gold S runs corner to corner across them, from the top right of the M to its bottom left, and each end slips behind the M's corner, loops around the outside of the upright and comes back over the front. A white star sits at the foot of the M.</p>
+          <div><div class="label">Header</div>
+            <div class="lockup lockup--light"><svg><use href="#design-1"/></svg><span><span class="lockup__name">SRCA</span><span class="lockup__full">Solomon Rise &amp; Care Association</span></span></div></div>
+          <div class="lockup lockup--dark"><svg style="--mark-bg:#fffdf5"><use href="#design-1"/></svg><span><span class="lockup__name">SRCA</span><span class="lockup__full">Solomon Rise &amp; Care Association</span></span></div>
+          <div class="small"><div class="fav fav--64" style="background:#fffdf5;outline:1px solid var(--srca-line)"><svg><use href="#design-1"/></svg></div><div class="fav fav--32" style="background:#fffdf5;outline:1px solid var(--srca-line)"><svg><use href="#design-1"/></svg></div><div class="fav fav--16" style="background:#fffdf5;outline:1px solid var(--srca-line)"><svg><use href="#design-1"/></svg></div><span>64 · 32 · 16 px</span></div>
+        </div>
+      </article>
+    </div>
+
+    <footer>Draft preview only. Nothing on the live pages has changed. This file is <code>public/logo-options.html</code>.</footer>
+  </main>
+</body>
+</html>
