@@ -87,7 +87,7 @@ const reviewers = () => state.staff.filter((person) => person.active && ['editor
  * password, email an invitation, and require MFA enrollment at first sign-in.
  */
 function addStaff(actorId, { name, email, role, title, assignedKinds }) {
-  const person = { id: nextId(), name, email, role, title: title || '', active: true, mfaEnrolled: false, assignedKinds, lastSignIn: null, lastPhoneContact: null };
+  const person = { id: nextId(), name, email, role, title: title || '', active: true, assignedKinds, lastSignIn: null, lastPhoneContact: null };
   state.staff.push(person);
   logActivity(actorId, 'staff', person.id, `Added ${name} as ${roleLabel(role)}`);
   return person;
@@ -111,13 +111,7 @@ function updateStaff(actorId, id, changes) {
 
 // TODO: Connect staff authentication and MFA. A real reset clears the
 // person's MFA secret and recovery codes and signs out their devices.
-function resetMfa(actorId, id) {
-  const person = getStaff(id);
-  if (!person) return null;
-  person.mfaEnrolled = false;
-  logActivity(actorId, 'staff', id, `Reset ${person.name}’s two-step sign-in`);
-  return person;
-}
+// Future integration note only: the prototype has no MFA reset action.
 
 // --------------------------------------------------------------- Emails
 
@@ -804,7 +798,7 @@ module.exports = {
   pillarLabel,
   recentActivity,
   // staff
-  listStaff, getStaff, staffByEmail, demoStaffForRole, reviewers, addStaff, updateStaff, resetMfa,
+  listStaff, getStaff, staffByEmail, demoStaffForRole, reviewers, addStaff, updateStaff,
   // email
   listEmails, queueEmail,
   // supporters

@@ -1,8 +1,8 @@
 <%- include('../partials/start') %>
 
-<a class="back-link" href="<%= mode === 'edit' ? `/office/supporters/${inquiry.id}` : '/office/supporters' %>"><%- include('../../partials/icon', { iconName: 'back', size: 22 }) %> <%= mode === 'edit' ? 'Back to the message' : 'Supporters' %></a>
+<a class="back-link" href="<%= mode === 'edit' ? `/office/supporters/${inquiry.id}` : '/office/forms' %>"><%- include('../../partials/icon', { iconName: 'back', size: 22 }) %> <%= mode === 'edit' ? 'Back to the message' : 'Forms' %></a>
 <h1><%= pageTitle %></h1>
-<% if (mode === 'new') { %><p>For someone you met in person or who contacted you another way. They’ll appear in the supporter list, assigned to you.</p><% } %>
+<% if (mode === 'new') { %><p>For someone you met in person or who contacted you another way. They’ll appear under Forms in Staff-added contacts, assigned to you.</p><% } %>
 
 <%- include('../../partials/error-summary') %>
 

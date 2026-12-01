@@ -76,7 +76,11 @@ rg -n 'TODO:' routes lib data views public/js
 
 The staff performance budget is **under 100 KiB gzip of HTML, CSS and JavaScript on first load**, including shared work-app modules, with system fonts. `npm test` checks representative staff pages against that budget; photo payloads are separate. On Windows PowerShell, use `npm.cmd test` if script execution policy blocks `npm.ps1`.
 
-Validation: all 45 automated tests pass (28 public-site and 17 staff tests). The real-browser field-worker walkthrough is still pending because the browser access host was unavailable; automated route/API tests do not verify browser IndexedDB, photo processing or rendered sync interactions.
+The office **Forms** section (`/office/forms`) groups inquiries into donors/funders, universities, businesses, volunteers/mentors, general inquiries and staff-added contacts. Quick queues show new, assigned, unassigned, follow-up-due and closed items. Combine these with search, status, inquiry type, pillar, owner and support filters. Category and queue counts show the whole group; filters narrow the result list. Admins can export all inquiries as CSV. Existing `/office/supporters` links still work.
+
+**Project applications** (`/office/forms/applications`) is a separate, read-only inbox for submissions from the existing University Project Board. Staff can search teams, filter by project and read applications. Scoring, approval, milestone funding and progress reports remain integration TODOs. Applications are held in the existing temporary public-project store until server restart; the office demo reset does not clear that separate store.
+
+Validation: all 19 staff tests pass, including Forms filters, role permissions, application intake and the performance budget. The full suite has 47 tests: 43 pass and four public inquiry-form tests still fail following the previously pulled public-form changes. The real-browser walkthrough is still pending because the browser access host was unavailable; automated route/API tests do not verify visual layout, browser IndexedDB, photo processing or rendered sync interactions.
 
 ## Project structure
 

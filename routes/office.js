@@ -14,6 +14,8 @@ const { flashFromQuery } = require('../lib/staff-flash');
 const { ROLES, can } = require('../lib/permissions');
 const { toCsv } = require('../lib/csv');
 const { pillarPageData } = require('./pages');
+const projectBoard = require('../data/university-projects');
+const { CATEGORIES, QUEUES, categoryFor, inQueue } = require('../lib/form-inbox');
 
 const router = express.Router();
 router.use('/office', loadStaff, flashFromQuery);
@@ -125,21 +127,56 @@ router.post('/office/checks/:id/conflicts/:conflictId', requireStaff('records.re
 
 const STATUSES = ['New', 'Contacted', 'In conversation', 'Partner/Donor', 'Closed'];
 
-router.get('/office/supporters', requireStaff('supporters.view'), (req, res) => {
+router.get(['/office/forms', '/office/supporters'], requireStaff('supporters.view'), async (req, res) => {
   const filters = {
     status: STATUSES.includes(req.query.status) ? req.query.status : '',
     type: content.inquiryTypes.some((t) => t.value === req.query.type) ? req.query.type : '',
     assigned: text(req.query.assigned, 10),
     followUp: req.query.followUp === 'due' ? 'due' : '',
     q: text(req.query.q, 100),
+    category: CATEGORIES.some((item) => item.value === req.query.category) ? req.query.category : '',
+    queue: QUEUES.some((item) => item.value === req.query.queue) ? req.query.queue : '',
+    pillar: content.pillars.some((item) => item.slug === req.query.pillar) ? req.query.pillar : '',
+    support: content.supportTypes.some((item) => item.value === req.query.support) ? req.query.support : '',
+  };
+  const all = demo.listInquiries();
+  const inCategory = (item) => !filters.category || categoryFor(item) === filters.category;
+  const candidates = demo.listInquiries({ ...filters, userId: req.staffUser.id }).filter(inCategory);
+  const applications = await projectBoard.listApplications();
+  const inboxUrl = (changes) => {
+    const query = new URLSearchParams(Object.entries({ ...filters, ...changes }).filter(([, value]) => value));
+    return `/office/forms${query.size ? `?${query}` : ''}`;
   };
   page(res, 'supporters', {
-    pageTitle: 'Supporters',
+    pageTitle: 'Forms',
     filters,
-    inquiries: demo.listInquiries({ ...filters, userId: req.staffUser.id }),
+    inquiries: candidates.filter((item) => inQueue(item, filters.queue, req.staffUser.id))
+      .filter((item) => !filters.pillar || item.pillars.includes(filters.pillar))
+      .filter((item) => !filters.support || item.supportType === filters.support),
+    categories: CATEGORIES.map((item) => ({ ...item, count: all.filter((inquiry) => !item.value || categoryFor(inquiry) === item.value).length })),
+    queues: QUEUES.map((item) => ({ ...item, count: all.filter(inCategory).filter((inquiry) => inQueue(inquiry, item.value, req.staffUser.id)).length })),
+    inboxUrl,
+    applicationCount: applications.length,
+    pillars: content.pillars,
+    supportTypes: content.supportTypes,
     statuses: STATUSES,
     inquiryTypes: content.inquiryTypes,
     staff: demo.reviewers(),
+  });
+});
+
+router.get('/office/forms/applications', requireStaff('supporters.view'), async (req, res) => {
+  // TODO: Load project applications and review decisions from the backend API.
+  const applications = await projectBoard.listApplications();
+  const q = text(req.query.q, 100);
+  const problem = projectBoard.findProblem(text(req.query.problem, 100));
+  page(res, 'applications', {
+    pageTitle: 'Project applications', q, problem: problem?.slug || '',
+    problems: projectBoard.listProblems(),
+    applications: applications.filter((item) => !problem || item.problem === problem.slug)
+      .filter((item) => !q || [item.teamName, item.university, item.contactName, item.email].join(' ').toLowerCase().includes(q.toLowerCase()))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((item) => ({ ...item, projectTitle: projectBoard.findProblem(item.problem)?.title || item.problem })),
   });
 });
 
@@ -436,11 +473,6 @@ router.post('/office/staff/:id', requireStaff('staff.manage'), (req, res, next) 
   done(res, '/office/staff', 'staff-updated');
 });
 
-router.post('/office/staff/:id/reset-mfa', requireStaff('staff.manage'), (req, res, next) => {
-  if (!demo.resetMfa(req.staffUser.id, req.params.id)) return next();
-  done(res, '/office/staff', 'mfa-reset');
-});
-
 // --------------------------------------------------------------- Exports
 
 const EXPORTS = {
@@ -492,7 +524,7 @@ const EXPORTS = {
     rows: () => demo.listStaff(),
     columns: [
       ['Name', (r) => r.name], ['Email', (r) => r.email], ['Role', (r) => r.roleLabel], ['Title', (r) => r.title], ['Active', (r) => (r.active ? 'Yes' : 'No')],
-      ['Two-step set up', (r) => (r.mfaEnrolled ? 'Yes' : 'No')], ['Assigned work', (r) => r.assignedKinds.map(demo.kindLabel)], ['Last sign-in', (r) => r.lastSignIn], ['Last phone contact', (r) => r.lastPhoneContact],
+      ['Assigned work', (r) => r.assignedKinds.map(demo.kindLabel)], ['Last sign-in', (r) => r.lastSignIn], ['Last phone contact', (r) => r.lastPhoneContact],
     ],
   },
 };

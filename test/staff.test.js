@@ -209,6 +209,57 @@ test('checkers accept a report or ask for a change, and the worker sees it', asy
 
 // -------------------------------------------------------------------- CRM
 
+test('Forms groups submissions and combines category, queue, pillar and support filters', async () => {
+  const editor = await signInAs('editor');
+  const formList = async (query = '') => {
+    const res = await get(`/office/forms${query}`, editor);
+    assert.equal(res.status, 200);
+    return res.text();
+  };
+  const ids = (html) => [...html.matchAll(/class="item-card__link" href="\/office\/supporters\/(\d+)"/g)].map((match) => Number(match[1]));
+  const all = await formList();
+  assert.match(all, /<h1>Forms<\/h1>/);
+  assert.match(all, /Project applications/);
+  assert.ok(!all.includes('Export all inquiries (CSV)'), 'editors cannot export');
+  assert.deepEqual(ids(await formList('?category=universities')), [103]);
+  assert.deepEqual(ids(await formList('?category=giving&queue=new&pillar=education&assigned=me')), [108]);
+  assert.deepEqual(ids(await formList('?support=equipment')), [104]);
+  assert.deepEqual(ids(await formList('?category=giving&pillar=job-creation')), []);
+  assert.match(await formList('?category=giving&pillar=job-creation'), /No submissions match/);
+
+  const { inquiry } = demo.createContact(2, { name: 'Fictional Added Contact', email: 'added@example.org', inquiryType: 'donor' });
+  assert.deepEqual(ids(await formList('?category=contacts')), [inquiry.id]);
+  assert.ok(!ids(await formList('?category=giving')).includes(inquiry.id), 'staff contacts have their own category');
+  demo.updateInquiry(2, 108, { status: 'Closed' });
+  assert.ok(!ids(await formList('?queue=due')).includes(108), 'closed submissions are excluded from the due queue');
+  assert.deepEqual(ids(await formList('?queue=closed')), [108]);
+
+  const admin = await (await get('/office/forms', await signInAs('admin'))).text();
+  assert.match(admin, /Export all inquiries \(CSV\)/);
+  assert.equal((await get('/office/forms', await signInAs('field_worker'))).status, 403);
+});
+
+test('Forms project inbox displays public applications safely and supports filtering', async () => {
+  const slug = 'small-business-bookkeeping';
+  const res = await post(`/university-projects/${slug}`, {
+    teamName: 'Fictional <Team>', university: 'Example University', program: 'Accounting',
+    contactName: 'Test Contact', email: 'team@example.org', teamSize: '3',
+    approach: 'Test a simple bookkeeping process.', availability: 'Next semester',
+    milestoneAgreement: 'yes', consent: 'yes',
+  });
+  assert.equal(res.status, 303);
+  const viewer = await signInAs('viewer');
+  const inbox = await get(`/office/forms/applications?problem=${slug}&q=Example`, viewer);
+  assert.equal(inbox.status, 200);
+  const html = await inbox.text();
+  assert.match(html, /Fictional &lt;Team&gt;/);
+  assert.match(html, /Test a simple bookkeeping process/);
+  assert.match(html, /not connected yet/);
+  const empty = await (await get('/office/forms/applications?q=nonexistent-team', viewer)).text();
+  assert.match(empty, /No applications to show/);
+  assert.equal((await get('/office/forms/applications', await signInAs('field_worker'))).status, 403);
+});
+
 test('a public inquiry appears in the CRM with demo emails', async () => {
   const res = await post('/contact', {
     inquiryType: 'other', name: 'Test Person', email: 'test.person@example.org', country: 'Fiji',
@@ -305,7 +356,12 @@ test('admins manage staff, but never remove the last administrator', async () =>
   let res = await post('/office/staff', { name: 'New Worker', email: 'new.worker@example.org', role: 'field_worker' }, admin);
   assert.match(await res.text(), /Choose at least one kind of work/);
   await post('/office/staff', { name: 'New Worker', email: 'new.worker@example.org', role: 'field_worker', assignedKinds: 'home_visit' }, admin);
-  assert.equal(demo.staffByEmail('new.worker@example.org').mfaEnrolled, false);
+  assert.equal(demo.staffByEmail('new.worker@example.org').active, true);
+  const staffPage = await (await get('/office/staff', admin)).text();
+  assert.doesNotMatch(staffPage, /two-step|recovery codes|reset-mfa/i);
+  assert.equal((await post('/office/staff/4/reset-mfa', {}, admin)).status, 404);
+  const staffCsv = await (await get('/office/exports/staff.csv', admin)).text();
+  assert.doesNotMatch(staffCsv, /two-step/i);
 
   res = await post('/office/staff/1', { role: 'viewer' }, admin);
   assert.match(res.headers.get('location'), /done=last-admin/);
@@ -329,7 +385,7 @@ test('CSV exports are admin-only, labelled demo, and safe from formula injection
 
 test('staff pages stay light: under 100 KB gzip of HTML, CSS and JS on first load, no web fonts', async () => {
   const admin = await signInAs('admin');
-  for (const path of ['/work', '/work/new', '/office', '/office/supporters', '/office/checks']) {
+  for (const path of ['/work', '/work/new', '/office', '/office/forms', '/office/forms/applications', '/office/supporters', '/office/checks']) {
     const html = await (await get(path, admin)).text();
     assert.ok(!html.includes('fonts.googleapis.com'), `${path} uses system fonts`);
     const assets = [...html.matchAll(/(?:href|src)="(\/(?:css|js|vendor)\/[^"]+\.(?:css|js))"/g)].map((m) => m[1]);

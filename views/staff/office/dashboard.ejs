@@ -32,7 +32,7 @@
         <div class="office-priority__top"><span class="office-feature-icon"><%- include('../../partials/icon', { iconName: 'people', size: 24 }) %></span><span class="office-priority__count"><%= summary.followUpsDue %></span></div>
         <h3>Follow-ups due or overdue</h3>
         <p>Keep the conversation going with people supporting SR&amp;C.</p>
-        <a class="btn btn-outline-primary" href="/office/supporters?followUp=due">View follow-ups</a>
+        <a class="btn btn-outline-primary" href="/office/forms?followUp=due">View follow-ups</a>
       </article>
     <% } %>
     <% if (can('consent.view')) { %>
@@ -61,7 +61,7 @@
       <a class="stat-card" href="/office/checks?tab=changes"><span class="office-stat-icon"><%- include('../../partials/icon', { iconName: 'clock', size: 22 }) %></span><span class="stat-card__value"><%= summary.needingChanges %></span><span class="stat-card__label">Waiting for a worker's change</span></a>
       <% if (summary.openConflicts) { %><a class="stat-card stat-card--attention" href="/office/checks"><span class="office-stat-icon"><%- include('../../partials/icon', { iconName: 'file', size: 22 }) %></span><span class="stat-card__value"><%= summary.openConflicts %></span><span class="stat-card__label">Records with two copies to compare</span></a><% } %>
     <% } %>
-    <% if (can('supporters.view')) { %><a class="stat-card" href="/office/supporters?status=New"><span class="office-stat-icon"><%- include('../../partials/icon', { iconName: 'mail', size: 22 }) %></span><span class="stat-card__value"><%= summary.newInquiries %></span><span class="stat-card__label">New supporter messages</span></a><% } %>
+    <% if (can('supporters.view')) { %><a class="stat-card" href="/office/forms?status=New"><span class="office-stat-icon"><%- include('../../partials/icon', { iconName: 'mail', size: 22 }) %></span><span class="stat-card__value"><%= summary.newInquiries %></span><span class="stat-card__label">New form submissions</span></a><% } %>
     <% if (can('content.view')) { %><a class="stat-card" href="/office/stories"><span class="office-stat-icon"><%- include('../../partials/icon', { iconName: 'book', size: 22 }) %></span><span class="stat-card__value"><%= summary.unpublishedChanges %></span><span class="stat-card__label">Stories with drafts</span></a><% } %>
   </div>
 </section>
