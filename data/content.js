@@ -84,7 +84,8 @@ const organization = {
 
 // ----------------------------------------------------------------- Pillars
 // goals, programs and reportedResults come from the SRCA Company Profile
-// (CT 134 of 2026). reportedResults are what SRCA reports on; leave value ''
+// (CT 134 of 2026) and SR&C program data, November 2026 (BYU Information
+// Systems presentation). reportedResults are what SRCA reports on; leave value ''
 // until SRCA confirms a figure. Calculated demo results live in data/impact.js.
 
 const pillars = [
@@ -120,7 +121,7 @@ const pillars = [
       },
     ],
     reportedResults: [
-      { value: '', label: 'Educational sponsorships for children and youth', note: 'Ongoing. Figures to be added.' },
+      { value: '977', label: 'Children and youth kept in school this year through school fees', note: 'SR&C program data, November 2026.' },
     ],
     image: '/img/scene-pavilion.svg',
     imageAlt: 'Illustration of two adults at a community learning pavilion near the sea.',
@@ -147,7 +148,10 @@ const pillars = [
         summary: 'Structural repairs for vulnerable families, including widows, the elderly and single parents.',
       },
       { name: 'Disaster-resistant homes', summary: 'Reinforcing homes against natural disasters.' },
-      { name: 'Clean water', summary: 'Supplying water tanks and washing sinks for healthier living.' },
+      {
+        name: 'Clean water (WASH stations)',
+        summary: 'Building WASH stations at members’ homes: a water tank, toilet, shower and sink for each family.',
+      },
       {
         name: 'Hygiene and sanitation',
         summary: 'Providing sanitation facilities and promoting hygiene to prevent disease.',
@@ -161,9 +165,14 @@ const pillars = [
         name: 'Support for vulnerable families',
         summary: 'Humanitarian assistance for widows, the elderly and families with disabilities.',
       },
+      {
+        name: 'Food support',
+        summary: 'Food for widows and single mothers who have no way to earn a living and no family to help.',
+      },
     ],
     reportedResults: [
-      { value: '', label: 'Water tanks and sanitation facilities distributed in rural communities', note: 'Ongoing. Figures to be added.' },
+      { value: '105', label: 'WASH stations built at members’ homes', note: 'Each has a water tank, toilet, shower and sink, serving 450+ people. SR&C program data, November 2026.' },
+      { value: '65', label: 'Widows and single mothers receiving food support', note: 'For those with no way to earn a living and no family to help. SR&C program data, November 2026.' },
       { value: '', label: 'Housing repairs for vulnerable families', note: 'Ongoing. Figures to be added.' },
       { value: '', label: 'Emergency relief during natural disasters', note: 'Ongoing. Figures to be added.' },
     ],
@@ -188,15 +197,28 @@ const pillars = [
     programs: [
       {
         name: 'Employment on SRCA projects',
-        summary: 'Active members of the Church are engaged in SRCA projects, providing both livelihood and service.',
+        summary:
+          'Active members of the Church, including many local priesthood leaders, are employed on SRCA projects, providing both livelihood and service.',
+      },
+      {
+        name: 'Local building crews',
+        summary: 'Local SR&C crews build the WASH stations and repair homes, so that work also creates jobs.',
       },
       {
         name: 'SRCA small businesses',
         summary:
           'Businesses SRCA starts so community members can learn to hold a job before running a business of their own.',
       },
+      {
+        name: 'Microloans',
+        summary:
+          'More than 600 microloans went to members who had taken the Church’s Starting and Growing a Business class. Most of those businesses didn’t succeed: most borrowers had never held a job, and business money often went to family needs. That lesson led to the new model: a job first, then a business.',
+      },
     ],
-    reportedResults: [],
+    reportedResults: [
+      { value: '110', label: 'Local employees, all members of the Church', note: 'Including many local priesthood leaders. SR&C program data, November 2026.' },
+      { value: '600+', label: 'Microloans provided to start small businesses', note: 'SR&C program data, November 2026.' },
+    ],
     image: '/img/scene-market.svg',
     imageAlt: 'Illustration of a small market stall with fish on ice under a striped awning.',
   },

@@ -23,7 +23,6 @@ function placeCard(place) {
   Object.assign(image, { src: place.image, alt: place.imageAlt, width: 640, height: 440 });
 
   const tag = element('span', `kind-tag kind-tag--${place.kind}`, [`${kindLabel} ${place.number}`]);
-  const demo = element('span', 'demo-tag', ['Demo data']);
   const link = element('a', 'link-arrow', ['Learn more', element('span', 'visually-hidden', [` about ${place.name}`])]);
   link.href = place.link;
 
@@ -33,7 +32,7 @@ function placeCard(place) {
       element('p', 'place-card__meta', [tag, ' ', element('span', '', [place.pillarTitle])]),
       element('h3', 'place-card__title', [place.name]),
       element('p', 'place-card__location', [place.location]),
-      element('p', 'place-card__result', [`${place.result} `, demo]),
+      element('p', 'place-card__result', place.isDemo ? [`${place.result} `, element('span', 'demo-tag', ['Demo data'])] : [place.result]),
       element('p', 'place-card__summary', [place.summary]),
       link,
     ]),

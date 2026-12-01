@@ -13,7 +13,7 @@
     </p>
     <h3 class="place-card__title"><%= place.name %></h3>
     <p class="place-card__location"><%= place.location %></p>
-    <p class="place-card__result"><%= place.result %> <span class="demo-tag">Demo data</span></p>
+    <p class="place-card__result"><%= place.result %><% if (place.isDemo) { %> <span class="demo-tag">Demo data</span><% } %></p>
     <p class="place-card__summary"><%= place.summary %></p>
     <a class="link-arrow" href="<%= place.link %>">Learn more<span class="visually-hidden"> about <%= place.name %></span></a>
   </div>

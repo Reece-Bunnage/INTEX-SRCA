@@ -90,18 +90,30 @@ test('home shows the interactive map, headline results and both groups', async (
 
 test('headline results are calculated from approved field entries', () => {
   const results = impact.getHeadlineResults();
-  assert.deepEqual(results.stats.map((stat) => stat.value), [36, 8, 24]);
+  assert.deepEqual(results.stats.map((stat) => stat.value), [36, 8, 0]);
   assert.equal(results.asOf, '28 November 2026');
   const businesses = impact.getBusinesses();
-  assert.equal(businesses.reduce((sum, b) => sum + b.employees, 0), 24, 'employees = latest report per business');
+  assert.equal(businesses.reduce((sum, b) => sum + b.employees, 0), 0, 'pilots have not opened: no business reports yet');
   assert.deepEqual(impact.toMapPosition({ lat: -9.43, lon: 159.95 }), { x: 59.9, y: 62.6 }, 'Honiara on the map');
 });
 
 test('business profiles show employees, start date and progress toward self-sustaining', async () => {
   const page = await html('/our-businesses');
-  assert.ok(page.includes('id="business-coastal-fish-market"'));
-  assert.ok(page.includes('March 2025'), 'start date');
-  assert.match(page, /aria-valuenow="72"/, 'self-sustaining progress');
+  assert.ok(page.includes('id="business-cafe-shave-ice"'));
+  assert.ok(page.includes('Not yet open'), 'start date shows the pilot has not opened');
+  assert.match(page, /aria-valuenow="0"/, 'self-sustaining progress');
+});
+
+test('SR&C’s real business pilots are not labelled as demo data', async () => {
+  const pilot = impact.getPlaces().find((place) => place.slug === 'cafe-shave-ice');
+  assert.equal(pilot.isDemo, false);
+  assert.equal(pilot.result, 'Not yet open · planned 6-month pilot', 'status instead of 0 employees');
+
+  const impactPage = await html('/impact');
+  const card = impactPage.slice(impactPage.indexOf('id="place-cafe-shave-ice"'));
+  const cardEnd = card.indexOf('</article>');
+  assert.ok(!card.slice(0, cardEnd).includes('Demo data'), 'no demo tag on the pilot card');
+  assert.ok((await html('/')).includes('SR&amp;C’s business pilots: Café / shave ice shop, Farming &amp; gardens and HER Project.'));
 });
 
 test('photo slots show their photo, or a labelled placeholder when empty', async () => {
