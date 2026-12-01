@@ -149,7 +149,7 @@ test('photo slots show their photo, or a labelled placeholder when empty', async
 test('About and Accountability use SRCA’s own documents', async () => {
   const about = await html('/about');
   for (const text of ['Corey and Janis Lindley', 'CT 134 of 2026', 'Rising Together, Caring Forever',
-    'Faith in Action', 'The Church of Jesus Christ of Latter-day Saints', 'founders-wash-station', 'office-team']) {
+    'Faith in action', 'The Church of Jesus Christ of Latter-day Saints', 'founders-wash-station', 'office-team']) {
     assert.ok(about.includes(text), `About shows: ${text}`);
   }
   const accountability = await html('/accountability');
@@ -158,13 +158,13 @@ test('About and Accountability use SRCA’s own documents', async () => {
 });
 
 test('photos appear only while their consent is approved', async () => {
-  assert.ok((await html('/about')).includes('/img/photos/community-member-640.jpg'), 'approved photo shown');
+  assert.ok((await html('/about')).includes('/img/photos/office-team-640.jpg'), 'approved photo shown');
 
-  const consent = photos['community-member'].consent;
+  const consent = photos['office-team'].consent;
   consent.status = 'withdrawn';
   try {
     const page = await html('/about');
-    assert.ok(!page.includes('community-member'), 'withdrawn photo removed');
+    assert.ok(!page.includes('office-team'), 'withdrawn photo removed');
     assert.ok(page.includes('Photo to be added'), 'replaced by a placeholder');
   } finally {
     consent.status = 'approved';
@@ -172,10 +172,10 @@ test('photos appear only while their consent is approved', async () => {
 });
 
 test('a photo showing children never appears, even if approved', async () => {
-  const photo = photos['community-member'];
+  const photo = photos['office-team'];
   photo.includesChildren = true;
   try {
-    assert.ok(!(await html('/about')).includes('community-member'));
+    assert.ok(!(await html('/about')).includes('office-team'));
   } finally {
     photo.includesChildren = false;
   }
