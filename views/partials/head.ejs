@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><%= pageTitle ? `${pageTitle} · SR&C` : 'SR&C · Solomon Rise & Care Association' %></title>
   <meta name="description" content="<%= pageDescription %>">
+  <% if (locals.previewBanner) { %><meta name="robots" content="noindex, nofollow"><% } %>
   <meta name="theme-color" content="#28533d">
   <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21,7 +22,7 @@
   <a class="skip-link" href="#main">Skip to main content</a>
   <% if (locals.previewBanner) { %>
     <div class="preview-banner" role="status">
-      <%= previewBanner.text %> <a href="<%= previewBanner.backHref %>">Back to the office</a> · <a href="#preview-story">Jump to the story</a>
+      <%= previewBanner.text %> <a href="<%= previewBanner.backHref %>">Back to the office</a><% if (!previewBanner.pagePreview) { %> · <a href="#preview-story">Jump to the story</a><% } %>
     </div>
   <% } %>
   <%- include('header') %>

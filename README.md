@@ -90,6 +90,31 @@ Validation: all 55 automated tests pass (30 public-site, 19 staff and six map te
 
 ## Interactive map
 
+### Website editor foundation
+
+Sign in as an editor or administrator and open **Website** at `/office/website`.
+The first slice edits Home's hero copy/button/photo and About Us's introduction,
+mission and photos, plus browser titles and search descriptions. Other page
+sections retain their existing content and layout. Save a draft, preview it in
+the actual public template, browse earlier revisions, or restore one as a new
+draft. Viewers can inspect and preview but cannot save or restore. Stale saves
+return a conflict instead of overwriting another editor's work.
+
+Drafts are shared in-memory demo state: restarting the server or **Reset demo
+data** clears them. The public pages continue reading baseline content; there
+is no page publish endpoint. No database changes are required for this slice.
+The repository adapter is `data/site-pages.js`, the editor routes are
+`routes/site-editor.js`, and public/preview rendering share the page data
+builders in `routes/pages.js`. Preview responses use `no-store` and `noindex`.
+Photo choices come from the approved register and approval is rechecked while
+rendering; office-demo withdrawal integration is still pending, as on the
+existing public photo paths. Production use requires verified staff sessions,
+CSRF protection, persistent revisions, and consent withdrawal enforcement.
+
+Next: reusable section schemas and ordering, remaining page types, then the
+persistent publishing adapter and production access controls. The editor does
+not yet offer page creation, section rearrangement, uploads, or live preview.
+
 Home and `/impact` use Leaflet 1.9.4, served locally from the npm dependency, with standard OpenStreetMap tiles. No map API key, paid account, billing integration or database change is required. Map data remains in `data/impact.js`; only public approximate-area coordinates are sent to the page. Unconfirmed sites are represented near Honiara, not exact beneficiary locations.
 
 The map loads when it approaches the viewport. With browser data saving enabled, imagery is opt-in. Projects and businesses keep SR&C's marker styles; nearby places are grouped into a menu. Filters and the details panel work in both map modes. Mouse-wheel zoom is disabled so scrolling the home page stays predictable; use the zoom controls instead.

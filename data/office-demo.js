@@ -27,6 +27,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 let state;
 
 function resetDemo() {
+  require('./site-pages').reset();
   state = {
     staff: clone(mockStaff.staff),
     contacts: clone(mockSupporters.contacts),

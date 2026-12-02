@@ -1,0 +1,51 @@
+<%- include('../partials/start') %>
+<a class="back-link" href="/office/website">Website pages</a>
+<div class="page-head"><div><h1><%= config.title %></h1><p class="muted">Edit the introduction, metadata, and photos. Other sections retain their current layout.</p></div></div>
+<% if (saved) { %><div class="flash flash--success" role="status">Draft saved. Preview it below; the public page is unchanged.</div><% } %>
+<% if (conflict) { %><div class="notice notice--danger" role="alert"><p><%= conflict %> <a href="/office/website/<%= key %>">Load latest draft</a></p></div><% } %>
+<div class="layout-2col">
+  <div>
+    <%- include('../../partials/error-summary') %>
+    <form method="post" action="/office/website/<%= key %>" class="panel" novalidate>
+      <input type="hidden" name="baseVersion" value="<%= baseVersion %>">
+      <fieldset <%= can('content.edit') ? '' : 'disabled' %>>
+        <legend>Edit draft</legend>
+        <% config.fields.forEach(([name, label, max]) => { %>
+          <%- include('../partials/field', { name, label, value: values[name], error: errors[name], maxlength: max, multiline: max > 400 }) %>
+        <% }) %>
+        <h2>Photos</h2>
+        <p class="muted">Choose from the approved photo register. Consent is checked again when previewing. New uploads will be added in a later release.</p>
+        <% config.photoFields.forEach(([name, label]) => { %>
+          <%- include('../partials/field', { name, label, value: values[name], error: errors[name], options: [{ value: '', label: 'Show placeholder' }, ...photoOptions] }) %>
+        <% }) %>
+        <h2>Search appearance</h2>
+        <%- include('../partials/field', { name: 'pageTitle', label: 'Browser title', value: values.pageTitle, error: errors.pageTitle, maxlength: 150, optional: true, hint: 'Leave blank to use the site title.' }) %>
+        <%- include('../partials/field', { name: 'pageDescription', label: 'Search description', value: values.pageDescription, error: errors.pageDescription, maxlength: 400, multiline: true }) %>
+        <%- include('../partials/field', { name: 'changeNote', label: 'What changed?', value: '', error: errors.changeNote, maxlength: 200, optional: true }) %>
+        <% if (can('content.edit')) { %><button class="btn btn-primary" type="submit">Save draft</button><% } %>
+      </fieldset>
+    </form>
+  </div>
+  <div>
+    <section class="panel"><h2 class="mt-0">Preview</h2>
+      <p>Save your changes before previewing. The preview uses the same page layout as the public website.</p>
+      <p><a class="btn btn-outline-primary" href="/office/website/<%= key %>/preview" target="_blank" rel="noopener">Preview saved draft (new tab)</a></p>
+      <p><a href="<%= config.path %>" target="_blank" rel="noopener">View public page (new tab)</a></p>
+      <p class="muted">Publishing will be connected after persistent storage and secure staff sign-in are available. Drafts reset on server restart or Reset demo data.</p>
+    </section>
+    <section class="panel"><h2 class="mt-0">Version history</h2>
+      <ol class="list-unstyled">
+        <% versions.forEach((version) => { %>
+          <li class="mb-4"><strong>Version <%= version.version %></strong><p class="muted"><%= version.author %> · <time datetime="<%= version.createdAt %>"><%= new Date(version.createdAt).toISOString().replace('T', ' ').slice(0, 16) %> UTC</time></p>
+            <p><%= version.changeNote %></p>
+            <a href="/office/website/<%= key %>/preview?version=<%= version.version %>" target="_blank" rel="noopener">Preview version <%= version.version %></a>
+            <% if (can('content.edit') && version.version !== versions[0].version) { %>
+              <form method="post" action="/office/website/<%= key %>/restore/<%= version.version %>" class="mt-2"><input type="hidden" name="baseVersion" value="<%= baseVersion %>"><button class="btn btn-sm btn-outline-primary" type="submit">Restore as new draft</button></form>
+            <% } %>
+          </li>
+        <% }) %>
+      </ol>
+    </section>
+  </div>
+</div>
+<%- include('../partials/end') %>

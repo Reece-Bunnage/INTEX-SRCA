@@ -4,8 +4,8 @@
   <section class="page-intro">
     <div class="container">
       <p class="eyebrow">About Us</p>
-      <h1 class="page-title">Helping families build lives with dignity and self-reliance.</h1>
-      <p class="page-lead">Solomon Rise and Care Association (SR&amp;C) supports families in the Solomon Islands through education, safer homes, clean water, and humanitarian assistance.</p>
+      <h1 class="page-title"><%= pageContent.heading %></h1>
+      <p class="page-lead"><%= pageContent.intro %></p>
       <p class="about-tagline">“<%= organization.tagline %>”</p>
     </div>
   </section>
@@ -19,7 +19,7 @@
           <p>SR&amp;C is a nonprofit organization based in Honiara, with <%= organization.employees %> employees. It works to support vulnerable families and communities through practical help and local service.</p>
 
           <h2>Our mission</h2>
-          <p>SR&amp;C’s mission is to help families access education, safe and dignified housing, clean water, and support during emergencies. Its work is guided by faith, humility, and a goal of lasting change, one family at a time.</p>
+          <p><%= pageContent.mission %></p>
 
           <h2>Who receives support?</h2>
           <p><%= organization.beneficiaries %></p>

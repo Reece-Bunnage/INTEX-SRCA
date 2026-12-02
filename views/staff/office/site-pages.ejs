@@ -1,0 +1,12 @@
+<%- include('../partials/start') %>
+<div class="page-head"><div><h1>Website</h1><p class="muted">Edit page content, choose approved photos, and preview saved drafts.</p></div></div>
+<div class="notice notice--demo"><p>First release: Home and About Us. Drafts are shared temporary demo data and reset on restart or Reset demo data. Publishing is not enabled.</p></div>
+<ul class="card-list">
+  <% pages.forEach((page) => { %>
+    <li class="item-card">
+      <a class="item-card__link" href="/office/website/<%= page.key %>"><%= page.title %></a>
+      <div class="item-card__meta"><span><%= page.path %></span><span>Draft version <%= page.latest.version %></span><span>Public website unchanged</span></div>
+    </li>
+  <% }) %>
+</ul>
+<%- include('../partials/end') %>

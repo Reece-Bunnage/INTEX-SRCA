@@ -5,6 +5,7 @@ const express = require('express');
 const content = require('../data/content');
 const impact = require('../data/impact');
 const { getSlot, getPillarPhotos, getPhoto } = require('../data/photos');
+const sitePages = require('../data/site-pages');
 
 const router = express.Router();
 
@@ -18,11 +19,12 @@ const mapData = (places) =>
 
 // ---------------------------------------------------------------- Home
 
-router.get('/', (req, res) => {
+function homePageData(pageContent = sitePages.baseline('home')) {
   const places = impact.getPlaces();
-  res.render('pages/home', {
+  return {
+    pageContent, pageTitle: pageContent.pageTitle, pageDescription: pageContent.pageDescription,
     pageScripts: ['/js/impact-map.js'],
-    hero: getSlot('home-hero'),
+    hero: { ...getSlot('home-hero'), photo: getPhoto(pageContent.heroPhoto) },
     organization: content.organization,
     pillars: content.pillars,
     results: impact.getHeadlineResults(),
@@ -33,20 +35,25 @@ router.get('/', (req, res) => {
       beforePhoto: getPhoto(content.featuredStory.before),
       afterPhoto: getPhoto(content.featuredStory.after),
     },
-  });
+  };
+}
+router.get('/', (req, res) => {
+  res.render('pages/home', homePageData());
 });
 
 // ---------------------------------------------------- About SRCA group
 
-router.get('/about', (req, res) => {
-  res.render('pages/about', {
-    pageTitle: 'About Us',
-    pageDescription: 'Who SR&C is: our history, mission, leadership, legal status and partners.',
-    founders: getSlot('about-founders'),
-    team: getSlot('about-team'),
+function aboutPageData(pageContent = sitePages.baseline('about')) {
+  return {
+    pageContent, pageTitle: pageContent.pageTitle, pageDescription: pageContent.pageDescription,
+    founders: { ...getSlot('about-founders'), photo: getPhoto(pageContent.foundersPhoto) },
+    team: { ...getSlot('about-team'), photo: getPhoto(pageContent.teamPhoto) },
     organization: content.organization,
     pillars: content.pillars,
-  });
+  };
+}
+router.get('/about', (req, res) => {
+  res.render('pages/about', aboutPageData());
 });
 
 router.get('/our-work', (req, res) => {
@@ -135,3 +142,5 @@ router.get('/privacy', (req, res) => {
 
 module.exports = router;
 module.exports.pillarPageData = pillarPageData;
+module.exports.homePageData = homePageData;
+module.exports.aboutPageData = aboutPageData;
