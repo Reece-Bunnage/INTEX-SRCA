@@ -27,6 +27,7 @@ const SUPPORT_LABELS = {
   equipment: 'Phone or equipment donation',
   skills: 'Skills, volunteering or mentoring',
   partnership: 'Partnership or project',
+  proposal: 'Funding proposal',
   'not-sure': 'Not sure yet',
 };
 
