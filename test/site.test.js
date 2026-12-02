@@ -38,7 +38,8 @@ const validInquiry = (overrides = {}) => ({
   inquiryType: 'donor',
   name: 'Alex Example',
   email: 'alex@example.org',
-  country: 'Utah, United States',
+  country: 'United States',
+  region: 'Utah',
   pillars: 'education',
   supportType: 'financial',
   givingRange: '100-499',
@@ -231,11 +232,11 @@ test('legacy donor and business pages redirect to the current prefilled inquiry 
     assert.equal(res.headers.get('location'), `/get-involved?type=${type}&support=${support}#inquiry`);
     const page = await html(res.headers.get('location'));
     assert.match(page, /action="\/get-involved"/);
-    assert.ok(page.includes(`name="inquiryType" value="${type}"`));
+    assert.ok(page.includes(`<option value="${type}" selected>`), 'inquiry type pre-selected in the dropdown');
     assert.ok(page.includes(`<option value="${support}" selected>`));
     assert.match(page, /id="inquiry"/);
-    assert.ok(!page.includes('id="f-university"'), 'university fields left out');
-    if (support === 'financial') assert.match(page, /data-show-when="supportType:financial"\s*>/, 'giving range shown for financial gifts');
+    assert.match(page, /data-show-when="inquiryType:university" hidden disabled/, 'university fields hidden');
+    if (type === 'donor') assert.match(page, /data-show-when="inquiryType:donor,funder"\s*>/, 'giving range shown for donors');
     const equipment = await get(`/get-involved/${slug}?support=equipment`);
     assert.equal(equipment.headers.get('location'), `/get-involved?type=${type}&support=equipment#inquiry`);
     const invalidSupport = await get(`/get-involved/${slug}?support=invalid`);
@@ -246,7 +247,7 @@ test('legacy donor and business pages redirect to the current prefilled inquiry 
     const errorsPage = await invalidPost.text();
     assert.match(errorsPage, /action="\/get-involved"/);
     assert.match(errorsPage, /id="f-name"[^>]*value="Kept Name"/);
-    const saved = await post(`/get-involved/${slug}`, validInquiry({ inquiryType: type, supportType: support, organization: 'Example Company' }));
+    const saved = await post(`/get-involved/${slug}`, validInquiry({ inquiryType: type, supportType: support, organization: 'Example Company', role: 'Owner' }));
     assert.equal(saved.status, 303, 'previously opened forms can still submit');
     assert.equal((await inquiries.listInquiries()).at(-1).sourcePage, `/get-involved/${slug}`);
   }
@@ -257,39 +258,48 @@ test('university inquiry page retains its form and university fields', async () 
   assert.equal(res.status, 200);
   const page = await res.text();
   assert.match(page, /action="\/get-involved\/universities"/);
-  assert.match(page, /name="inquiryType" value="university"/);
-  assert.match(page, /id="f-university"/);
+  assert.match(page, /<option value="university" selected>/);
+  assert.match(page, /data-show-when="inquiryType:university"\s*>/, 'university fields shown');
   assert.match(page, /id="f-program"/);
-  assert.match(page, /data-show-when="supportType:financial" hidden disabled/, 'giving range hidden');
+  assert.match(page, /data-show-when="inquiryType:donor,funder" hidden disabled/, 'giving range hidden');
 });
 
 test('other ways in pre-fill the general form from the link', async () => {
   const page = await html('/get-involved?type=funder&support=financial');
-  assert.match(page, /name="inquiryType" value="funder"/);
+  assert.match(page, /<option value="funder" selected>/);
   assert.match(page, /<option value="financial" selected>/);
 });
 
-test('the inquiry form requires the current form’s fields and keeps what was typed', async () => {
+test('the inquiry form requires the spec’s fields and keeps what was typed', async () => {
   const res = await post('/get-involved', { name: 'Sam', email: 'not-an-email' });
   assert.equal(res.status, 422);
   const page = await res.text();
   for (const message of [
+    'Choose who you’re getting in touch as.',
     'Enter an email address like name@example.com.',
+    'Choose your country.',
+    'Choose at least one area, or “Not sure yet”.',
     'Choose the kind of support you have in mind.',
     'Write a short message so we know how to help.',
     'Tick this box so we have permission to reply to you.',
   ]) {
     assert.ok(page.includes(message), message);
   }
-  // Optional since the form redesign: who you are (defaults to 'other'), country and areas of interest.
-  for (const message of [
-    'Choose who you’re getting in touch as.',
-    'Enter your country, and state or province if you have one.',
-    'Choose at least one area, or “Not sure yet”.',
-  ]) {
-    assert.ok(!page.includes(message), `no longer required: ${message}`);
-  }
   assert.match(page, /id="f-name"[^>]*value="Sam"/);
+  assert.match(page, /id="f-phone"/, 'optional phone field');
+  assert.match(page, /id="f-role"/, 'role field');
+});
+
+test('country and state are saved together, and organization and role are required for organizations', async () => {
+  await post('/get-involved', validInquiry({ phone: '+1 801 555 0100' }));
+  const saved = (await inquiries.listInquiries()).at(-1);
+  assert.equal(saved.country, 'Utah, United States');
+  assert.equal(saved.phone, '+1 801 555 0100');
+
+  const funder = await (await post('/get-involved', validInquiry({ inquiryType: 'funder' }))).text();
+  assert.ok(funder.includes('Enter your organization’s name.') && funder.includes('Enter your role at the organization.'));
+  const badCountry = await (await post('/get-involved', validInquiry({ country: 'Atlantis' }))).text();
+  assert.ok(badCountry.includes('Choose your country from the list.'));
 });
 
 test('conditional fields are required only for the right inquiry types', async () => {
@@ -320,7 +330,7 @@ test('a valid path inquiry is stored with its fields and source page', async () 
   assert.equal(saved.sourcePage, '/get-involved/universities');
   assert.equal(saved.inquiryType, 'university');
   assert.equal(saved.university, 'Example University');
-  assert.equal(saved.givingRange, null, 'giving range only for financial gifts');
+  assert.equal(saved.givingRange, null, 'giving range only for donors and funders');
   assert.deepEqual(saved.pillars, ['education', 'job-creation']);
   assert.equal(saved.status, 'New');
 });
@@ -468,4 +478,11 @@ test('photo consent is stated once in the footer, not under each photo', async (
     assert.ok(page.includes('All photos on this site are shared with consent.'), `${path}: footer note`);
     assert.ok(!page.includes('Shared with consent.'), `${path}: no per-photo note`);
   }
+});
+
+test('Contact links to the inquiry form, and About credits Orchard Charities', async () => {
+  const contact = await html('/contact');
+  assert.ok(contact.includes('href="/get-involved#inquiry"'), 'Send a message link');
+  const about = await html('/about');
+  assert.ok(about.includes('Orchard Charities, its main funder to date'));
 });

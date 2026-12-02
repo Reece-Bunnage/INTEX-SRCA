@@ -6,6 +6,7 @@ const content = require('../data/content');
 const inquiries = require('../data/inquiries');
 const officeDemo = require('../data/office-demo');
 const projectBoard = require('../data/university-projects');
+const countries = require('../data/countries');
 const { LIMITS, validateInquiry, toInquiryRecord } = require('../lib/validation');
 
 const router = express.Router();
@@ -45,6 +46,7 @@ function renderInquiryPage(res, view, { status = 200, values, errors = {}, ...da
     supportTypes: content.supportTypes,
     pillarInterests: content.pillarInterests,
     givingRanges: content.givingRanges,
+    countryGroups: { common: countries.commonCountries, other: countries.otherCountries },
     limits: LIMITS,
     values,
     errors,

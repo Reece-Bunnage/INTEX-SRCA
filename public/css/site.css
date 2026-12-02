@@ -2165,6 +2165,20 @@ img.place-card__image,
   padding-left: 1.2rem;
 }
 
+.contact-message {
+  margin-top: 1.5rem;
+  text-align: center;
+}
+
+.contact-page .contact-card {
+  height: auto;
+}
+
+.contact-message p {
+  margin-bottom: 0.75rem;
+  color: var(--srca-text-muted);
+}
+
 /* Privacy policy: statements SR&C must confirm */
 .review-chip {
   margin-left: 0.25rem;

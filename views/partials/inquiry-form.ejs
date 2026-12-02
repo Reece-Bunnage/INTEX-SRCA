@@ -9,15 +9,24 @@
   const errorText = (field) => errors[field]
     ? `<p class="invalid-feedback" id="f-${field}-error"><span class="visually-hidden">Error: </span>${errors[field].replace(/</g, '&lt;')}</p>`
     : '';
-  const organizationRequired = ['funder', 'business'].includes(values.inquiryType);
 %>
 <form class="form-panel" method="post" action="<%= formAction %>" novalidate data-inquiry-form>
   <%- include('error-summary') %>
   <input type="hidden" name="sourcePage" value="<%= sourcePage %>">
-  <input type="hidden" name="inquiryType" value="<%= values.inquiryType || 'other' %>">
 
   <% if (path) { %><p class="form-intro"><%= path.formIntro %></p><% } %>
   <p class="form-required-note">Complete the required fields. Fields marked optional can be skipped.</p>
+
+  <div class="mb-4">
+    <label class="form-label" for="f-inquiryType">I’m getting in touch as</label>
+    <select class="form-select<%= errors.inquiryType ? ' is-invalid' : '' %>" id="f-inquiryType" name="inquiryType" data-controls-conditions<%- describe('inquiryType') %>>
+      <option value="">Choose one</option>
+      <% inquiryTypes.forEach((type) => { %>
+        <option value="<%= type.value %>"<%= values.inquiryType === type.value ? ' selected' : '' %>><%= type.label %></option>
+      <% }) %>
+    </select>
+    <%- errorText('inquiryType') %>
+  </div>
 
   <div class="mb-4">
     <label class="form-label" for="f-supportType">Ways to help</label>
@@ -31,7 +40,7 @@
     <%- errorText('supportType') %>
   </div>
 
-  <fieldset class="conditional" data-show-when="supportType:financial"<%= showWhen('supportType', 'financial') %>>
+  <fieldset class="conditional" data-show-when="inquiryType:donor,funder"<%= showWhen('inquiryType', 'donor', 'funder') %>>
     <legend class="visually-hidden">Giving details</legend>
     <label class="form-label" for="f-givingRange">Estimated giving range (USD) <span class="form-optional">(optional)</span></label>
     <p class="form-hint" id="f-givingRange-hint">This helps our team suggest options. No payment is taken here.</p>
@@ -62,32 +71,46 @@
     </div>
   </fieldset>
 
-  <% if (values.inquiryType === 'university') { %>
-    <fieldset class="conditional"<%= showWhen('inquiryType', 'university') %>>
-      <legend class="visually-hidden">University details</legend>
-      <div class="row g-3">
-        <div class="col-md-6"><%- include('text-field', { field: 'university', label: 'University' }) %></div>
-        <div class="col-md-6"><%- include('text-field', { field: 'program', label: 'Program or department' }) %></div>
-      </div>
-    </fieldset>
-  <% } %>
+  <fieldset class="conditional" data-show-when="inquiryType:university"<%= showWhen('inquiryType', 'university') %>>
+    <legend class="visually-hidden">University details</legend>
+    <div class="row g-3">
+      <div class="col-md-6"><%- include('text-field', { field: 'university', label: 'University' }) %></div>
+      <div class="col-md-6"><%- include('text-field', { field: 'program', label: 'Program or department' }) %></div>
+    </div>
+  </fieldset>
 
-  <fieldset class="mt-4" id="f-pillars" tabindex="-1">
-    <legend class="form-label">Areas of interest <span class="form-optional">(optional)</span></legend>
+  <fieldset class="mt-4" id="f-pillars" tabindex="-1"<%- errors.pillars ? ' aria-describedby="f-pillars-error"' : '' %>>
+    <legend class="form-label">Areas of interest</legend>
+    <p class="form-hint">Choose any that apply.</p>
     <div class="check-grid">
       <% pillarInterests.forEach((pillar) => { %>
         <div class="form-check">
-          <input class="form-check-input" type="checkbox" id="f-pillar-<%= pillar.value %>" name="pillars" value="<%= pillar.value %>"<%= values.pillars.includes(pillar.value) ? ' checked' : '' %>>
+          <input class="form-check-input<%= errors.pillars ? ' is-invalid' : '' %>" type="checkbox" id="f-pillar-<%= pillar.value %>" name="pillars" value="<%= pillar.value %>"<%= values.pillars.includes(pillar.value) ? ' checked' : '' %>>
           <label class="form-check-label" for="f-pillar-<%= pillar.value %>"><%= pillar.label %></label>
         </div>
       <% }) %>
     </div>
+    <%- errorText('pillars') %>
   </fieldset>
 
   <div class="row g-3 mt-2">
     <div class="col-md-6"><%- include('text-field', { field: 'name', label: 'Name', autocomplete: 'name' }) %></div>
     <div class="col-md-6"><%- include('text-field', { field: 'email', label: 'Email', type: 'email', autocomplete: 'email' }) %></div>
-    <div class="col-12"><%- include('text-field', { field: 'organization', label: 'Organization', optional: !organizationRequired, autocomplete: 'organization', hint: organizationRequired ? 'Required for this inquiry.' : 'Optional. Add this if you are contacting SR&C on behalf of a group.' }) %></div>
+    <div class="col-md-6"><%- include('text-field', { field: 'phone', label: 'Phone', type: 'tel', autocomplete: 'tel', optional: true }) %></div>
+    <div class="col-md-6"></div>
+    <div class="col-md-6"><%- include('text-field', { field: 'organization', label: 'Organization', autocomplete: 'organization', hint: 'Required for foundations and businesses. Leave blank if you’re contacting us as an individual.' }) %></div>
+    <div class="col-md-6"><%- include('text-field', { field: 'role', label: 'Your role', autocomplete: 'organization-title', hint: 'Required for foundations and businesses. For example: director, program officer.' }) %></div>
+    <div class="col-md-6">
+      <label class="form-label" for="f-country">Country</label>
+      <select class="form-select<%= errors.country ? ' is-invalid' : '' %>" id="f-country" name="country" autocomplete="country-name"<%- describe('country') %>>
+        <option value="">Choose your country</option>
+        <% countryGroups.common.forEach((name) => { %><option value="<%= name %>"<%= values.country === name ? ' selected' : '' %>><%= name %></option><% }) %>
+        <option disabled>──────────</option>
+        <% countryGroups.other.forEach((name) => { %><option value="<%= name %>"<%= values.country === name ? ' selected' : '' %>><%= name %></option><% }) %>
+      </select>
+      <%- errorText('country') %>
+    </div>
+    <div class="col-md-6"><%- include('text-field', { field: 'region', label: 'State or province', autocomplete: 'address-level1', optional: true }) %></div>
   </div>
 
   <div class="mt-4">

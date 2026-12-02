@@ -140,7 +140,7 @@ const types = {
       "copy6": "Founded and led by Corey and Janis Lindley. A committee guides decisions in consultation with donors and partners.",
       "copy7": "Legal status",
       "copy8": "Acknowledged supporters",
-      "copy9": "SR&C is grateful for the Lindley Family, The Church of Jesus Christ of Latter-day Saints, local Church leaders, Relief Society sisters, volunteers, and community members.",
+      "copy9": "SR&C is grateful for Orchard Charities, its main funder to date; the Lindley Family; The Church of Jesus Christ of Latter-day Saints; and the local Church leaders, Relief Society sisters, volunteers, and community members who make its work possible.",
       "legalText": "A nonprofit registered under the Charitable Trust Act of the Solomon Islands, CT 134 of 2026.",
       "historyNote": "Key milestones to be added",
       "leadershipNote": "Committee members to be added"
