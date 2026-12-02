@@ -2,6 +2,7 @@
 <% const c = inquiry.contact; %>
 
 <a class="back-link" href="/office/forms"><%- include('../../partials/icon', { iconName: 'back', size: 22 }) %> Forms</a>
+<p><a class="btn btn-outline-primary" href="/office/contacts/<%= c.id %>?inquiry=<%= inquiry.id %>">Open contact record and tracker</a></p>
 
 <div class="page-head">
   <div>

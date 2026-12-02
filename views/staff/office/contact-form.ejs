@@ -1,12 +1,13 @@
 <%- include('../partials/start') %>
 
-<a class="back-link" href="<%= mode === 'edit' ? `/office/supporters/${inquiry.id}` : '/office/forms' %>"><%- include('../../partials/icon', { iconName: 'back', size: 22 }) %> <%= mode === 'edit' ? 'Back to the message' : 'Forms' %></a>
+<a class="back-link" href="<%= mode === 'edit' ? locals.returnToContact ? `/office/contacts/${inquiry.contactId}?inquiry=${inquiry.id}` : `/office/supporters/${inquiry.id}` : '/office/contacts' %>"><%- include('../../partials/icon', { iconName: 'back', size: 22 }) %> <%= mode === 'edit' ? locals.returnToContact ? 'Back to contact' : 'Back to the message' : 'Contacts' %></a>
 <h1><%= pageTitle %></h1>
-<% if (mode === 'new') { %><p>For someone you met in person or who contacted you another way. They’ll appear under Forms in Staff-added contacts, assigned to you.</p><% } %>
+<% if (mode === 'new') { %><p>For someone you met in person or who contacted you another way. They’ll appear in Contacts with a staff-added inquiry assigned to you.</p><% } %>
 
 <%- include('../../partials/error-summary') %>
 
 <form method="post" action="<%= mode === 'edit' ? `/office/supporters/${inquiry.id}/contact` : '/office/supporters' %>" class="panel narrow" novalidate>
+  <% if (locals.returnToContact) { %><input type="hidden" name="crm" value="1"><% } %>
   <%- include('../partials/field', { name: 'name', label: 'Name', value: values.name, error: errors.name, maxlength: 150 }) %>
   <%- include('../partials/field', { name: 'email', label: 'Email', type: 'email', value: values.email, error: errors.email, hint: 'An email address or a phone number is needed.' }) %>
   <%- include('../partials/field', { name: 'phone', label: 'Phone', type: 'tel', optional: true, value: values.phone }) %>

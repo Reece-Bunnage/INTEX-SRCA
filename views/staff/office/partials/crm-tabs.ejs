@@ -1,0 +1,5 @@
+<nav class="crm-view-tabs" aria-label="Contacts and inquiries">
+  <a href="/office/contacts"<%- active === 'contacts' ? ' aria-current="page"' : '' %>><%- include('../../../partials/icon', {iconName:'people',size:18}) %> Contacts</a>
+  <a href="/office/forms"<%- active === 'inquiries' ? ' aria-current="page"' : '' %>><%- include('../../../partials/icon', {iconName:'inbox',size:18}) %> Inquiries</a>
+  <a href="/office/forms/applications">Project applications</a>
+</nav>

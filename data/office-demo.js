@@ -19,6 +19,7 @@ const mockSupporters = require('./mock/supporters');
 const mockRecords = require('./mock/work-records');
 const mockContent = require('./mock/content');
 const { roleLabel } = require('../lib/permissions');
+const { STAGES, journey } = require('../lib/crm');
 
 const clone = (value) => structuredClone(value);
 const now = () => new Date().toISOString();
@@ -177,7 +178,7 @@ function listInquiries({ status, type, assigned, followUp, q, userId } = {}) {
       if (assigned === 'me') return inquiry.assignedTo === userId;
       return inquiry.assignedTo === Number(assigned);
     })
-    .filter((inquiry) => followUp !== 'due' || ['overdue', 'today'].includes(inquiry.followUpState))
+    .filter((inquiry) => followUp !== 'due' || (['overdue', 'today'].includes(inquiry.followUpState) && !journey(inquiry).terminal))
     .filter((inquiry) => {
       if (!search) return true;
       const haystack = [inquiry.contact?.name, inquiry.contact?.email, inquiry.contact?.organization, inquiry.message].join(' ').toLowerCase();
@@ -211,6 +212,7 @@ function addNote(actorId, inquiryId, body) {
   if (!inquiry) return null;
   const note = { id: nextId(), contactId: inquiry.contactId, inquiryId: inquiry.id, authorId: actorId, body, createdAt: now() };
   state.notes.push(note);
+  inquiry.updatedAt = note.createdAt;
   logActivity(actorId, 'inquiry', inquiry.id, 'Added a note');
   return note;
 }
@@ -229,6 +231,8 @@ function updateInquiry(actorId, id, { status, assignedTo, followUpOn, followUpNo
     logActivity(actorId, 'inquiry', id, `Changed status from “${inquiry.status}” to “${status}”`);
     inquiry.status = status;
     inquiry.closedAt = status === 'Closed' ? now() : null;
+    // Legacy status edits invalidate explicit journey state and stale forms.
+    delete inquiry.journeyStage;
   }
   if (assignedTo !== undefined && assignedTo !== inquiry.assignedTo) {
     const assignee = getStaff(assignedTo);
@@ -251,7 +255,31 @@ function updateInquiry(actorId, id, { status, assignedTo, followUpOn, followUpNo
   }
   if (followUpNote !== undefined) inquiry.followUpNote = followUpNote || null;
   inquiry.updatedAt = now();
+  inquiry.journeyVersion = (inquiry.journeyVersion || 0) + 1;
   return inquiry;
+}
+
+/** Explicit manual outcome recording; never processes a payment or sends mail. */
+function recordInquiryJourney(actorId, id, { stage, note, baseVersion, ...followUp }) {
+  const inquiry = state.inquiries.find((item) => item.id === Number(id));
+  if (!inquiry) return { error: 'not-found' };
+  const target = STAGES.find((item) => item.value === stage);
+  if (!target) return { error: 'invalid-stage' };
+  if (!/^\d+$/.test(String(baseVersion)) || !Number.isSafeInteger(Number(baseVersion)) || Number(baseVersion) !== (inquiry.journeyVersion || 0)) return { error: 'conflict' };
+  const previous = journey(inquiry);
+  const changing = previous.stage !== stage;
+  if (changing && (['completed', 'closed'].includes(stage) || STAGES.indexOf(target) < previous.index) && !note?.trim()) return { error: 'note-required' };
+  updateInquiry(actorId, inquiry.id, followUp);
+  if (changing) {
+    const event = { stage, note: note || null, authorId: actorId, createdAt: now() };
+    inquiry.journeyEvents = [...(inquiry.journeyEvents || []), event];
+    inquiry.status = target.status;
+    inquiry.closedAt = stage === 'closed' ? now() : null;
+    inquiry.journeyStage = stage;
+    const label = journey(inquiry).label;
+    logActivity(actorId, 'inquiry', inquiry.id, `Journey: ${previous.label} → ${label}${note ? `. ${note}` : ''}`);
+  } else if (note) addNote(actorId, inquiry.id, note);
+  return { inquiry };
 }
 
 /**
@@ -783,8 +811,8 @@ function officeSummary(userId) {
     needingChanges: state.records.filter((record) => record.status === 'changes_requested').length,
     openConflicts: state.records.reduce((total, record) => total + record.conflicts.filter((conflict) => !conflict.resolvedAt).length, 0),
     newInquiries: state.inquiries.filter((inquiry) => inquiry.status === 'New').length,
-    myInquiries: state.inquiries.filter((inquiry) => inquiry.assignedTo === userId && inquiry.status !== 'Closed').length,
-    followUpsDue: state.inquiries.filter((inquiry) => ['overdue', 'today'].includes(followUpState(inquiry.followUpOn))).length,
+    myInquiries: state.inquiries.filter((inquiry) => inquiry.assignedTo === userId && !journey(inquiry).terminal).length,
+    followUpsDue: state.inquiries.filter((inquiry) => !journey(inquiry).terminal && ['overdue', 'today'].includes(followUpState(inquiry.followUpOn))).length,
     openWithdrawals: state.withdrawalRequests.filter((request) => request.status === 'open').length,
     unpublishedChanges: state.stories.map(describeStory).filter((story) => story.status.tone === 'warning' || story.status.label === 'Draft').length,
   };
@@ -803,7 +831,7 @@ module.exports = {
   // email
   listEmails, queueEmail,
   // supporters
-  listInquiries, getInquiry, addNote, updateInquiry, receivePublicInquiry, listContacts, getContact, createContact, updateContact, deleteContact,
+  listInquiries, getInquiry, addNote, updateInquiry, recordInquiryJourney, receivePublicInquiry, listContacts, getContact, createContact, updateContact, deleteContact,
   // records
   RECORD_STATUS, listRecords, getRecord, recordsForWorker, receiveRecordFromPhone, receivePhotoFromPhone, acceptRecord, requestChange, correctRecord, resolveConflict,
   // content and consent

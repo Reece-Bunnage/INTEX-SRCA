@@ -82,11 +82,40 @@ rg -n 'TODO:' routes lib data views public/js
 
 The staff performance budget is **under 100 KiB gzip of HTML, CSS and JavaScript on first load**, including shared work-app modules, with system fonts. `npm test` checks representative staff pages against that budget; photo payloads are separate. On Windows PowerShell, use `npm.cmd test` if script execution policy blocks `npm.ps1`.
 
-The office **Forms** section (`/office/forms`) groups inquiries into donors/funders, universities, businesses, volunteers/mentors, general inquiries and staff-added contacts. Quick queues show new, assigned, unassigned, follow-up-due and closed items. Combine these with search, status, inquiry type, pillar, owner and support filters. Category and queue counts show the whole group; filters narrow the result list. Admins can export all inquiries as CSV. Existing `/office/supporters` links still work.
+The office **Contacts & inquiries** workspace starts at `/office/contacts`.
+The contacts table has one row per contact, inquiry totals, owners, follow-ups,
+last activity, search and type/stage filters. Saved views show all contacts,
+your contacts, follow-ups due, active relationships and completed support.
+Open a contact to see their details, all associated inquiries, a combined
+activity timeline and a next-step panel. Choose an inquiry to switch its tracker;
+each inquiry progresses independently. Notes are shared across the contact's
+history and shown once, with their associated inquiry. Viewers cannot update
+records or see demo email entries in this new timeline.
+
+The tracker uses **Received → Responded → In discussion → Agreed → Completed**,
+with a separate **Closed** outcome. Financial support completes as **Donation
+received**, equipment as **Equipment received**, university work as
+**Collaboration completed**, skills/volunteering as **Support delivered**, and
+other inquiries as **Inquiry resolved**. Completion, closing and backward moves
+require a staff note. Stage dates are recorded when changed; existing inquiry
+statuses supply the initial stage without inventing milestone dates. An existing
+`Partner/Donor` status means **Agreed**, never confirmed payment. Stale next-step
+forms return 409 instead of overwriting another staff member's changes.
+Recording completion is manual bookkeeping: it does not process payments or
+send emails. Completed/closed inquiries leave active follow-up queues. Journey
+state and events remain temporary demo data, reset with the rest of the office;
+no database migrations are required yet. Persistent journey events will need
+database storage alongside the inquiry records later.
+
+The **Inquiries** tab (`/office/forms`) retains the category inbox for donors,
+funders, universities, businesses, volunteers, general inquiries and staff-added
+contacts. Contact-name links open the new record; **Open inquiry** retains the
+full individual message view. Existing `/office/supporters` links still work,
+and admins can export all inquiries as CSV.
 
 **Project applications** (`/office/forms/applications`) is a separate, read-only inbox for submissions from the existing University Project Board. Staff can search teams, filter by project and read applications. Scoring, approval, milestone funding and progress reports remain integration TODOs. Applications are held in the existing temporary public-project store until server restart; the office demo reset does not clear that separate store.
 
-Validation: all 55 automated tests pass (30 public-site, 19 staff and six map tests). Map failure tests use DOM/Leaflet doubles to exercise offline mode, library errors, tile errors, timeouts, retries and manual fallback; they do not verify browser layout. The real-browser walkthrough is still pending because the browser access host was unavailable.
+Validation: all 71 automated tests pass, covering the public site, staff workspaces, CMS, CRM and map. Map failure tests use DOM/Leaflet doubles to exercise offline mode, library errors, tile errors, timeouts, retries and manual fallback; they do not verify browser layout. The real-browser walkthrough is still pending because the browser access host was unavailable.
 
 ## Website editor
 

@@ -3,10 +3,12 @@
 <div class="page-head">
   <div>
     <h1>Inquiries</h1>
-    <p class="muted">A shared inbox for inquiries, offers of support and project applications.</p>
+    <p class="muted">All incoming messages. Open a contact to see their full relationship and inquiry trackers.</p>
   </div>
   <% if (can('supporters.edit')) { %><a class="btn btn-primary" href="/office/supporters/new"><%- include('../../partials/icon', { iconName: 'plus', size: 22 }) %> Add a contact</a><% } %>
 </div>
+
+<%- include('partials/crm-tabs', {active:'inquiries'}) %>
 
 <nav class="forms-categories" aria-label="Form categories">
   <% categories.forEach((category) => { %>
@@ -73,9 +75,10 @@
     <% inquiries.forEach((item) => { %>
       <tr>
         <td>
-          <a href="/office/supporters/<%= item.id %>"><%= item.contact.name %></a>
+          <a href="/office/contacts/<%= item.contactId %>?inquiry=<%= item.id %>"><%= item.contact.name %></a>
           <% if (item.contact.organization && item.contact.organization !== item.contact.name) { %><small><%= item.contact.organization %></small><% } %>
           <small><%= item.inquiryTypeLabel %> &middot; <%= item.supportTypeLabel %></small>
+          <small><a href="/office/supporters/<%= item.id %>">Open inquiry #<%= item.id %></a></small>
           <small class="inquiry-source">Received <%= fmt.day(item.createdAt) %> &middot; <%= item.sourcePage === 'Added by staff' ? 'Added by staff' : `Source: ${item.sourcePage}` %></small>
         </td>
         <td data-label="Status"><%- include('../partials/status', { tone: item.status === 'New' ? 'info' : item.status === 'Closed' ? 'neutral' : item.status === 'Partner/Donor' ? 'success' : 'warning', label: item.status }) %></td>

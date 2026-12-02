@@ -1,0 +1,37 @@
+<%- include('../partials/start') %>
+<div class="page-head crm-page-head">
+  <div><p class="office-eyebrow">RELATIONSHIPS</p><h1>Contacts</h1><p class="muted">One place for every contact, their inquiries and the next step.</p></div>
+  <% if (can('supporters.edit')) { %><a class="btn btn-primary" href="/office/supporters/new"><%- include('../../partials/icon', {iconName:'plus',size:18}) %> Add contact</a><% } %>
+</div>
+<%- include('partials/crm-tabs', {active:'contacts'}) %>
+<div class="crm-summary" aria-label="Relationship overview">
+  <div><span>Contacts</span><strong><%= summary.contacts %></strong></div>
+  <div><span>Total inquiries</span><strong><%= summary.inquiries %></strong></div>
+  <div><span>Contacts needing follow-up</span><strong><%= summary.due %></strong></div>
+  <div><span>Contacts with completed support</span><strong><%= summary.completed %></strong></div>
+</div>
+<section class="crm-index-panel">
+  <nav aria-label="Contact views" class="crm-saved-views">
+    <% queues.forEach((queue) => { %><a href="<%= url({queue:queue.key}) %>"<%- filters.queue === queue.key ? ' aria-current="page"' : '' %>><%= queue.label %> <span><%= queue.count %></span></a><% }) %>
+  </nav>
+  <form class="crm-filter-bar" method="get" action="/office/contacts" role="search" aria-label="Filter contacts">
+    <input type="hidden" name="queue" value="<%= filters.queue %>">
+    <div class="crm-search"><label for="crm-q" class="form-label">Search contacts</label><input class="form-control" id="crm-q" name="q" value="<%= filters.q %>" placeholder="Name, email, organization or phone"></div>
+    <div><label for="crm-type" class="form-label">Contact type</label><select class="form-select" id="crm-type" name="type"><option value="">All types</option><% inquiryTypes.forEach((type) => { %><option value="<%= type.value %>"<%= filters.type === type.value ? ' selected' : '' %>><%= type.label %></option><% }) %></select></div>
+    <div><label for="crm-stage" class="form-label">Inquiry stage</label><select class="form-select" id="crm-stage" name="stage"><option value="">All stages</option><% stages.forEach((stage) => { %><option value="<%= stage.value %>"<%= filters.stage === stage.value ? ' selected' : '' %>><%= stage.label %></option><% }) %></select></div>
+    <div class="btn-row"><button class="btn btn-primary" type="submit">Apply</button><a class="btn btn-outline-primary" href="/office/contacts">Clear</a></div>
+  </form>
+  <div class="crm-result-count" role="status"><strong><%= rows.length %></strong> <%= rows.length === 1 ? 'contact' : 'contacts' %><span>One row per contact · stages belong to individual inquiries</span></div>
+  <% if (rows.length) { %><div class="crm-table-scroll" role="region" aria-label="Contact results" tabindex="0"><table class="office-table crm-contact-table">
+    <caption class="visually-hidden">Contacts, associated inquiries and follow-up</caption>
+    <thead><tr><th scope="col">Contact</th><th scope="col">Inquiries</th><th scope="col">Owners</th><th scope="col">Next follow-up</th><th scope="col">Last activity</th></tr></thead>
+    <tbody><% rows.forEach((row) => { %><tr>
+      <td><div class="crm-name-cell"><span class="crm-avatar" aria-hidden="true"><%= row.name.split(/\s+/).slice(0,2).map((word) => word[0]).join('').toUpperCase() %></span><div><a href="/office/contacts/<%= row.id %>"><%= row.name %></a><small><%= row.email || row.phone || 'No contact method' %></small><% if (row.organization && row.organization !== row.name) { %><small><%= row.organization %></small><% } %></div></div></td>
+      <td data-label="Inquiries"><strong><%= row.inquiryCount %></strong> total <small><%= row.activeCount %> active · <%= row.completedCount %> completed</small><% if (row.latest) { %><small>Latest: <%= row.latest.journey.label %></small><% } %></td>
+      <td data-label="Owners"><%= row.owners.map((owner) => owner.name).join(', ') || 'Unassigned' %></td>
+      <td data-label="Next follow-up"><% if (row.next) { %><a href="/office/contacts/<%= row.id %>?inquiry=<%= row.next.id %>"><%= day(row.next.followUpOn) %></a><% if (row.dueCount) { %><small class="crm-due"><%= row.dueCount %> due or overdue</small><% } %><% } else { %><span class="muted">Not scheduled</span><% } %></td>
+      <td data-label="Last activity"><%= day(row.lastActivity) %></td>
+    </tr><% }) %></tbody>
+  </table></div><% } else { %><div class="office-empty"><h2>No contacts match this view</h2><p>Try another search or clear the filters.</p></div><% } %>
+</section>
+<%- include('../partials/end') %>

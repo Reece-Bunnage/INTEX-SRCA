@@ -204,7 +204,7 @@ router.post('/office/supporters', requireStaff('supporters.edit'), (req, res) =>
   if (hasErrors(errors)) return page(res, 'contact-form', { status: 422, pageTitle: 'Add a contact', mode: 'new', inquiryTypes: content.inquiryTypes, values, errors });
   // TODO: Save contact changes when the backend is available.
   const { inquiry } = demo.createContact(req.staffUser.id, values);
-  done(res, `/office/supporters/${inquiry.id}`, 'contact-added');
+  done(res, `/office/contacts/${inquiry.contactId}?inquiry=${inquiry.id}`, 'contact-added');
 });
 
 function renderInquiry(req, res, inquiry, extra = {}) {
@@ -253,16 +253,16 @@ router.post('/office/supporters/:id/notes', requireStaff('supporters.edit'), (re
 router.get('/office/supporters/:id/contact', requireStaff('supporters.edit'), (req, res, next) => {
   const inquiry = demo.getInquiry(req.params.id);
   if (!inquiry) return next();
-  page(res, 'contact-form', { pageTitle: `Edit ${inquiry.contact.name}`, mode: 'edit', inquiry, values: inquiry.contact });
+  page(res, 'contact-form', { pageTitle: `Edit ${inquiry.contact.name}`, mode: 'edit', inquiry, values: inquiry.contact, returnToContact: req.query.crm === '1' });
 });
 
 router.post('/office/supporters/:id/contact', requireStaff('supporters.edit'), (req, res, next) => {
   const inquiry = demo.getInquiry(req.params.id);
   if (!inquiry) return next();
   const { values, errors } = contactFields(req.body);
-  if (hasErrors(errors)) return page(res, 'contact-form', { status: 422, pageTitle: `Edit ${inquiry.contact.name}`, mode: 'edit', inquiry, values, errors });
+  if (hasErrors(errors)) return page(res, 'contact-form', { status: 422, pageTitle: `Edit ${inquiry.contact.name}`, mode: 'edit', inquiry, values, errors, returnToContact: req.body.crm === '1' });
   demo.updateContact(req.staffUser.id, inquiry.contactId, values, inquiry.id);
-  done(res, `/office/supporters/${inquiry.id}`, 'contact-updated');
+  done(res, req.body.crm === '1' ? `/office/contacts/${inquiry.contactId}?inquiry=${inquiry.id}` : `/office/supporters/${inquiry.id}`, 'contact-updated');
 });
 
 router.post('/office/supporters/:id/delete-contact', requireStaff('supporters.delete'), (req, res, next) => {

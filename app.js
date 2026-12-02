@@ -10,6 +10,7 @@ const staffAuthRoutes = require('./routes/staff-auth');
 const workRoutes = require('./routes/work');
 const officeRoutes = require('./routes/office');
 const siteEditorRoutes = require('./routes/site-editor');
+const crmRoutes = require('./routes/crm');
 
 const app = express();
 
@@ -58,6 +59,7 @@ app.use(staffAuthRoutes);
 app.use(workRoutes);
 app.use(officeRoutes);
 app.use(siteEditorRoutes);
+app.use(crmRoutes);
 
 app.use((req, res) => {
   res.status(404).render('pages/not-found', { pageTitle: 'Page not found' });

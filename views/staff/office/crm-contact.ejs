@@ -1,0 +1,65 @@
+<%- include('../partials/start') %>
+<a class="back-link" href="/office/contacts">All contacts</a>
+<div class="page-head crm-profile-head"><div class="crm-name-cell"><span class="crm-avatar crm-avatar--large" aria-hidden="true"><%= contact.name.split(/\s+/).slice(0,2).map((word) => word[0]).join('').toUpperCase() %></span><div><h1><%= contact.name %></h1><p class="muted"><%= [contact.role, contact.organization].filter(Boolean).join(' · ') || 'Individual contact' %></p></div></div><span class="status status--neutral"><%= inquiries.length %> <%= inquiries.length === 1 ? 'inquiry' : 'inquiries' %> · <%= activeCount %> active</span></div>
+<%- include('../../partials/error-summary') %>
+<div class="crm-record-layout">
+  <aside class="crm-contact-sidebar" aria-label="Contact details">
+    <section class="panel"><h2 class="mt-0">About this contact</h2><dl class="crm-properties">
+      <dt>Email</dt><dd><% if (contact.email) { %><a href="mailto:<%= contact.email %>"><%= contact.email %></a><% } else { %>Not provided<% } %></dd>
+      <dt>Phone</dt><dd><%= contact.phone || 'Not provided' %></dd>
+      <dt>Organization</dt><dd><%= contact.organization || 'Individual' %></dd>
+      <dt>Role</dt><dd><%= contact.role || 'Not provided' %></dd>
+      <dt>Location</dt><dd><%= contact.country || 'Not provided' %></dd>
+      <dt>Newsletter</dt><dd><%= contact.newsletter ? 'Opted in' : 'Not opted in' %></dd>
+      <dt>Contact created</dt><dd><%= day(contact.createdAt) %></dd>
+    </dl><% if (can('supporters.edit') && selected) { %><a class="btn btn-sm btn-outline-primary" href="/office/supporters/<%= selected.id %>/contact?crm=1">Edit contact details</a><% } %></section>
+    <section class="panel"><h2 class="mt-0">Associated inquiries <span class="muted">(<%= inquiries.length %>)</span></h2><p class="muted">Choose an inquiry to view its tracker and next step.</p><ul class="crm-associated-list">
+      <% inquiries.forEach((item) => { %><li><a href="/office/contacts/<%= contact.id %>?inquiry=<%= item.id %>&amp;tab=<%= tab %>"<%- selected?.id === item.id ? ' aria-current="true"' : '' %>><strong><%= item.inquiryTypeLabel %> · #<%= item.id %></strong><span><%= item.message.slice(0,85) %><%= item.message.length > 85 ? '…' : '' %></span><small><%= item.status %> · <%= day(item.createdAt) %></small></a></li><% }) %>
+    </ul><% if (!inquiries.length) { %><p class="muted">No inquiries yet.</p><% } %></section>
+  </aside>
+  <div class="crm-record-main">
+    <% if (selected) { %>
+      <section class="panel crm-journey" aria-labelledby="journey-heading">
+        <div class="crm-section-heading"><div><p class="office-eyebrow">INQUIRY #<%= selected.id %> · <%= selected.supportTypeLabel %></p><h2 id="journey-heading">Inquiry tracker</h2></div><span class="status <%= journey.stage === 'completed' ? 'status--success' : journey.stage === 'closed' ? 'status--neutral' : 'status--info' %>"><%= journey.label %></span></div>
+        <% if (journey.stage === 'closed') { %><p>This inquiry is closed. Closing does not record a donation or completed support.</p><% } %>
+        <ol class="crm-stage-track" aria-label="Inquiry stages">
+          <% journey.stages.filter((stage) => stage.value !== 'closed').forEach((stage, index) => { const event = journey.events.filter((event) => event.stage === stage.value).at(-1); %>
+            <li class="<%= journey.stage === stage.value ? 'is-current' : journey.stage !== 'closed' && index < journey.index ? 'is-earlier' : '' %>"<%- journey.stage === stage.value ? ' aria-current="step"' : '' %>><span class="crm-stage-number" aria-hidden="true"><%= index+1 %></span><strong><%= stage.label %></strong><small><%= event ? day(event.createdAt) : index === 0 ? day(selected.createdAt) : journey.stage === stage.value ? 'Current stage' : 'No milestone recorded' %></small></li>
+          <% }) %>
+        </ol>
+        <p class="muted crm-tracker-note"><%= journey.source %>. Dates appear only for milestones recorded here. A completed stage is a staff record, not a payment transaction.</p>
+      </section>
+      <nav class="crm-view-tabs" aria-label="Contact record views">
+        <a href="/office/contacts/<%= contact.id %>?inquiry=<%= selected.id %>&amp;tab=activity"<%- tab === 'activity' ? ' aria-current="page"' : '' %>>Activity</a>
+        <a href="/office/contacts/<%= contact.id %>?inquiry=<%= selected.id %>&amp;tab=inquiries"<%- tab === 'inquiries' ? ' aria-current="page"' : '' %>>Inquiries (<%= inquiries.length %>)</a>
+      </nav>
+      <% if (tab === 'inquiries') { %>
+        <section class="panel"><h2 class="mt-0">All inquiries from <%= contact.name %></h2>
+          <% inquiries.forEach((item) => { %><article class="crm-message-card"><div class="crm-section-heading"><h3><a href="/office/contacts/<%= contact.id %>?inquiry=<%= item.id %>&amp;tab=inquiries"><%= item.inquiryTypeLabel %> · #<%= item.id %></a></h3><span class="status status--neutral"><%= item.status %></span></div><p class="muted"><%= when(item.createdAt) %> · <%= item.sourcePage %></p><p class="crm-preserve-lines"><%= item.message %></p><p class="muted"><%= item.supportTypeLabel %><%= item.pillarLabels.length ? ' · ' + item.pillarLabels.join(', ') : '' %></p><a href="/office/supporters/<%= item.id %>">Full inquiry details</a></article><% }) %>
+        </section>
+      <% } else { %>
+        <section class="panel" id="crm-activity"><h2 class="mt-0">Contact activity</h2><p class="muted">Messages, notes and updates across all of this contact’s inquiries.</p>
+          <% if (can('supporters.edit')) { %><form class="crm-note-form" method="post" action="/office/contacts/<%= contact.id %>/notes" novalidate><input type="hidden" name="inquiryId" value="<%= selected.id %>"><%- include('../partials/field', {name:'note',label:`Add a staff note to inquiry #${selected.id}`,value:values.note,error:errors.note,multiline:true,rows:3,maxlength:2000,hint:'Internal note. This does not send a message.'}) %><button class="btn btn-sm btn-primary" type="submit">Add note</button></form><% } %>
+          <nav class="crm-activity-filters" aria-label="Filter contact activity">
+            <% [['all','All activity'],['inquiry','Inquiries'],['note','Notes'],['update','Updates'],...(can('emails.view') ? [['email','Demo emails']] : [])].forEach(([value,label]) => { %><a href="/office/contacts/<%= contact.id %>?inquiry=<%= selected.id %>&amp;activity=<%= value %>#crm-activity"<%- activity === value ? ' aria-current="true"' : '' %>><%= label %></a><% }) %>
+          </nav>
+          <ol class="crm-activity-list"><% timeline.filter((item) => activity === 'all' || item.kind === activity).forEach((entry) => { %><li><span class="crm-event-icon" aria-hidden="true"><%- include('../../partials/icon', {iconName:{inquiry:'inbox',note:'edit',update:'refresh',email:'mail'}[entry.kind],size:18}) %></span><article><div class="crm-section-heading"><strong><%= entry.title %></strong><time datetime="<%= entry.createdAt %>"><%= when(entry.createdAt) %></time></div><p class="crm-preserve-lines"><%= entry.body %></p><small><%= entry.author %> · <a href="/office/contacts/<%= contact.id %>?inquiry=<%= entry.inquiryId %>">Inquiry #<%= entry.inquiryId %></a></small></article></li><% }) %></ol>
+          <% if (!timeline.some((item) => activity === 'all' || item.kind === activity)) { %><p class="muted">No activity of this type yet.</p><% } %>
+        </section>
+      <% } %>
+    <% } else { %><section class="panel"><h2>No inquiries yet</h2><p>This contact has no associated inquiries to track.</p></section><% } %>
+  </div>
+  <% if (selected) { %><aside class="crm-next-step" aria-label="Inquiry next step"><section class="panel"><h2 class="mt-0">Next step</h2><p class="muted">For inquiry #<%= selected.id %></p>
+    <% if (can('supporters.edit')) { %><form method="post" action="/office/contacts/<%= contact.id %>/journey" novalidate>
+      <input type="hidden" name="inquiryId" value="<%= selected.id %>"><input type="hidden" name="baseVersion" value="<%= values.baseVersion %>"><span id="f-baseVersion"></span>
+      <%- include('../partials/field', {name:'stage',label:'Inquiry stage',value:values.stage,error:errors.stage,options:journey.stages}) %>
+      <%- include('../partials/field', {name:'assignedTo',label:'Owner',value:values.assignedTo,error:errors.assignedTo,options:[{value:'',label:'Unassigned'},...staff.map((person)=>({value:person.id,label:person.name}))]}) %>
+      <%- include('../partials/field', {name:'followUpOn',label:'Follow up on',value:values.followUpOn,error:errors.followUpOn,type:'date',optional:true}) %>
+      <%- include('../partials/field', {name:'followUpNote',label:'Next action',value:values.followUpNote,error:errors.followUpNote,maxlength:300,optional:true}) %>
+      <%- include('../partials/field', {name:'stageNote',label:'Update note',value:values.stageNote,error:errors.stageNote,multiline:true,rows:3,maxlength:2000,hint:'Required for completion, closing or moving backward. Record what happened; omit payment or bank details.'}) %>
+      <button class="btn btn-primary w-100" type="submit">Save next step</button>
+    </form><% } else { %><dl class="crm-properties"><dt>Stage</dt><dd><%= journey.label %></dd><dt>Owner</dt><dd><%= selected.assignee?.name || 'Unassigned' %></dd><dt>Follow-up</dt><dd><%= day(selected.followUpOn) %></dd><dt>Next action</dt><dd><%= selected.followUpNote || 'Not recorded' %></dd></dl><% } %>
+    <p class="muted mt-3">Changes are temporary demo data. Assignment notifications are queued in the demo outbox; no emails are sent.</p>
+  </section><section class="panel"><h2 class="mt-0">Selected inquiry</h2><p class="crm-preserve-lines"><%= selected.message %></p><p class="muted"><%= day(selected.createdAt) %> · <%= selected.inquiryTypeLabel %></p><a href="/office/supporters/<%= selected.id %>">Full inquiry details</a></section></aside><% } %>
+</div>
+<%- include('../partials/end') %>
