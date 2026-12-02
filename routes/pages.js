@@ -79,8 +79,11 @@ function pillarPageData(pillar) {
     pillar,
     otherPillars: content.pillars.filter((other) => other.slug !== pillar.slug),
     places: impact.getPlaces().filter((place) => place.pillar === pillar.slug),
-    stories: content.stories.filter((story) => story.pillar === pillar.slug),
+    stories: content.stories
+      .filter((story) => story.pillar === pillar.slug)
+      .map((story) => ({ ...story, photo: story.photoKey ? getPhoto(story.photoKey) : story.photo || null })),
     pillarPhotos: getPillarPhotos(pillar.slug),
+    headerPhoto: getSlot(`our-work-${pillar.slug}`).photo,
     stat: results.stats.find((s) => s.pillar === pillar.slug),
     results,
   };

@@ -1950,7 +1950,9 @@ legend.form-label {
 /* Card photos: crop toward the top so faces in tall photos stay in view */
 img.pillar-row__image,
 img.business-profile__image,
-img.place-card__image {
+img.place-card__image,
+.story__art img,
+.hero-art__frame img {
   object-position: center 22%;
 }
 
@@ -2572,4 +2574,4 @@ img.place-card__image {
 .preview-banner { position: sticky; top: 0; z-index: 1100; background: #fff3cd; color: #5b4a12; border-bottom: 3px dashed #c99a2e; padding: 0.75rem 1rem; text-align: center; font-weight: 700; }
 .preview-banner a { color: inherit; }
 .story-card--preview { outline: 3px dashed #c99a2e; outline-offset: 6px; }
-.story-card__photo { width: 100%; height: auto; border-radius: 12px; margin-bottom: 1rem; }
+.story-card__photo { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; object-position: center 22%; border-radius: 12px; margin-bottom: 1rem; }

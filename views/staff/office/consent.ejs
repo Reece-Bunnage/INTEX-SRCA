@@ -55,7 +55,7 @@
             <span class="pill-option"><input type="radio" name="subjectIsChild" id="child-no" value="no"<%= !values.subjectIsChild ? ' checked' : '' %>><label for="child-no">No</label></span>
             <span class="pill-option"><input type="radio" name="subjectIsChild" id="child-yes" value="yes"<%= values.subjectIsChild ? ' checked' : '' %>><label for="child-yes">Yes</label></span>
           </div></fieldset>
-        <%- include('../partials/field', { name: 'guardianName', label: 'Parent or guardian’s name (for a child)', optional: true, value: values.guardianName, error: errors.guardianName, hint: 'A child needs a parent or guardian’s consent. Children’s faces are never shown on the website.' }) %>
+        <%- include('../partials/field', { name: 'guardianName', label: 'Parent or guardian’s name (for a child)', optional: true, value: values.guardianName, error: errors.guardianName, hint: 'A child needs a parent or guardian’s consent before their photo can appear on the website.' }) %>
         <%- include('../partials/field', { name: 'givenBy', label: 'Consent given by', value: values.givenBy, error: errors.givenBy, hint: 'The person themselves, or their parent or guardian.' }) %>
         <%- include('../partials/field', { name: 'method', label: 'How consent was given', value: values.method, error: errors.method, options: methods.map((m) => ({ value: m, label: m })) }) %>
         <fieldset id="f-covers"<%- errors.covers ? ' class="field--error"' : '' %>><legend>What it covers</legend>
@@ -101,7 +101,7 @@
 <!-- Site photos -->
 <section id="site-photos" aria-labelledby="site-photos-title">
   <h2 id="site-photos-title">Photos on the public website</h2>
-  <p class="muted">The site’s built-in photos. None show children’s faces. Withdraw one if someone in it asks.</p>
+  <p class="muted">The site’s built-in photos. Photos of children appear only with a parent or guardian’s consent. Withdraw one if someone in it asks.</p>
   <div class="evidence">
     <% sitePhotos.forEach((photo) => { %>
       <figure>

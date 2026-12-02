@@ -220,25 +220,67 @@ const pillars = [
   },
 ];
 
-// FICTIONAL demo stories (labelled on the site). Real stories need recorded consent.
+// REAL success stories for the pillar pages. Every fact comes from the SR&C
+// Company Profile (CT 134 of 2026) or SR&C program data, November 2026 (BYU
+// Information Systems presentation). They describe programs, not individuals:
+// no person is named or described, because no source says who they are. A
+// story about a named person needs a consent record (see the staff Stories tool).
+// photoKey: a photo from data/photos.js. body: one string per paragraph.
+const PROGRAM_DATA = 'From SR&C’s Company Profile and program data, November 2026.';
 const stories = [
   {
-    slug: 'next-term',
+    slug: 'school-fees-977',
     pillar: 'education',
-    title: 'A clearer path into the next term.',
-    body: 'In this fictional example, a family facing a school-fee shortfall receives support before term begins. A field officer records the payment and attaches the receipt, and staff review it before it is counted. The student is never named or pictured.',
+    title: '977 children in school this year.',
+    body: [
+      'In the Solomon Islands, families pay school fees, and without help many children simply can’t attend.',
+      'This year SR&C kept 977 children and youth in school, paying fees from nursery to Form 7, in part through its role as an authorized provider of Church P-13 education funds. For families with no income, SR&C also supplies uniforms, books and school supplies, and mentors students to encourage both academic and spiritual growth.',
+    ],
+    photoKey: 'children-boat-beach',
+    source: PROGRAM_DATA,
   },
   {
-    slug: 'water-closer',
+    slug: 'home-rebuilt',
     pillar: 'basic-needs',
-    title: 'Water closer to the classroom.',
-    body: 'In this fictional example, a water tank and handwashing station are installed beside a community school, so students spend less of the day fetching water. The station is photographed without identifiable people and checked by staff before it appears here.',
+    title: 'From patched iron to a safe, raised home.',
+    body: [
+      'This house had rusted, patched corrugated iron walls and a sagging roof. Today it is a rebuilt raised home with bright blue walls, a veranda and its own water tank beside it.',
+      'SR&C repairs and rebuilds homes for vulnerable families, including widows, the elderly and single parents, and reinforces them against cyclones and other disasters.',
+    ],
+    photoKey: 'home-repair-after',
+    source: 'From SR&C’s Company Profile and program data, November 2026. The family is not named.',
   },
   {
-    slug: 'first-job',
+    slug: 'wash-105',
+    pillar: 'basic-needs',
+    title: 'Safe water and sanitation at 105 homes.',
+    body: [
+      'SR&C has built 105 WASH stations at members’ homes. Each one has a water tank, a toilet, a shower and a sink, and together they give more than 450 people safe water and sanitation.',
+      'Local SR&C crews do the building, so the work also creates jobs.',
+    ],
+    photoKey: 'water-tank-installed',
+    source: PROGRAM_DATA,
+  },
+  {
+    slug: 'food-support-65',
+    pillar: 'basic-needs',
+    title: 'Food for those with no one else to turn to.',
+    body: [
+      'SR&C provides food to 65 widows and single mothers who have no way to earn a living and no family to help.',
+    ],
+    photoKey: null, // no photo: a photo of a real person would imply they receive food support
+    source: PROGRAM_DATA,
+  },
+  {
+    slug: 'job-first',
     pillar: 'job-creation',
-    title: 'From first job to future owner.',
-    body: 'In this fictional example, a young man hired at a community fish market learns to keep records, handle cash and serve customers. A year later he is training new staff and saving toward a business of his own.',
+    title: 'A job first, then a business.',
+    body: [
+      'SR&C once made more than 600 microloans to members who had taken the Church’s Starting and Growing a Business class. Most of those businesses didn’t succeed: most borrowers had never held a job, and business money often went to family needs.',
+      'So SR&C changed its approach. Today it employs 110 local people, all members of the Church and many of them local priesthood leaders, on the crews that build WASH stations and repair homes. Next come two 6-month pilots for businesses SR&C will own: a café and shave ice shop led by its women’s team, and a farming and gardens business.',
+    ],
+    photoKey: 'concrete-crew',
+    source: PROGRAM_DATA,
   },
 ];
 
@@ -471,7 +513,6 @@ const governanceDocuments = [
 // lines; a line with an href becomes a link. Leave lines empty ([]) to show a
 // clearly marked placeholder instead.
 const contactDetails = [
-  { label: 'Contact person', lines: [], placeholder: 'SR&C to confirm name' },
   {
     label: 'Email',
     lines: [{ text: 'solomonriseandcare@gmail.com', href: 'mailto:solomonriseandcare@gmail.com' }],

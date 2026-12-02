@@ -17,7 +17,11 @@
         </div>
         <div class="col-lg-6">
           <figure class="story__art m-0">
-            <img src="<%= pillar.image %>" width="640" height="440" alt="<%= pillar.imageAlt %>">
+            <% if (headerPhoto) { %>
+              <%- include('../partials/photo', { photo: headerPhoto, eager: true, sizes: '(min-width: 992px) 50vw, 100vw' }) %>
+            <% } else { %>
+              <img src="<%= pillar.image %>" width="640" height="440" alt="<%= pillar.imageAlt %>">
+            <% } %>
           </figure>
         </div>
       </div>
@@ -96,7 +100,7 @@
       <%
         // Approved photos first, then placeholders so there are always at least two.
         const photoTiles = [...pillarPhotos, ...Array(Math.max(0, 2 - pillarPhotos.length)).fill(null)];
-        const photoHint = `A photo of SR&C’s ${pillar.title.toLowerCase()} work. No children’s faces.`;
+        const photoHint = `A photo of SR&C’s ${pillar.title.toLowerCase()} work.`;
       %>
       <div class="row g-3 photo-gallery">
         <% photoTiles.forEach((photo) => { %>
@@ -119,23 +123,23 @@
           <p class="eyebrow">Everyday progress, told with care</p>
           <h2 class="section-title" id="stories-title">Success stories</h2>
         </div>
-        <span class="demo-tag">Demo stories · fictional</span>
       </div>
       <div class="row g-4">
         <% stories.forEach((story) => { %>
-          <div class="col-lg-8">
+          <div class="<%= stories.length > 1 ? 'col-md-6 col-lg-4' : 'col-lg-8' %>">
             <article class="story-card<%= story.isPreview ? ' story-card--preview' : '' %>"<%- story.isPreview ? ' id="preview-story"' : '' %>>
               <% if (story.photo) { %>
                 <img src="<%= story.photo.src %>" alt="<%= story.photo.alt %>" width="640" height="480" loading="lazy" class="story-card__photo">
               <% } %>
               <h3><%= story.title %></h3>
-              <p><%= story.body %></p>
+              <% (Array.isArray(story.body) ? story.body : [story.body]).forEach((paragraph) => { %><p><%= paragraph %></p><% }) %>
+              <% if (story.source) { %><p class="story__note mb-0"><%= story.source %></p><% } %>
               <% if (story.personLabel) { %><p class="story__note mb-0">— <%= story.personLabel %>, shared with recorded consent</p><% } %>
             </article>
           </div>
         <% }) %>
       </div>
-      <p class="story__note mt-4">Real stories are anonymous or shared with recorded consent. We never show children’s faces or publish their names or home locations.</p>
+      <p class="story__note mt-4">Real stories are anonymous or shared with recorded consent. Photos of children appear only with a parent or guardian’s consent, and we never publish children’s names or home locations.</p>
     </div>
   </section>
 

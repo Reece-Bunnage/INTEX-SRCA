@@ -137,14 +137,14 @@ test('SR&C’s real business pilots are not labelled as demo data', async () => 
 
 test('photo slots show their photo, or a labelled placeholder when empty', async () => {
   const { slots } = require('../data/photos');
-  assert.ok((await html('/')).includes('/img/photos/village-waterfront-640.jpg'), 'hero photo');
+  assert.ok((await html('/')).includes('/img/photos/boardwalk-carry-640.jpg'), 'hero photo');
 
   const original = slots['home-hero'].photo;
   slots['home-hero'].photo = null;
   try {
     const home = await html('/');
     assert.ok(home.includes('Photo to be added'), 'hero placeholder');
-    assert.ok(home.includes('No children’s faces.'), 'placeholder says what fits');
+    assert.ok(home.includes('a community scene'), 'placeholder says what fits');
   } finally {
     slots['home-hero'].photo = original;
   }
@@ -175,34 +175,42 @@ test('photos appear only while their consent is approved', async () => {
   }
 });
 
-test('a photo showing children never appears, even if approved', async () => {
+test('a photo showing children appears only with guardian consent', async () => {
   const photo = photos['office-team'];
+  const { consent } = photo;
   photo.includesChildren = true;
   try {
-    assert.ok(!(await html('/about')).includes('office-team'));
+    assert.ok(!(await html('/about')).includes('office-team'), 'hidden without guardian consent');
+    photo.consent = { ...consent, guardianConsent: true };
+    assert.ok((await html('/about')).includes('office-team'), 'shown with guardian consent');
   } finally {
     photo.includesChildren = false;
+    photo.consent = consent;
   }
 });
 
-test('every published photo file is registered and shows no children', () => {
+test('every published photo file is registered, and any showing children has guardian consent', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const dir = path.join(__dirname, '..', 'public', 'img', 'photos');
   for (const file of fs.readdirSync(dir)) {
     const name = file.replace(/-\d+\.jpg$/, '');
     assert.ok(photos[name], `${file} is in the photo register`);
-    assert.equal(photos[name].includesChildren, false, `${file} shows no children`);
+    if (photos[name].includesChildren) {
+      assert.equal(photos[name].consent.guardianConsent, true, `${file} shows children: guardian consent recorded`);
+    }
   }
 });
 
-test('pillar pages show approved pillar photos, then placeholders', async () => {
+test('pillar pages show approved pillar photos, including ones shared with another pillar', async () => {
   const basicNeeds = await html('/our-work/basic-needs');
   assert.ok(basicNeeds.includes('/img/photos/home-repair-before-640.jpg'), 'before photo');
   assert.ok(basicNeeds.includes('/img/photos/home-repair-after-1280.jpg 960w'), 'real width in srcset');
 
   const education = await html('/our-work/education');
-  assert.equal((education.match(/>Photo to be added</g) || []).length, 2, 'two placeholders when no photos yet');
+  assert.ok(education.includes('/img/photos/children-boat-beach-640.jpg'), 'education gallery photo');
+  assert.ok(education.includes('/img/photos/children-hammock-640.jpg'), 'header uses the Our Work card photo');
+  assert.equal((education.match(/>Photo to be added</g) || []).length, 0, 'no empty photo slots');
 });
 
 // ------------------------------------------------------------ Inquiries
@@ -217,6 +225,8 @@ test('legacy donor and business pages redirect to the current prefilled inquiry 
     assert.ok(page.includes(`name="inquiryType" value="${type}"`));
     assert.ok(page.includes(`<option value="${support}" selected>`));
     assert.match(page, /id="inquiry"/);
+    assert.ok(!page.includes('id="f-university"'), 'university fields left out');
+    if (support === 'financial') assert.match(page, /data-show-when="supportType:financial"\s*>/, 'giving range shown for financial gifts');
     const equipment = await get(`/get-involved/${slug}?support=equipment`);
     assert.equal(equipment.headers.get('location'), `/get-involved?type=${type}&support=equipment#inquiry`);
     const invalidSupport = await get(`/get-involved/${slug}?support=invalid`);
@@ -241,6 +251,7 @@ test('university inquiry page retains its form and university fields', async () 
   assert.match(page, /name="inquiryType" value="university"/);
   assert.match(page, /id="f-university"/);
   assert.match(page, /id="f-program"/);
+  assert.match(page, /data-show-when="supportType:financial" hidden disabled/, 'giving range hidden');
 });
 
 test('other ways in pre-fill the general form from the link', async () => {
@@ -260,6 +271,14 @@ test('the inquiry form requires the current form’s fields and keeps what was t
     'Tick this box so we have permission to reply to you.',
   ]) {
     assert.ok(page.includes(message), message);
+  }
+  // Optional since the form redesign: who you are (defaults to 'other'), country and areas of interest.
+  for (const message of [
+    'Choose who you’re getting in touch as.',
+    'Enter your country, and state or province if you have one.',
+    'Choose at least one area, or “Not sure yet”.',
+  ]) {
+    assert.ok(!page.includes(message), `no longer required: ${message}`);
   }
   assert.match(page, /id="f-name"[^>]*value="Sam"/);
 });
@@ -292,7 +311,7 @@ test('a valid path inquiry is stored with its fields and source page', async () 
   assert.equal(saved.sourcePage, '/get-involved/universities');
   assert.equal(saved.inquiryType, 'university');
   assert.equal(saved.university, 'Example University');
-  assert.equal(saved.givingRange, null, 'giving range only for donors and funders');
+  assert.equal(saved.givingRange, null, 'giving range only for financial gifts');
   assert.deepEqual(saved.pillars, ['education', 'job-creation']);
   assert.equal(saved.status, 'New');
 });
@@ -375,6 +394,20 @@ test('Our Work links each pillar, and business profiles use the brief’s fields
   const businesses = work;
   for (const field of ['What it does', 'People employed', 'Start date', 'Progress toward self-sustaining']) {
     assert.ok(businesses.includes(field), `business field: ${field}`);
+  }
+});
+
+test('pillar pages show real success stories, not fictional ones', async () => {
+  const titles = {
+    education: '977 children in school this year.',
+    'basic-needs': 'Safe water and sanitation at 105 homes.',
+    'job-creation': 'A job first, then a business.',
+  };
+  for (const [slug, title] of Object.entries(titles)) {
+    const page = await html(`/our-work/${slug}`);
+    assert.ok(page.includes(title), `${slug}: real story`);
+    assert.ok(!page.includes('Demo stories'), `${slug}: no fictional stories`);
+    assert.ok(page.includes('From SR&amp;C’s Company Profile and program data'), `${slug}: story source shown`);
   }
 });
 

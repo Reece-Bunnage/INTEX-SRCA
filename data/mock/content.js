@@ -70,16 +70,17 @@ const consents = [
 const version = (fields) => ({ personLabel: null, consentId: null, photo: null, isDemo: false, changeNote: null, ...fields });
 
 const stories = [
-  // The public site's three demo stories, already published.
+  // The public site's real stories, already published. Numbered from 101 so
+  // they never clash with the sample stories below (ids 4, 5, 6).
   ...publicDemoStories.map((story, index) => ({
-    id: index + 1,
+    id: 101 + index,
     slug: story.slug,
     publishedVersionNo: 1,
     publishedAt: daysAgo(12),
     publishedBy: 1,
     hiddenReason: null,
     versions: [
-      version({ versionNo: 1, title: story.title, pillar: story.pillar, body: story.body, isDemo: true, changeNote: 'Imported from the public site', createdBy: 1, createdAt: daysAgo(12) }),
+      version({ versionNo: 1, title: story.title, pillar: story.pillar, body: Array.isArray(story.body) ? story.body.join(' ') : story.body, isDemo: false, changeNote: 'Imported from the public site', createdBy: 1, createdAt: daysAgo(12) }),
     ],
   })),
   {
