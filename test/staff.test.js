@@ -534,7 +534,7 @@ test('admins add staff with a password, and never remove the last administrator'
   let res = await post('/office/staff', { name: 'New Worker', email: 'new.worker@example.org', role: 'field_worker', password: 'long enough password' }, admin);
   assert.match(await res.text(), /Choose at least one kind of work/);
   res = await post('/office/staff', { name: 'New Worker', email: 'new.worker@example.org', role: 'field_worker', assignedKinds: 'home_visit', password: 'short' }, admin);
-  assert.match(await res.text(), /Use at least 12 characters/);
+  assert.match(await res.text(), /Use at least 8 characters/);
   res = await post('/office/staff', { name: 'New Worker', email: 'GRACE.T@example.org', role: 'viewer', password: 'long enough password' }, admin);
   assert.match(await res.text(), /Someone already has an account with this email/);
   await post('/office/staff', { name: 'New Worker', email: 'new.worker@example.org', role: 'field_worker', assignedKinds: 'home_visit', password: 'long enough password' }, admin);

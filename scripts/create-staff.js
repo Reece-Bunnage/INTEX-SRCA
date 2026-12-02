@@ -57,7 +57,7 @@ async function main() {
   if (values.role === 'field_worker' && !assignedKinds.length) fail('A field worker needs --work with at least one kind of work.');
   if (await staff.staffByEmail(values.email)) fail('Someone already has an account with that email.');
 
-  const password = process.env.STAFF_PASSWORD || await askHidden('Password (at least 12 characters): ');
+  const password = process.env.STAFF_PASSWORD || await askHidden(`Password (at least ${staff.MIN_PASSWORD} characters): `);
   const problem = staff.passwordProblem(password);
   if (problem) fail(problem);
 

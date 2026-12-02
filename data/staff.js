@@ -13,11 +13,11 @@
 
 const db = require('../db/knex');
 const { ROLES, roleLabel } = require('../lib/permissions');
-const { hashPassword, verifyPassword } = require('../lib/staff-password');
+const { MIN_LENGTH, hashPassword, verifyPassword } = require('../lib/staff-password');
 const audit = require('./audit');
 
 const RECORD_KINDS = ['school_payment', 'water_station', 'home_visit', 'business_update'];
-const MIN_PASSWORD = 12;
+const MIN_PASSWORD = MIN_LENGTH;
 
 let directory = new Map();
 
