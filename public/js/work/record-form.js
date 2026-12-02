@@ -24,7 +24,15 @@ const saveButton = form.querySelector('[data-save]');
 const laterButton = form.querySelector('[data-later]');
 
 const MAX_PHOTOS = 3;
-const MAX_EDGE = 1280;
+
+// Photos are made smaller on the phone, automatically. Receipts stay sharper
+// so amounts and names remain readable. Each step down is tried only if the
+// photo is still too big; the office accepts up to 1.2 MB.
+const COMPRESSION = {
+  photo: { edges: [1600, 1280, 1024], qualities: [0.72, 0.6, 0.5], target: 500_000 },
+  receipt: { edges: [2000, 1600, 1280], qualities: [0.85, 0.75, 0.65], target: 900_000 },
+};
+const MAX_BYTES = 1_100_000;
 
 let record;
 let photos = [];             // this record's photos on the phone
@@ -44,7 +52,7 @@ async function start() {
   }
   if (!record && id) record = importOfficeCopy(id);
   if (!record) {
-    record = { id: store.newId(), state: 'draft', details: {}, occurredOn: config.today, photoIds: [], serverPhotoIds: [], createdAt: new Date().toISOString() };
+    record = { id: store.newId(), workerId: store.currentWorkerId(), state: 'draft', details: {}, occurredOn: config.today, photoIds: [], serverPhotoIds: [], createdAt: new Date().toISOString() };
   }
   record.photoIds ||= [];
   record.serverPhotoIds ||= [];
@@ -71,6 +79,7 @@ function importOfficeCopy(id) {
   if (!server) return null;
   return {
     id: server.id,
+    workerId: store.currentWorkerId(),
     kind: server.kind,
     details: { ...server.details },
     occurredOn: server.occurredOn,
@@ -480,7 +489,7 @@ async function previewBlock(photo, label, onRetake) {
   return el('div', { class: 'photo-preview' },
     el('img', { src: await thumbFor(photo), alt: `${label} you added` }),
     el('div', {},
-      el('p', { class: 'mb-2' }, icon('phoneSaved'), ` Saved on this phone · ${Math.round(photo.bytes / 1024)} KB`),
+      el('p', { class: 'mb-2' }, icon('phoneSaved'), ' Saved on this phone'),
       el('div', { class: 'btn-row mt-0' }, el('label', { class: 'btn btn-sm btn-outline-primary file-button' }, icon('camera'), 'Retake', retake), remove)));
 }
 
@@ -538,7 +547,7 @@ async function addPhoto(file, kind, replacing = null) {
   showSaveState('pending', 'Preparing photo…');
   let prepared;
   try {
-    prepared = await compress(file);
+    prepared = await compress(file, kind);
   } catch {
     showSaveState('error', 'This photo could not be added. Try taking it again.');
     return;
@@ -574,36 +583,67 @@ async function removePhoto(photo, { rerender = true } = {}) {
   if (rerender) renderEvidence();
 }
 
-/** Resizes to 1280px and re-encodes as JPEG (drops EXIF, including GPS). */
-async function compress(file) {
-  let source;
+/** Opens the camera's image, the fast way if the browser has it. */
+async function decode(file) {
   if ('createImageBitmap' in window) {
-    source = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => createImageBitmap(file));
-  } else {
-    const dataUrl = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-    source = await new Promise((resolve, reject) => {
+    try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { /* try the next way */ }
+    try { return await createImageBitmap(file); } catch { /* try the next way */ }
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    return await new Promise((resolve, reject) => {
       const img = new Image();
       img.onload = () => resolve(img);
       img.onerror = reject;
-      img.src = dataUrl;
+      img.src = url;
     });
+  } finally {
+    URL.revokeObjectURL(url);
   }
+}
+
+const toBlob = (canvas, quality) =>
+  new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode'))), 'image/jpeg', quality));
+
+/**
+ * Resizes and re-encodes as JPEG on the phone, with no internet needed.
+ * Re-encoding drops the camera's hidden details, including GPS. Tries the
+ * best quality first and steps down only while the photo is too big; if the
+ * phone runs out of memory on a large picture, tries a smaller size.
+ */
+async function compress(file, kind) {
+  if (file.type && !file.type.startsWith('image/')) throw new Error('not-an-image');
+  const settings = COMPRESSION[kind] || COMPRESSION.photo;
+  const source = await decode(file);
   const width = source.width || source.naturalWidth;
   const height = source.height || source.naturalHeight;
-  const scale = Math.min(1, MAX_EDGE / Math.max(width, height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(width * scale);
-  canvas.height = Math.round(height * scale);
-  canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
-  const toBlob = (quality) => new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode'))), 'image/jpeg', quality));
-  let blob = await toBlob(0.72);
-  if (blob.size > 350_000) blob = await toBlob(0.55);
-  return { blob, width: canvas.width, height: canvas.height, bytes: blob.size };
+  let best = null;
+  try {
+    for (const edge of settings.edges) {
+      const canvas = document.createElement('canvas');
+      try {
+        const scale = Math.min(1, edge / Math.max(width, height));
+        canvas.width = Math.round(width * scale);
+        canvas.height = Math.round(height * scale);
+        canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
+        for (const quality of settings.qualities) {
+          const blob = await toBlob(canvas, quality);
+          best = { blob, width: canvas.width, height: canvas.height, bytes: blob.size };
+          if (blob.size <= settings.target) return best;
+        }
+      } catch {
+        // Not enough memory for this size: try the next, smaller one.
+      } finally {
+        canvas.width = 0; // frees the canvas memory on low-end phones
+        canvas.height = 0;
+      }
+      if (best && best.bytes <= MAX_BYTES) return best;
+    }
+  } finally {
+    source.close?.();
+  }
+  if (best && best.bytes <= MAX_BYTES) return best;
+  throw new Error('too-big');
 }
 
 // ----------------------------------------------------------- Summary

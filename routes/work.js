@@ -6,6 +6,7 @@
 // temporary demo state (data/office-demo.js), so the office prototype can
 // check them.
 
+const path = require('node:path');
 const express = require('express');
 const demo = require('../data/office-demo');
 const mock = require('../data/mock/work-records');
@@ -14,6 +15,36 @@ const { flashFromQuery } = require('../lib/staff-flash');
 const { can } = require('../lib/permissions');
 
 const router = express.Router();
+
+// ------------------------------------------- Installable app (no sign-in)
+
+// The service worker controls /work pages only (not the public site or the
+// office). It holds no personal data, so it needs no sign-in, and browsers
+// must re-check it on every visit so updates arrive.
+router.get('/work/sw.js', (req, res) => {
+  res.set({ 'Service-Worker-Allowed': '/work', 'Cache-Control': 'no-cache' });
+  res.sendFile(path.join(__dirname, '..', 'public', 'js', 'work', 'sw.js'));
+});
+
+router.get('/work/manifest.webmanifest', (req, res) => {
+  res.type('application/manifest+json').set('Cache-Control', 'no-cache').send(JSON.stringify({
+    id: '/work',
+    name: 'SR&C Field Work',
+    short_name: 'SR&C Work',
+    description: 'Record your field work for SR&C, even without internet.',
+    start_url: '/work',
+    scope: '/work',
+    display: 'standalone',
+    orientation: 'portrait',
+    theme_color: '#28533d',
+    background_color: '#f8eedb',
+    icons: [
+      { src: '/img/app-icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/img/app-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/img/app-icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ],
+  }));
+});
 
 router.use('/work', loadStaff, flashFromQuery);
 
@@ -106,15 +137,40 @@ router.post('/work/demo-api/records', express.json({ limit: '50kb' }), requireWo
   res.status(status).json(outcome);
 });
 
-const MAX_PHOTO_CHARS = 1_500_000; // about 1.1 MB once decoded; phones send about 150 KB
+// Photos arrive as the compressed JPEG itself (no base64, so about a quarter
+// less data), one request per photo, at a URL that includes the photo's own
+// id: sending it again is a retry, never a second copy.
+const MAX_PHOTO_BYTES = 1_200_000; // phones send about 150–900 KB
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const jpegBody = express.raw({ type: 'image/jpeg', limit: MAX_PHOTO_BYTES });
+const readJpeg = (req, res, next) =>
+  jpegBody(req, res, (err) => (err ? res.status(err.status === 413 ? 413 : 400).json({ error: 'invalid-photo' }) : next()));
 
-router.post('/work/demo-api/records/:id/photos', express.json({ limit: '2mb' }), requireWorkerApi, (req, res) => {
-  const photo = req.body || {};
-  if (typeof photo.id !== 'string' || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo.dataUrl || '') || photo.dataUrl.length > MAX_PHOTO_CHARS) {
-    return res.status(422).json({ error: 'invalid-photo' });
+/** Who/what the photo shows, sent in a header as URL-encoded JSON. */
+function photoInfo(header) {
+  try {
+    const info = JSON.parse(decodeURIComponent(header || '{}'));
+    return info && typeof info === 'object' ? info : {};
+  } catch {
+    return {};
   }
-  // TODO: Upload evidence to private backend storage.
-  const outcome = demo.receivePhotoFromPhone(req.staffUser.id, req.params.id, photo);
+}
+
+router.put('/work/demo-api/records/:id/photos/:photoId', requireWorkerApi, readJpeg, (req, res) => {
+  const bytes = Buffer.isBuffer(req.body) ? req.body : null;
+  const isJpeg = bytes && bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  if (!UUID.test(req.params.photoId) || !isJpeg) return res.status(422).json({ error: 'invalid-photo' });
+  const info = photoInfo(req.get('X-Photo-Info'));
+  // TODO: Upload evidence to private backend storage (see docs/database/README.md 6.6).
+  const outcome = demo.receivePhotoFromPhone(req.staffUser.id, req.params.id, {
+    id: req.params.photoId,
+    kind: info.kind,
+    dataUrl: `data:image/jpeg;base64,${bytes.toString('base64')}`, // the demo keeps photos in memory to show the office
+    showsPerson: info.showsPerson,
+    subjectIsChild: info.subjectIsChild,
+    consentGiven: info.consentGiven,
+    consentBy: typeof info.consentBy === 'string' ? info.consentBy.slice(0, 120) : null,
+  });
   const status = { created: 201, duplicate: 200, 'not-found': 404, forbidden: 403 }[outcome.result] || 500;
   res.status(status).json(outcome);
 });

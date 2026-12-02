@@ -27,11 +27,15 @@
   <title><%= pageTitle ? `${pageTitle} · SR&C staff` : 'SR&C staff' %></title>
   <meta name="theme-color" content="#28533d">
   <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <% if (mode === 'work') { %>
+  <link rel="manifest" href="/work/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/img/app-icon-192.png">
+  <% } %>
   <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/staff.css?v=warm-office-2">
 </head>
-<body class="staff staff--<%= mode %>">
+<body class="staff staff--<%= mode %>"<% if (mode === 'work' && staffUser) { %> data-worker-id="<%= staffUser.id %>"<% } %>>
   <a class="skip-link" href="#main">Skip to main content</a>
 
   <div class="staff-app">

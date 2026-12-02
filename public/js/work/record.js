@@ -8,7 +8,8 @@ import { syncAll } from './sync.js';
 import { loadAllRecords, el, icon, formatDay, formatWhen, recordTitle, statusChip } from './ui.js';
 
 const view = document.querySelector('[data-record-view]');
-const id = view.dataset.recordId;
+// From the address, not the page: offline, every record page is the same saved copy.
+const id = decodeURIComponent(window.location.pathname.split('/').pop() || view.dataset.recordId);
 
 async function render() {
   const { records } = await loadAllRecords();
@@ -33,7 +34,9 @@ async function render() {
 
   const photos = record.source === 'phone' ? (await store.photosFor(record.id)).filter((p) => (record.photoIds || []).includes(p.id)) : [];
   const photoLines = photos.map((photo, i) => el('li', {}, `${photo.kind === 'receipt' ? 'Receipt' : `Photo ${i + 1}`}: `,
-    photo.uploaded ? 'sent to office' : photo.uploadError ? 'not sent yet. Your photo is saved. We will try again.' : 'saved on this phone, waiting to send'));
+    photo.uploaded ? 'sent to office'
+      : photo.uploadError === 'rejected' ? 'couldn’t be sent. Edit the record and take this photo again.'
+        : photo.uploadError ? 'not sent yet. Your photo is saved. We will try again.' : 'saved on this phone, waiting to send'));
   const officePhotos = record.photoIds?.length && record.source === 'office' ? el('p', {}, `The office has ${record.photoIds.length === 1 ? '1 photo' : `${record.photoIds.length} photos`} for this record.`) : null;
 
   view.replaceChildren(

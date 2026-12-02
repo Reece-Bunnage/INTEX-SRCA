@@ -4,9 +4,14 @@
  */
 
 import * as store from './store.js';
-import { describe, isOnline, pendingPhotoCount, refreshFromOffice } from './sync.js';
+import { describe, isOnline, pendingPhotoCount, rejectedPhotoCount, refreshFromOffice, syncAll } from './sync.js';
 
 export const config = JSON.parse(document.getElementById('work-config')?.textContent || '{}');
+
+// "Today" is the phone's own date. The server's date is UTC (a day behind in
+// the Solomon Islands each morning), and a page saved for offline use may be days old.
+const now = new Date();
+config.today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
 /** An icon from the server-rendered <template data-icon="…"> set. */
 export function icon(name) {
@@ -85,7 +90,8 @@ export async function loadAllRecords() {
   const records = [...byId.values()];
   for (const record of records) {
     record.photosPending = record.source === 'phone' ? await pendingPhotoCount(record).catch(() => 0) : 0;
-    record.display = describe(record, { photosPending: record.photosPending });
+    record.photosRejected = record.source === 'phone' ? await rejectedPhotoCount(record).catch(() => 0) : 0;
+    record.display = describe(record, { photosPending: record.photosPending, photosRejected: record.photosRejected });
   }
   records.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
   return { records, serverTime, fromCache: !fresh, localError };
@@ -117,13 +123,26 @@ export function connectionNotice(records, { serverTime, fromCache } = {}) {
   if (!isOnline()) {
     const message = waiting
       ? `${waiting === 1 ? '1 record is' : `${waiting} records are`} saved on this phone and waiting to send.`
-      : 'You can keep working. New records are saved on this phone.';
+      : 'You can still add records. They are saved on this phone.';
     const updated = serverTime ? `Office statuses last updated ${formatWhen(serverTime)}.` : null;
     return notice('offline', 'wifiOff', 'No internet', message, updated);
   }
+  const stuck = records.some((record) => record.state === 'queued' && ['network', 'server'].includes(record.lastError));
+  if (waiting && stuck) {
+    return notice('offline', 'refresh', 'We couldn’t send your records yet', `${waiting === 1 ? '1 record is' : `${waiting} records are`} still saved on this phone. We’ll keep trying while the app is open.`, retryButton());
+  }
   if (waiting) return notice('offline', 'refresh', 'Sending your records…', `${waiting === 1 ? '1 record is' : `${waiting} records are`} saved on this phone.`);
-  if (photos) return notice('offline', 'image', 'Photo not sent yet', 'Your photo is saved. We will try again.');
+  if (photos) return notice('offline', 'image', 'Records sent. Photos are still waiting to send', 'Your photos are saved on this phone.', retryButton());
   return fromCache ? null : null;
+}
+
+function retryButton() {
+  const button = el('button', { class: 'btn btn-outline-primary mt-2', type: 'button' }, icon('refresh'), 'Try again now');
+  button.addEventListener('click', () => {
+    button.disabled = true;
+    syncAll().finally(() => { button.disabled = false; });
+  });
+  return button;
 }
 
 function notice(tone, iconName, title, ...lines) {

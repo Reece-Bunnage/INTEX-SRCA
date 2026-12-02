@@ -64,7 +64,7 @@ The prototype bar outside the product screen switches roles and resets server de
 
 The demo supports phone drafts, queued records, receipt/photo upload, office review and change requests, supporter follow-up, story versions, consent and CSV exports. Sign-in, role checks, email, publishing and consent withdrawal are demonstrations only. Two-factor authentication is disabled for prototype login; retained MFA TODOs describe future integration work. Email appears in a demo outbox and is never sent. Publishing and withdrawal update office demo state; they do not change the public website. Unconfirmed support contact details remain placeholders.
 
-Changes are not saved permanently. Server demo state is shared by everyone on that server and resets on restart or **Reset demo data**. Phone records and photos use the browser's IndexedDB; uploaded photos are held as data URLs in server memory. The offline toggle simulates a lost connection, and real browser online/offline events are also handled. There is no service worker yet: loading pages while truly offline and syncing while the app is closed require future work. Real phones need HTTPS for secure browser features, including location and reliable UUID generation.
+Changes are not saved permanently. Server demo state is shared by everyone on that server and resets on restart or **Reset demo data**. Phone records and photos use the browser's IndexedDB; uploaded photos are held as data URLs in server memory. The offline toggle simulates a lost connection, and real browser online/offline events are also handled. The field app (`/work`) is an installable web app: after one online visit it opens with no internet (a service worker scoped to `/work` keeps the pages and scripts), and records wait on the phone until it can send them. Sending happens while the app is open, not while it's closed. Real phones need HTTPS (or `localhost`) for the service worker, location and reliable UUID generation. See [docs/field-app.md](docs/field-app.md) for testing on a phone and what's still to do.
 
 Existing `TODO:` markers identify the future integration work. Find the full list with:
 
@@ -78,7 +78,7 @@ rg -n 'TODO:' routes lib data views public/js
 - Persistent story drafts, version history and consent; public publishing and immediate consent/photo withdrawal enforcement.
 - Email acknowledgments, staff notifications and actual delivery status.
 - Database-backed CSV exports with audit records; confirmed support contact details.
-- A service worker for offline page loading and background sync.
+- Sending while the app is closed (Background Sync, where phones support it). Offline page loading is done.
 
 The staff performance budget is **under 100 KiB gzip of HTML, CSS and JavaScript on first load**, including shared work-app modules, with system fonts. `npm test` checks representative staff pages against that budget; photo payloads are separate. On Windows PowerShell, use `npm.cmd test` if script execution policy blocks `npm.ps1`.
 
@@ -115,7 +115,7 @@ and admins can export all inquiries as CSV.
 
 **Project applications** (`/office/forms/applications`) is a separate, read-only inbox for submissions from the existing University Project Board. Staff can search teams, filter by project and read applications. Scoring, approval, milestone funding and progress reports remain integration TODOs. Applications are held in the existing temporary public-project store until server restart; the office demo reset does not clear that separate store.
 
-Validation: all 71 automated tests pass, covering the public site, staff workspaces, CMS, CRM and map. Map failure tests use DOM/Leaflet doubles to exercise offline mode, library errors, tile errors, timeouts, retries and manual fallback; they do not verify browser layout. The real-browser walkthrough is still pending because the browser access host was unavailable.
+Validation: all 74 automated tests pass, covering the public site, staff workspaces, field app install and photo upload, CMS, CRM and map. The field app's offline behaviour was also checked end to end in headless Chrome (see [docs/field-app.md](docs/field-app.md)). Map failure tests use DOM/Leaflet doubles to exercise offline mode, library errors, tile errors, timeouts, retries and manual fallback; they do not verify browser layout. The real-browser walkthrough is still pending because the browser access host was unavailable.
 
 ## Website editor
 

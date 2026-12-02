@@ -314,6 +314,15 @@ legend { font-size: 1.125rem; font-weight: 600; margin-bottom: 0.4rem; }
 .work-nav a[aria-current='page'] { color: var(--srca-forest); box-shadow: inset 0 4px 0 var(--srca-forest); background: var(--srca-sage); }
 
 .connection { margin: 0 0 1rem; }
+/* "Ready to use without internet" line on the field work home page. */
+.offline-ready { margin: 0 0 1rem; padding: 0.5rem 0.85rem; border-radius: var(--srca-radius-sm); font-size: 0.95rem; }
+.offline-ready::before { content: '✓ '; font-weight: 700; }
+.offline-ready--ok { color: var(--staff-ok); background: var(--staff-ok-bg); }
+.offline-ready--pending { color: #4a3b6b; background: #ece7f5; }
+.offline-ready--pending::before { content: '… '; }
+.offline-ready--warning { color: var(--staff-warn); background: var(--staff-warn-bg); }
+.offline-ready--warning::before { content: '! '; }
+.install-app { margin: 0 0 1rem; }
 
 .steps { list-style: none; display: flex; gap: 0.35rem; padding: 0; margin: 0 0 0.4rem; }
 .steps li { flex: 1; height: 8px; border-radius: 4px; background: var(--srca-line); }

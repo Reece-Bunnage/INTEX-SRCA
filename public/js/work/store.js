@@ -4,8 +4,8 @@
  * leaves the page. Functions only resolve after the write has finished, so
  * the app can say "Saved on this phone" truthfully.
  *
- * TODO: When the real app exists, store records per signed-in worker and
- * clear them at sign-out on shared phones.
+ * Records carry the worker's id (see isMine). Sign-out keeps unsent records
+ * on the phone, so nothing is lost; they are sent when that worker signs in.
  */
 
 const DB_NAME = 'srca-work';
@@ -46,8 +46,17 @@ async function run(storeName, mode, action) {
   });
 }
 
-export const getRecord = (id) => run('records', 'readonly', (store) => store.get(id));
-export const listRecords = async () => (await run('records', 'readonly', (store) => store.getAll())) || [];
+// Records belong to the worker who made them, so a shared phone never shows or
+// sends one worker's records as another's. Records saved before this rule
+// have no workerId and stay visible.
+export const currentWorkerId = () => document.body?.dataset.workerId || null;
+const isMine = (record) => record && (!record.workerId || String(record.workerId) === currentWorkerId());
+
+export const getRecord = async (id) => {
+  const record = await run('records', 'readonly', (store) => store.get(id));
+  return isMine(record) ? record : undefined;
+};
+export const listRecords = async () => ((await run('records', 'readonly', (store) => store.getAll())) || []).filter(isMine);
 export const putRecord = (record) => run('records', 'readwrite', (store) => store.put({ ...record, updatedAt: new Date().toISOString() }));
 export const deleteRecord = (id) => run('records', 'readwrite', (store) => store.delete(id));
 

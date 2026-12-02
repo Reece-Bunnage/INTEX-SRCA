@@ -39,6 +39,14 @@ const post = (path, fields, cookie) => {
 };
 const postJson = (path, json, cookie) =>
   fetch(baseUrl + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(cookie ? { cookie } : {}) }, body: JSON.stringify(json) });
+// A photo as the phone sends it: the JPEG bytes, with who/what it shows in a header.
+const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
+const putPhoto = (recordId, photoId, cookie, { body = JPEG, info = { kind: 'receipt' }, type = 'image/jpeg' } = {}) =>
+  fetch(`${baseUrl}/work/demo-api/records/${recordId}/photos/${photoId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': type, 'X-Photo-Info': encodeURIComponent(JSON.stringify(info)), ...(cookie ? { cookie } : {}) },
+    body,
+  });
 
 // ---------------------------------------------------------------- Sign-in
 
@@ -160,10 +168,61 @@ test('a phone sends a record once, even when it retries', async () => {
   assert.equal((await res.json()).result, 'duplicate');
   assert.equal(demo.listRecords().filter((r) => r.id === newRecord().id).length, 1);
 
-  const photo = { id: 'bbbbbbbb-2222-4333-8444-555555555555', kind: 'receipt', dataUrl: 'data:image/jpeg;base64,/9j/AAAA' };
-  assert.equal((await postJson(`/work/demo-api/records/${newRecord().id}/photos`, photo, worker)).status, 201);
-  assert.equal((await postJson(`/work/demo-api/records/${newRecord().id}/photos`, photo, worker)).status, 200, 'photo retry ignored');
-  assert.equal(demo.getRecord(newRecord().id).photosReceived, 1);
+  const photoId = 'bbbbbbbb-2222-4333-8444-555555555555';
+  assert.equal((await putPhoto(newRecord().id, photoId, worker)).status, 201);
+  assert.equal((await putPhoto(newRecord().id, photoId, worker)).status, 200, 'photo retry ignored');
+  const record = demo.getRecord(newRecord().id);
+  assert.equal(record.photosReceived, 1);
+  assert.equal(record.photos[0].kind, 'receipt');
+  assert.ok(record.photos[0].src.startsWith('data:image/jpeg;base64,/9j/'), 'the office can show the photo');
+});
+
+test('photos are checked: JPEG only, size-limited, the worker’s own record only', async () => {
+  const worker = await signInAs('field_worker'); // Joseph R.
+  await postJson('/work/demo-api/records', newRecord(), worker);
+  const photoId = 'bbbbbbbb-2222-4333-8444-555555555555';
+  assert.equal((await putPhoto(newRecord().id, photoId, worker, { body: Buffer.from('<svg onload=alert(1)>') })).status, 422, 'not a JPEG');
+  assert.equal((await putPhoto(newRecord().id, photoId, worker, { type: 'text/plain' })).status, 422, 'wrong type');
+  assert.equal((await putPhoto(newRecord().id, 'not-a-uuid', worker)).status, 422, 'photo id must be a UUID');
+  const tooBig = Buffer.concat([JPEG, Buffer.alloc(1_300_000)]);
+  assert.equal((await putPhoto(newRecord().id, photoId, worker, { body: tooBig })).status, 413);
+  assert.equal((await putPhoto(newRecord().id, photoId, '')).status, 401, 'signed out');
+  // Mary A. can't add photos to Joseph's record.
+  const mary = await post('/staff/sign-in', { email: 'mary.a@example.org', password: 'x' }).then(cookieFrom);
+  assert.equal((await putPhoto(newRecord().id, photoId, mary)).status, 403);
+  assert.equal(demo.getRecord(newRecord().id).photosReceived, 0);
+});
+
+test('the field app installs: manifest, icons and a service worker limited to /work', async () => {
+  const manifest = await get('/work/manifest.webmanifest');
+  assert.equal(manifest.status, 200);
+  assert.match(manifest.headers.get('content-type'), /application\/manifest\+json/);
+  const json = await manifest.json();
+  assert.equal(json.start_url, '/work');
+  assert.equal(json.scope, '/work');
+  assert.equal(json.display, 'standalone');
+  for (const icon of json.icons) {
+    const res = await get(icon.src);
+    assert.equal(res.status, 200, icon.src);
+    assert.equal(res.headers.get('content-type'), 'image/png', icon.src);
+  }
+  assert.ok(json.icons.some((icon) => icon.purpose === 'maskable'));
+
+  const sw = await get('/work/sw.js');
+  assert.equal(sw.status, 200, 'served without sign-in');
+  assert.equal(sw.headers.get('service-worker-allowed'), '/work');
+  assert.equal(sw.headers.get('cache-control'), 'no-cache');
+  const code = await sw.text();
+  assert.match(code, /RECORD_SHELL/);
+  assert.doesNotMatch(code, /indexedDB/, 'the service worker never touches saved records');
+
+  const worker = await signInAs('field_worker');
+  const home = await (await get('/work', worker)).text();
+  assert.match(home, /<link rel="manifest" href="\/work\/manifest.webmanifest">/);
+  assert.match(home, /data-worker-id="4"/);
+  assert.match(home, /src="\/js\/work\/app.js"/);
+  const office = await (await get('/office', await signInAs('admin'))).text();
+  assert.doesNotMatch(office, /rel="manifest"|\/js\/work\/app.js/, 'the office is not part of the app');
 });
 
 test('the phone gets specific errors, and only for its assigned work', async () => {
@@ -177,8 +236,6 @@ test('the phone gets specific errors, and only for its assigned work', async () 
   assert.ok((await res.json()).problems.includes('This record type isn’t assigned to you.'));
   res = await postJson('/work/demo-api/records', newRecord(), '');
   assert.equal(res.status, 401);
-  res = await postJson(`/work/demo-api/records/${newRecord().id}/photos`, { id: 'x', dataUrl: 'javascript:alert(1)' }, worker);
-  assert.equal(res.status, 422);
 });
 
 test('if the office changed a record meanwhile, both copies are kept', async () => {
