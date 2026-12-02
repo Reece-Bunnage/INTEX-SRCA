@@ -52,8 +52,8 @@ const validInquiry = (overrides = {}) => ({
 test('every public page renders with the shared header and grouped menu', async () => {
   const pages = [
     '/', '/about', '/our-work', '/our-work/education', '/our-work/basic-needs', '/our-work/job-creation',
-    '/impact', '/get-involved', '/get-involved/donors', '/get-involved/universities',
-    '/get-involved/businesses', '/university-projects', '/university-projects/water-station-repair-reports',
+    '/impact', '/get-involved', '/get-involved?type=donor&support=financial', '/get-involved/universities',
+    '/get-involved?type=business&support=partnership', '/university-projects', '/university-projects/water-station-repair-reports',
     '/accountability', '/contact', '/privacy',
   ];
   for (const path of pages) {
@@ -207,36 +207,54 @@ test('pillar pages show approved pillar photos, then placeholders', async () => 
 
 // ------------------------------------------------------------ Inquiries
 
-test('each path ends at the inquiry form with the inquiry type filled in', async () => {
-  const expected = { donors: 'donor', universities: 'university', businesses: 'business' };
-  for (const [slug, type] of Object.entries(expected)) {
-    const page = await html(`/get-involved/${slug}`);
-    assert.match(page, new RegExp(`action="/get-involved/${slug}"`), `${slug} posts to its own page`);
-    assert.match(page, new RegExp(`<option value="${type}" selected>`), `${slug} inquiry type`);
-    assert.ok(page.includes('Filled in for you.'), `${slug} explains the pre-fill`);
+test('legacy donor and business pages redirect to the current prefilled inquiry form', async () => {
+  for (const [slug, type, support] of [['donors', 'donor', 'financial'], ['businesses', 'business', 'partnership']]) {
+    const res = await get(`/get-involved/${slug}`);
+    assert.equal(res.status, 301);
+    assert.equal(res.headers.get('location'), `/get-involved?type=${type}&support=${support}#inquiry`);
+    const page = await html(res.headers.get('location'));
+    assert.match(page, /action="\/get-involved"/);
+    assert.ok(page.includes(`name="inquiryType" value="${type}"`));
+    assert.ok(page.includes(`<option value="${support}" selected>`));
+    assert.match(page, /id="inquiry"/);
+    const equipment = await get(`/get-involved/${slug}?support=equipment`);
+    assert.equal(equipment.headers.get('location'), `/get-involved?type=${type}&support=equipment#inquiry`);
+    const invalidSupport = await get(`/get-involved/${slug}?support=invalid`);
+    assert.equal(invalidSupport.headers.get('location'), res.headers.get('location'));
+
+    const invalidPost = await post(`/get-involved/${slug}`, { inquiryType: type, name: 'Kept Name' });
+    assert.equal(invalidPost.status, 422);
+    const errorsPage = await invalidPost.text();
+    assert.match(errorsPage, /action="\/get-involved"/);
+    assert.match(errorsPage, /id="f-name"[^>]*value="Kept Name"/);
+    const saved = await post(`/get-involved/${slug}`, validInquiry({ inquiryType: type, supportType: support, organization: 'Example Company' }));
+    assert.equal(saved.status, 303, 'previously opened forms can still submit');
+    assert.equal((await inquiries.listInquiries()).at(-1).sourcePage, `/get-involved/${slug}`);
   }
-  const university = await html('/get-involved/universities');
-  assert.match(university, /data-show-when="inquiryType:university"\s*>/, 'university fields shown');
-  const donor = await html('/get-involved/donors');
-  assert.match(donor, /data-show-when="inquiryType:donor,funder"\s*>/, 'giving range shown for donors');
-  assert.match(donor, /data-show-when="inquiryType:university" hidden disabled/, 'university fields hidden');
+});
+
+test('university inquiry page retains its form and university fields', async () => {
+  const res = await get('/get-involved/universities');
+  assert.equal(res.status, 200);
+  const page = await res.text();
+  assert.match(page, /action="\/get-involved\/universities"/);
+  assert.match(page, /name="inquiryType" value="university"/);
+  assert.match(page, /id="f-university"/);
+  assert.match(page, /id="f-program"/);
 });
 
 test('other ways in pre-fill the general form from the link', async () => {
   const page = await html('/get-involved?type=funder&support=financial');
-  assert.match(page, /<option value="funder" selected>/);
+  assert.match(page, /name="inquiryType" value="funder"/);
   assert.match(page, /<option value="financial" selected>/);
 });
 
-test('the inquiry form requires the brief’s fields and keeps what was typed', async () => {
+test('the inquiry form requires the current form’s fields and keeps what was typed', async () => {
   const res = await post('/get-involved', { name: 'Sam', email: 'not-an-email' });
   assert.equal(res.status, 422);
   const page = await res.text();
   for (const message of [
-    'Choose who you’re getting in touch as.',
     'Enter an email address like name@example.com.',
-    'Enter your country, and state or province if you have one.',
-    'Choose at least one area, or “Not sure yet”.',
     'Choose the kind of support you have in mind.',
     'Write a short message so we know how to help.',
     'Tick this box so we have permission to reply to you.',
@@ -281,7 +299,7 @@ test('a valid path inquiry is stored with its fields and source page', async () 
 
 test('Contact uses the same inquiry form', async () => {
   const page = await html('/contact');
-  assert.match(page, /<option value="other" selected>/);
+  assert.match(page, /name="inquiryType" value="other"/);
   const res = await post('/contact', validInquiry({ inquiryType: 'other', supportType: 'not-sure', pillars: 'not-sure' }));
   assert.equal(res.status, 303);
   assert.equal(res.headers.get('location'), '/contact/thank-you');

@@ -27,7 +27,7 @@ The public site follows the INTEX brief. Navigation is grouped the way the home 
 | | Our Work | `/our-work`, `/our-work/:pillar` | One page per pillar: goals, projects, photos, success stories, results |
 | | Our Work › Our businesses | `/our-work#our-businesses` | One profile per SRCA business: what it does, people employed, start date, progress toward self-sustaining |
 | | Impact Map | `/impact` | Map of projects and businesses with filters, details of each, and a list view |
-| **Get Involved** | Get Involved | `/get-involved` | Paths for donors, universities and businesses (`/get-involved/donors` …), other ways in, and the inquiry form |
+| **Get Involved** | Get Involved | `/get-involved` | Current inquiry form; old donor/business URLs redirect here with prefilled choices. University inquiries remain at `/get-involved/universities`. |
 | | University Projects | `/university-projects`, `/university-projects/:slug` | Open problems, how it works, milestone funding, team application form |
 | | Accountability | `/accountability` | Where the money goes, annual reports, governance documents, how results are checked |
 | | Contact Us | `/contact` | Named contact (placeholder until confirmed) and the inquiry form |
@@ -80,7 +80,7 @@ The office **Forms** section (`/office/forms`) groups inquiries into donors/fund
 
 **Project applications** (`/office/forms/applications`) is a separate, read-only inbox for submissions from the existing University Project Board. Staff can search teams, filter by project and read applications. Scoring, approval, milestone funding and progress reports remain integration TODOs. Applications are held in the existing temporary public-project store until server restart; the office demo reset does not clear that separate store.
 
-Validation: all 19 staff tests pass, including Forms filters, role permissions, application intake and the performance budget. The full suite has 47 tests: 43 pass and four public inquiry-form tests still fail following the previously pulled public-form changes. The real-browser walkthrough is still pending because the browser access host was unavailable; automated route/API tests do not verify visual layout, browser IndexedDB, photo processing or rendered sync interactions.
+Validation: all 48 automated tests pass (29 public-site and 19 staff), including legacy donor/business redirects, preserved inquiry choices and submissions from previously opened forms. The real-browser walkthrough is still pending because the browser access host was unavailable; automated route/API tests do not verify visual layout, browser IndexedDB, photo processing or rendered sync interactions.
 
 ## Project structure
 
