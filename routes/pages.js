@@ -120,10 +120,9 @@ router.get('/impact/:pillar', (req, res, next) => {
 router.get('/accountability', (req, res) => {
   res.render('pages/accountability', {
     pageTitle: 'Accountability',
-    pageDescription: 'Where the money goes, annual reports, governance documents, and how SR&C checks its results.',
+    pageDescription: 'How SR&C is funded and run: funding, reporting, where support goes, governance and plans.',
     organization: content.organization,
-    moneyBreakdown: content.moneyBreakdown,
-    governanceDocuments: content.governanceDocuments,
+    supportAreas: content.supportAreas,
   });
 });
 

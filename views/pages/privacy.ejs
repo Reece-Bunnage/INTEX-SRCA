@@ -1,47 +1,81 @@
 <%- include('../partials/head') %>
+<%
+  // "Needs SR&C review" marks a statement SR&C must confirm before this policy
+  // is final. Everything unmarked describes what the website actually does, or
+  // comes from SR&C's Company Profile. Not legal advice.
+  const review = (note) =>
+    `<span class="placeholder-chip review-chip" title="Needs SR&amp;C review: ${note}">Needs SR&amp;C review<span class="visually-hidden">: ${note}</span></span>`;
+%>
 
 <main id="main">
   <section class="page-intro">
     <div class="container">
       <p class="eyebrow">Privacy Policy</p>
       <h1 class="page-title">How we handle your information.</h1>
-      <p class="page-lead">We collect only what we need to reply to you and to run SR&amp;C’s work, and we ask for your consent on every form.</p>
-      <p class="page-meta"><span class="placeholder-chip">Draft for SR&amp;C review · not yet legal advice</span></p>
+      <p class="page-lead">This policy explains what information this website collects, why, and what you can ask us to do with it.</p>
+      <p class="page-meta">
+        <span class="placeholder-chip">Draft · not yet legal advice</span>
+        <span>Last updated 1 December 2026</span>
+      </p>
+      <p class="notice mt-3 mb-0">This is a draft. Statements marked <span class="placeholder-chip review-chip">Needs SR&amp;C review</span> must be confirmed by SR&amp;C before the policy is final.</p>
     </div>
   </section>
 
   <section class="section pt-0">
     <div class="container">
       <div class="prose">
-        <h2>What we collect</h2>
-        <p>When you send an inquiry, we collect what you type into the form: your name, email, and optionally your phone, organization and role; your country; the areas and kind of support you’re interested in; and your message. We also note which page you sent it from.</p>
-        <p>When a university team applies for a project, we collect the team’s details, a contact person’s name and email, and the application itself.</p>
-        <p>We don’t collect payment details on this site.</p>
+        <h2>Who we are</h2>
+        <p>Solomon Rise &amp; Care Association (SR&amp;C) is a charitable trust registered under the Charitable Trust Act of the Solomon Islands (CT 134 of 2026). Our office is at Unit F, ACE Compound, Kukum Highway, Honiara, Solomon Islands.</p>
 
-        <h2>Why we collect it</h2>
+        <h2>What we collect</h2>
+        <p><strong>When you send an inquiry</strong> (Get Involved or Contact Us), we collect what you enter on the form:</p>
+        <ul>
+          <li>your name and email address</li>
+          <li>your organization, if you give one (required for foundations and businesses)</li>
+          <li>the kind of support you have in mind, and any areas of interest you choose</li>
+          <li>depending on your choices: an estimated giving range, a description of equipment you’d like to offer, or your university and program</li>
+          <li>your message</li>
+          <li>whether you agreed to be contacted, and whether you asked for updates</li>
+        </ul>
+        <p>We also record which page you sent the form from.</p>
+        <p><strong>When a university team applies for a project</strong>, we collect the team’s name, size and university, the contact person’s name and email, the program, advisor, the team’s approach, experience and availability, and the team’s agreements on the form.</p>
+        <p>This website does not take payments or collect payment details.</p>
+
+        <h2>Why we use it</h2>
         <ul>
           <li>To reply to your inquiry or application. You give permission for this on the form.</li>
-          <li>To send occasional updates, only if you tick the updates box. You can stop them at any time.</li>
-          <li>To keep a simple record of supporters and partners so our team can follow up.</li>
+          <li>To send you occasional updates, only if you tick the updates box.</li>
+          <li>To keep a record of supporters and partners so our team can follow up. <%- review('confirm SR&C keeps these records and how it uses them.') %></li>
+        </ul>
+        <p>We don’t sell or rent your information.</p>
+
+        <h2>Who can see it</h2>
+        <p>SR&amp;C staff who need it to respond to you. <%- review('confirm which staff can see submissions, and whether any information is shared, for example with local Church leaders.') %></p>
+        <p>Service providers that run this website, such as website hosting, the database that stores submissions, and email, may process your information on SR&amp;C’s behalf. <%- review('name the hosting, database and email providers.') %></p>
+
+        <h2>Other services this site uses</h2>
+        <ul>
+          <li><strong>Google Fonts.</strong> Every page loads its fonts from Google, which receives your IP address when the page loads.</li>
+          <li><strong>OpenStreetMap.</strong> Pages with the interactive map load map images from OpenStreetMap, which receives your IP address when the map loads.</li>
         </ul>
 
-        <h2>Who sees it</h2>
-        <p>Only SR&amp;C staff who need it to respond. We don’t sell or rent your information. If we use a service provider, such as email or hosting, it may process your information on our behalf under our instructions.</p>
+        <h2>Cookies</h2>
+        <p>The public pages of this website don’t set cookies. The staff sign-in area uses cookies to keep staff members signed in.</p>
 
         <h2>How long we keep it</h2>
-        <p>We keep your information only as long as we need it for the purposes above. <span class="placeholder-value">[SR&amp;C to confirm retention period]</span></p>
+        <p>We keep your information only as long as we need it for the purposes above. <%- review('set a retention period, for example how long inquiries and supporter records are kept.') %></p>
 
         <h2>Photos and stories</h2>
-        <p>We publish photos and stories only with recorded consent, and we record who consented and when. Photos of children appear only with a parent or guardian’s consent. Staff can withdraw a photo or story at any time so it comes off this site. We never publish children’s names, beneficiaries’ addresses, or private receipts.</p>
-
-        <h2>Cookies</h2>
-        <p>This public site doesn’t use cookies for advertising or tracking. If sign-in or other features need cookies later, this policy will say so.</p>
+        <p>Photos and stories appear on this site only with consent. Photos of children appear only with a parent or guardian’s consent, and we never publish children’s names or home locations. <%- review('confirm how SR&C records consent for photos and stories, and how someone can ask for one to be removed.') %></p>
 
         <h2>Your choices</h2>
-        <p>You can ask to see, correct or delete the information we hold about you, or stop receiving updates, by <a href="/contact">contacting us</a>.</p>
+        <p>You can ask us to see, correct or delete the information we hold about you, or to stop sending you updates, by emailing <a href="mailto:solomonriseandcare@gmail.com">solomonriseandcare@gmail.com</a>. <%- review('confirm SR&C can handle these requests, and check which privacy laws apply to its visitors.') %></p>
+
+        <h2>Changes to this policy</h2>
+        <p>If we change this policy, we’ll update this page and the date at the top.</p>
 
         <h2>Contact</h2>
-        <p>Questions about privacy? <a href="/contact">Contact the SR&amp;C team</a>. <span class="placeholder-value">[SR&amp;C to confirm a named privacy contact]</span></p>
+        <p>Questions about privacy? Email <a href="mailto:solomonriseandcare@gmail.com">solomonriseandcare@gmail.com</a>, call +677 715 0132 or +677 756 6868, or write to PO Box 739, Honiara, Solomon Islands. <%- review('name a person responsible for privacy questions.') %></p>
       </div>
     </div>
   </section>

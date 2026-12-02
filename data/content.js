@@ -3,7 +3,7 @@
  *
  * Facts SRCA gave in the project brief: a non-profit charitable association
  * in the Solomon Islands, established in 2025 by a couple serving a mission
- * there (Corey and Janis), now with about 115 employees, working on three
+ * there (Corey and Janis), now with 110 local employees, working on three
  * pillars. Anything else marked "Demo" or "Proposed" still needs SRCA's
  * confirmation. Results and places live in data/impact.js.
  */
@@ -30,12 +30,13 @@ const navGroups = [
   { label: 'Contact Us', href: '/contact' },
 ];
 
-// From the SRCA Company Profile (CT 134 of 2026) and the founders' bio,
-// both shared by SRCA. "about 115 employees" is from the project brief.
+// From the SRCA Company Profile (CT 134 of 2026), the founders' bio, and SR&C
+// program data, November 2026 (BYU Information Systems presentation). Where the
+// two disagree, the newer presentation wins (employees, funding).
 const organization = {
   founded: 2025,
   founders: 'Corey and Janis Lindley',
-  employees: 'about 115',
+  employees: '110 local',
   tagline: 'Rising Together, Caring Forever',
   legalStatus: 'Registered under the Charitable Trust Act of the Solomon Islands, CT 134 of 2026.',
   vision:
@@ -75,9 +76,23 @@ const organization = {
     { name: 'Local Church leaders, Relief Society sisters and volunteers', role: 'Who help identify the families most in need.' },
   ],
   financialOversight: [
-    { title: 'Funding sources', text: 'Primarily the charitable generosity of the Lindley family of the United States, supplemented by other donors and potential Church grants.' },
+    { title: 'Funding sources', text: 'Funded mainly by Orchard Charities to date, supplemented by other donors and potential Church grants. SR&C plans to expand its donor base over time and to generate revenue of its own.' },
     { title: 'Transparent reporting', text: 'Cash-based accounting, with monthly reports submitted to donors and authorities.' },
     { title: 'Accountability', text: 'All expenditures are reviewed and approved to ensure responsible stewardship.' },
+  ],
+  // How SR&C is run (Company Profile and presentation)
+  howItsRun: [
+    { title: 'Who we serve', text: 'Members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands, and others in the wider community when Church leaders direct.' },
+    { title: 'How needs are found', text: 'Local Church leaders, Relief Society sisters and ministering visits identify the families most in need.' },
+    { title: 'How decisions are made', text: 'A committee guides decisions in consultation with donors and partners.' },
+    { title: 'Who does the work', text: 'A local team based in Honiara, with 110 local employees, all members of the Church, including many local priesthood leaders.' },
+  ],
+  // Future planning (Company Profile) and next steps (presentation)
+  lookingAhead: [
+    'Expanding educational sponsorships to more families.',
+    'Increasing water and sanitation projects in rural areas.',
+    'Two 6-month pilots for businesses SR&C will own: a café and shave ice shop, and a farming and gardens business.',
+    'Establishing sustainable funding mechanisms for long-term impact, so all resources stay directed toward humanitarian and educational support.',
   ],
 };
 
@@ -491,22 +506,15 @@ const otherWays = [
 
 // ------------------------------------------------------------ Accountability
 
-// DEMO breakdown until SRCA publishes financial statements.
-const moneyBreakdown = [
-  { label: 'Education', share: 34, group: 'Programs' },
-  { label: 'Basic human needs', share: 30, group: 'Programs' },
-  { label: 'Job creation', share: 22, group: 'Programs' },
-  { label: 'Operations', share: 9, group: 'Running SR&C' },
-  { label: 'Fundraising', share: 5, group: 'Running SR&C' },
-];
-
-const governanceDocuments = [
-  { title: 'Constitution or rules of association', status: 'pending' },
-  { title: 'Registration under the Charitable Trust Act (CT 134 of 2026)', status: 'registered' },
-  { title: 'Board members and terms', status: 'pending' },
-  { title: 'Conflict of interest policy', status: 'pending' },
-  { title: 'Financial controls policy', status: 'pending' },
-  { title: 'Privacy and consent policy', status: 'draft', href: '/privacy' },
+// Where support goes: SR&C's program areas with their real figures (SR&C
+// program data, November 2026). A spending breakdown can be added once SR&C
+// publishes financial statements.
+const supportAreas = [
+  { title: 'School fees and supplies', value: '977', text: 'children and youth kept in school this year, from nursery to Form 7.' },
+  { title: 'Clean water and sanitation', value: '105', text: 'WASH stations built at members’ homes, serving 450+ people.' },
+  { title: 'Food support', value: '65', text: 'widows and single mothers receiving food, with no way to earn a living and no family to help.' },
+  { title: 'Safe homes', value: null, text: 'Homes repaired and rebuilt for widows, the elderly and single parents, and reinforced against cyclones.' },
+  { title: 'Local jobs', value: '110', text: 'local employees on SR&C crews and projects.' },
 ];
 
 // Contact details from the SRCA Company Profile. Each detail has one or more
@@ -546,7 +554,6 @@ module.exports = {
   givingRanges,
   audiencePaths,
   otherWays,
-  moneyBreakdown,
-  governanceDocuments,
+  supportAreas,
   contactDetails,
 };

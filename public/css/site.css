@@ -2049,6 +2049,23 @@ img.place-card__image,
   margin-top: auto;
 }
 
+/* Privacy policy: statements SR&C must confirm */
+.review-chip {
+  margin-left: 0.25rem;
+  border: 1px dashed currentColor;
+  white-space: nowrap;
+  cursor: help;
+}
+
+/* Accountability: where support goes */
+.support-area__value {
+  margin: 0.25rem 0 0.35rem;
+  font-family: var(--srca-font-heading);
+  font-size: 2.2rem;
+  line-height: 1;
+  color: var(--srca-text);
+}
+
 .sustain__label {
   margin-bottom: 0.5rem;
   font-size: 0.9rem;

@@ -160,7 +160,14 @@ test('About and Accountability use SRCA’s own documents', async () => {
   }
   const accountability = await html('/accountability');
   assert.ok(accountability.includes('monthly reports submitted to donors and authorities'));
-  assert.ok(accountability.includes('Registered · copy to be posted'));
+  assert.ok(accountability.includes('CT 134 of 2026'), 'legal status');
+  assert.ok(accountability.includes('Funded mainly by Orchard Charities'), 'funding from the BYU presentation');
+  assert.ok(accountability.includes('How SR&amp;C is run') && accountability.includes('Relief Society sisters'));
+  assert.ok(accountability.includes('What comes next'));
+  assert.ok(!accountability.includes('Demo data'), 'no demo spending chart');
+  for (const drafted of ['ai-mockup', 'How results are checked', 'Trust deed', 'Conflict of interest policy', 'Annual reports', 'donate a phone']) {
+    assert.ok(!accountability.includes(drafted), `AI-drafted content removed: ${drafted}`);
+  }
 });
 
 test('photos appear only while their consent is approved', async () => {
@@ -446,4 +453,13 @@ test('old Our Businesses address forwards to the section on Our Work', async () 
   assert.equal(res.headers.get('location'), '/our-work#our-businesses');
   const menu = await html('/');
   assert.ok(!menu.includes('>Our Businesses<'), 'no separate menu item');
+});
+
+test('privacy policy matches the site and marks what SR&C must review', async () => {
+  const page = await html('/privacy');
+  for (const fact of ['CT 134 of 2026', 'Google Fonts', 'OpenStreetMap', 'staff sign-in area uses cookies', 'does not take payments']) {
+    assert.ok(page.includes(fact), `states: ${fact}`);
+  }
+  assert.ok(!page.includes('your country'), 'no fields the form no longer has');
+  assert.ok((page.match(/class="placeholder-chip review-chip"/g) || []).length >= 7, 'review items marked');
 });
