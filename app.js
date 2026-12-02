@@ -20,7 +20,8 @@ app.set('views', path.join(__dirname, 'views'));
 // before HTTPS is set up).
 app.use(
   helmet({
-    contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } },
+    contentSecurityPolicy: { directives: { upgradeInsecureRequests: null, imgSrc: ["'self'", 'data:', 'https://tile.openstreetmap.org'] } },
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   }),
 );
 app.use(compression());
@@ -40,6 +41,7 @@ app.use((req, res, next) => {
 
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/vendor/bootstrap', express.static(path.join(__dirname, 'node_modules', 'bootstrap', 'dist')));
+app.use('/vendor/leaflet', express.static(path.join(__dirname, 'node_modules', 'leaflet', 'dist')));
 app.use(express.urlencoded({ extended: false, limit: '20kb' }));
 
 app.use(pageRoutes);

@@ -1425,6 +1425,26 @@ legend.form-label {
 /* ---- Impact ------------------------------------------------------------- */
 
 /* Interactive impact map */
+.map-stage { position: relative; isolation: isolate; }
+.real-map { position: absolute; inset: 0; z-index: 2; border: 1px solid var(--srca-border); border-radius: var(--srca-radius-lg); background: #dbe9e6; font-family: var(--srca-font-body); }
+.real-map.is-loading { visibility: hidden; pointer-events: none; }
+.map-stage.is-live [data-map-fallback] { visibility: hidden; }
+.map-tools { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+.map-tools[hidden], .map-tools button[hidden] { display: none; }
+.map-tools .btn { min-height: 44px; }
+.map-load-status { margin: 0.6rem 0 0; color: var(--srca-text-muted); font-size: 0.9rem; }
+.real-map .leaflet-control-attribution { max-width: 100%; font-size: 12px; background: #fffdf8; color: var(--srca-ink); }
+.real-map .leaflet-control-attribution a { color: var(--srca-forest-dark); }
+.real-map .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; color: var(--srca-forest-dark); }
+.real-map-marker { border: 0; background: none; }
+.real-map-marker__face { display: grid; place-items: center; width: 44px; height: 44px; border: 3px solid #fff; border-radius: 50%; background: var(--srca-forest); color: #fff; font: 700 16px/1 var(--srca-font-body); box-shadow: 0 2px 8px rgb(22 59 35 / 0.35); }
+.real-map-marker--business .real-map-marker__face { border-radius: 10px; background: var(--srca-forest-deeper); }
+.real-map-marker--group .real-map-marker__face { width: 62px; margin-left: -9px; border-radius: 22px; font-size: 14px; }
+.real-map-marker.is-active .real-map-marker__face, .real-map-marker:hover .real-map-marker__face { background: var(--srca-terracotta); }
+.real-map-marker:focus-visible { outline: 3px solid var(--srca-focus); outline-offset: 5px; border-radius: 50%; }
+.real-map-choices { display: grid; gap: 0.5rem; font-size: 1rem; font-family: var(--srca-font-body); }
+.real-map-choices button { min-height: 44px; border: 1px solid var(--srca-border); border-radius: 6px; padding: 0.5rem 0.65rem; background: var(--srca-cream); color: var(--srca-forest-dark); text-align: left; font: inherit; }
+.real-map-choices button:hover { background: var(--srca-sage); }
 .impact-map__layout {
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);

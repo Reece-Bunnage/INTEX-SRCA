@@ -19,7 +19,8 @@
 
   <div class="impact-map__layout">
     <figure class="impact-map__figure">
-      <div class="map">
+      <div class="map-stage">
+      <div class="map" data-map-fallback>
         <%- include('map-islands') %>
         <% places.forEach((place) => { const isFeatured = place.slug === featured.slug; %>
           <a class="map-marker map-marker--<%= place.kind %><%= isFeatured ? ' is-active' : '' %>"
@@ -30,10 +31,18 @@
              aria-label="<%= place.kind === 'business' ? 'Business' : 'Project' %> <%= place.number %>: <%= place.name %>, <%= place.location %>"<%- isFeatured ? ' aria-current="true"' : '' %>><%= place.number %></a>
         <% }) %>
       </div>
+      <div class="real-map" data-real-map hidden aria-label="Interactive map of SR&amp;C projects and businesses in the Solomon Islands" role="region"></div>
+      </div>
+      <div class="map-tools" data-map-tools hidden>
+        <button class="btn btn-outline-primary btn-sm" type="button" data-map-overview hidden>Show all locations</button>
+        <button class="btn btn-outline-primary btn-sm" type="button" data-map-toggle hidden>Use illustrated map</button>
+        <button class="btn btn-outline-primary btn-sm" type="button" data-map-retry hidden>Retry interactive map</button>
+      </div>
+      <p class="map-load-status" data-map-load-status role="status" hidden></p>
       <figcaption class="map-legend">
         <span class="map-legend__item"><span class="legend-swatch legend-swatch--project" aria-hidden="true"></span>Project (round)</span>
         <span class="map-legend__item"><span class="legend-swatch legend-swatch--business" aria-hidden="true"></span>Business (square)</span>
-        <span class="map-legend__note">Schematic map, not to scale. Markers show approximate areas, never exact sites.</span>
+        <span class="map-legend__note" data-map-note>Illustrated map, not to scale. Markers show approximate areas, never exact sites. Unconfirmed sites are represented near Honiara.</span>
       </figcaption>
     </figure>
 
