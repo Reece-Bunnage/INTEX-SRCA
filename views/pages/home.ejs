@@ -46,7 +46,7 @@
     </div>
   </section>
 
-  <!-- Group 1: About SR&amp;C — About, Our Work (with businesses), Impact Map -->
+  <!-- Group 1: About SR&amp;C — the three pillars and a success story -->
   <section class="section" aria-labelledby="about-group-title">
     <div class="container">
       <div class="group-head">
@@ -59,30 +59,6 @@
 
       <h3 class="subsection-title">Our work: three pillars</h3>
       <%- include('../partials/pillar-cards') %>
-
-      <div class="row g-4 mt-1">
-        <div class="col-md-4">
-          <a class="link-tile" href="/about">
-            <span class="icon-badge"><%- include('../partials/icon', { iconName: 'people', size: 22 }) %></span>
-            <span class="link-tile__title">About us</span>
-            <span class="link-tile__text">Our history, board and leadership, legal status and partners.</span>
-          </a>
-        </div>
-        <div class="col-md-4">
-          <a class="link-tile" href="/our-work#our-businesses">
-            <span class="icon-badge"><%- include('../partials/icon', { iconName: 'building', size: 22 }) %></span>
-            <span class="link-tile__title">Our businesses</span>
-            <span class="link-tile__text">SR&amp;C’s business pilots: <%= businesses.map((b) => b.name).join(', ').replace(/, ([^,]*)$/, ' and $1') %>.</span>
-          </a>
-        </div>
-        <div class="col-md-4">
-          <a class="link-tile" href="/impact">
-            <span class="icon-badge"><%- include('../partials/icon', { iconName: 'pin', size: 22 }) %></span>
-            <span class="link-tile__title">Impact map</span>
-            <span class="link-tile__text">Every project and business on one map, with details and photos.</span>
-          </a>
-        </div>
-      </div>
 
       <div class="row gy-4 gx-lg-5 align-items-center story-row">
         <div class="col-lg-6">
