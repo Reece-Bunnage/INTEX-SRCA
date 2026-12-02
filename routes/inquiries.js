@@ -13,6 +13,7 @@ const router = express.Router();
 const isOption = (options, value) => options.some((option) => option.value === value);
 const findAudiencePath = (slug) => content.audiencePaths.find((path) => path.slug === slug) || null;
 const hasErrors = (errors) => Object.keys(errors).length > 0;
+const isLegacyAudience = (slug) => ['donors', 'businesses'].includes(slug);
 
 /**
  * Stores an inquiry, then hands it to the staff prototype so it appears in
@@ -107,6 +108,13 @@ function renderAudiencePath(res, audiencePath, options) {
 router.get('/get-involved/:audience', (req, res, next) => {
   const audiencePath = findAudiencePath(req.params.audience);
   if (!audiencePath) return next();
+  if (isLegacyAudience(audiencePath.slug)) {
+    const query = new URLSearchParams({
+      type: audiencePath.inquiryType,
+      support: isOption(content.supportTypes, req.query.support) ? req.query.support : audiencePath.supportType,
+    });
+    return res.redirect(301, `/get-involved?${query}#inquiry`);
+  }
   renderAudiencePath(res, audiencePath, { values: defaultInquiryValues(audiencePath) });
 });
 
@@ -115,7 +123,11 @@ router.post('/get-involved/:audience', async (req, res, next) => {
   if (!audiencePath) return next();
 
   const { values, errors } = validateInquiry(req.body);
-  if (hasErrors(errors)) return renderAudiencePath(res, audiencePath, { values, errors, status: 422 });
+  if (hasErrors(errors)) {
+    // Preserve input from previously opened forms, using the current page.
+    if (isLegacyAudience(audiencePath.slug)) return renderGetInvolved(res, { values, errors, status: 422 });
+    return renderAudiencePath(res, audiencePath, { values, errors, status: 422 });
+  }
 
   // The source page comes from the route, not from the hidden form field.
   await saveInquiry(toInquiryRecord(values, `/get-involved/${audiencePath.slug}`));
