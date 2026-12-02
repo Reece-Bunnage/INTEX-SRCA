@@ -81,7 +81,9 @@ async function createInDatabase(data) {
         name: data.name,
         email: data.email,
         phone: data.phone,
-        country_region: data.country,
+        // The Aurora contact table requires a value, while country is optional
+        // on the public inquiry form. Store an empty string when it is omitted.
+        country_region: data.country || '',
         role_title: data.role,
       })
       .onConflict('email')
