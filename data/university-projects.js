@@ -69,11 +69,48 @@ const problems = [
   },
 ].map((problem) => ({ ...problem, status: 'Open', milestones: DEFAULT_MILESTONES }));
 
+// The "Anyone, Anywhere" challenge. Every detail comes from the SR&C BYU
+// Information Systems presentation (week of November 30, 2026). Teams email
+// their pitch as a PDF; the site doesn't collect entries.
+const challenge = {
+  slug: 'anyone-anywhere-challenge',
+  title: 'The “Anyone, Anywhere” challenge',
+  summary: 'Pitch a social impact startup or small business that helps Solomon Islanders learn, earn or grow, right where they are.',
+  techNote: 'AI and tech are welcome but not required. If it uses tech, it has to work on a cheap phone with spotty data and power.',
+  format: 'One page per team',
+  quote: {
+    text: 'Anyone, anywhere, has the possibility to become anything.',
+    by: 'Elder Gerrit W. Gong',
+    source: 'Faith, Dignity, and Human Flourishing: Hearing God’s Voice in an Age of Artificial Intelligence (2026)',
+  },
+  context: [
+    'About 840,000 people, around 75% of them rural, across nearly 1,000 islands.',
+    '61% live below $3.65 a day.',
+    '17% are connected to the power grid, and about 29% use the internet.',
+    'About 9,000 young Solomon Islanders enter the job market each year, but only about 2,100 formal jobs are created.',
+    'Over three-quarters of workers live off subsistence farming and fishing.',
+  ],
+  contextSource: 'World Bank Country Diagnostic (2024) and Economic Update (June 2026), UNDP HDR 2022, IMF, ITU (2024), UN DESA.',
+  // The six things the one-page pitch covers (field = form field name)
+  questions: [
+    { field: 'pitchPerson', title: 'The person', hint: 'Who exactly you’re helping.' },
+    { field: 'pitchProblem', title: 'The problem', hint: 'What holds them back today.' },
+    { field: 'pitchSolution', title: 'The solution', hint: 'What you’d build or start.' },
+    { field: 'pitchWhyItWorks', title: 'Why it works there', hint: 'Connectivity, cost, power, language.' },
+    { field: 'pitchSustainability', title: 'Sustainability and jobs', hint: 'How it pays its way and provides jobs.' },
+    { field: 'pitchSrcRole', title: 'SR&C’s role', hint: 'How SR&C could help launch it.' },
+  ],
+  // Teams send their one-page pitch as a PDF by email.
+  submitEmail: 'solomonriseandcare@gmail.com',
+};
+
 const applications = [];
 let nextApplicationId = 1;
 
 const listProblems = () => problems;
-const findProblem = (slug) => problems.find((problem) => problem.slug === slug) || null;
+// Also finds the challenge, so the staff inbox can show its title on entries.
+const findProblem = (slug) =>
+  problems.find((problem) => problem.slug === slug) || (slug === challenge.slug ? challenge : null);
 
 async function createApplication(data) {
   const record = {
@@ -90,4 +127,4 @@ async function listApplications() {
   return applications.map((record) => ({ ...record }));
 }
 
-module.exports = { listProblems, findProblem, createApplication, listApplications };
+module.exports = { challenge, listProblems, findProblem, createApplication, listApplications };

@@ -313,7 +313,7 @@ const featuredStory = {
   ],
   before: 'home-repair-before',
   after: 'home-repair-after',
-  source: 'From SR&C’s Company Profile and program data, November 2026. Photos shared with SR&C’s approval. The family is not named.',
+  source: 'From SR&C’s Company Profile and program data, November 2026. The family is not named.',
 };
 
 // ------------------------------------------------------- Inquiry form options
@@ -410,10 +410,10 @@ const audiencePaths = [
     icon: 'cap',
     label: 'For universities',
     cardTitle: 'Universities and student groups',
-    summary: 'Share expertise, mentor, or take on a funded student project.',
+    summary: 'Share expertise, mentor, or enter the Anyone, Anywhere challenge.',
     cta: 'Start as a university',
     heading: 'Bring your skills and research to community priorities.',
-    lead: 'Faculty, departments and student groups can share expertise, mentor, or take on a funded project from our University Project Board.',
+    lead: 'Faculty, departments and student groups can share expertise, mentor, or enter the Anyone, Anywhere challenge on our University Projects page.',
     inquiryType: 'university',
     supportType: 'partnership',
     formHeading: 'Start a university conversation.',
@@ -428,8 +428,8 @@ const audiencePaths = [
       },
       {
         icon: 'book',
-        title: 'Funded student projects',
-        text: 'Student teams can apply for open problems on our University Project Board, with funding released at milestones.',
+        title: 'The Anyone, Anywhere challenge',
+        text: 'Student teams can pitch a social impact startup or small business that helps Solomon Islanders learn, earn or grow.',
       },
       {
         icon: 'review',
@@ -438,8 +438,8 @@ const audiencePaths = [
       },
     ],
     aside: {
-      text: 'Ready to apply as a student team?',
-      linkText: 'See open projects',
+      text: 'Ready to pitch as a student team?',
+      linkText: 'See the challenge',
       href: '/university-projects',
     },
   },

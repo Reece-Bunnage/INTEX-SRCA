@@ -4,74 +4,108 @@
   <section class="page-intro">
     <div class="container">
       <p class="eyebrow">Get Involved · University Projects</p>
-      <h1 class="page-title">Put your team’s skills to work.</h1>
-      <p class="page-lead">Open problems for university student teams. Teams apply, reviewers score each application, and approved teams receive funding released at milestones, with a progress report at each one.</p>
+      <h1 class="page-title"><%= challenge.title %></h1>
+      <p class="page-lead"><%= challenge.summary %></p>
+      <p class="page-meta"><span><%= challenge.format %></span></p>
     </div>
   </section>
 
-  <!-- How it works -->
-  <section class="section section--tight" aria-labelledby="how-title">
+  <section class="section pt-0" aria-labelledby="pitch-title">
     <div class="container">
-      <h2 class="subsection-title" id="how-title">How it works</h2>
+      <div class="row gy-4 gx-lg-5">
+        <div class="col-lg-7">
+          <h2 class="section-title" id="pitch-title">What to pitch</h2>
+          <p><%= challenge.summary %></p>
+          <p class="notice notice--warm"><strong>AI and tech are welcome but not required.</strong> If it uses tech, it has to work on a cheap phone with spotty data and power.</p>
+          <h3 class="subsection-title mt-4">Your one page should cover</h3>
+          <ol class="goal-list">
+            <% challenge.questions.forEach((q) => { %><li><span><strong><%= q.title %>.</strong> <%= q.hint %></span></li><% }) %>
+          </ol>
+        </div>
+        <div class="col-lg-5">
+          <figure class="challenge-quote">
+            <blockquote>“<%= challenge.quote.text %>”</blockquote>
+            <figcaption><%= challenge.quote.by %><br><cite><%= challenge.quote.source %></cite></figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tint" aria-labelledby="context-title">
+    <div class="container">
+      <div class="row">
+        <div class="col-lg-8">
+          <h2 class="section-title" id="context-title">Know the context</h2>
+          <ul class="challenge-list">
+            <% challenge.context.forEach((fact) => { %><li><%= fact %></li><% }) %>
+          </ul>
+          <p class="results-note">Sources: <%= challenge.contextSource %></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- What happens after a team submits -->
+  <section class="section" aria-labelledby="next-title">
+    <div class="container">
+      <p class="eyebrow">What happens next</p>
+      <h2 class="section-title" id="next-title">From pitch to funded project</h2>
       <ol class="steps">
         <li class="step">
-          <h3>1. Choose a problem</h3>
-          <p>Pick an open problem below that fits your team’s skills.</p>
+          <span class="icon-badge"><%- include('../partials/icon', { iconName: 'review', size: 22 }) %></span>
+          <h3>Your pitch is reviewed</h3>
+          <p>SR&amp;C reviewers read every pitch and score each one against the same set of criteria, so all teams are considered fairly.</p>
         </li>
         <li class="step">
-          <h3>2. Apply as a team</h3>
-          <p>Tell us who you are and how you’d approach the problem.</p>
+          <span class="icon-badge"><%- include('../partials/icon', { iconName: 'check', size: 22 }) %></span>
+          <h3>Approved teams are funded</h3>
+          <p>If your team is approved, your project receives funding in stages rather than all at once.</p>
         </li>
         <li class="step">
-          <h3>3. Reviewed and scored</h3>
-          <p>SR&amp;C reviewers score each application against a shared rubric.</p>
+          <span class="icon-badge"><%- include('../partials/icon', { iconName: 'file', size: 22 }) %></span>
+          <h3>Progress reports at each milestone</h3>
+          <p>As your team reaches each agreed milestone, you send SR&amp;C a short progress report.</p>
         </li>
         <li class="step">
-          <h3>4. Funded at milestones</h3>
-          <p>Approved teams get funding at each milestone after sending a progress report.</p>
+          <span class="icon-badge"><%- include('../partials/icon', { iconName: 'arrow', size: 22 }) %></span>
+          <h3>Funding released as you go</h3>
+          <p>Once SR&amp;C reviews your report, the next stage of funding is released, so support keeps pace with your progress.</p>
         </li>
       </ol>
     </div>
   </section>
 
-  <!-- Open problems -->
-  <section class="section" aria-labelledby="problems-title">
+  <!-- Submit by email (the site doesn't collect entries) -->
+  <section class="section" id="submit" aria-labelledby="submit-title">
     <div class="container">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">Open problems</p>
-          <h2 class="section-title" id="problems-title"><%= problems.length %> problems open for applications</h2>
+      <div class="challenge-submit">
+        <p class="eyebrow">Ready to share your idea?</p>
+        <h2 class="section-title" id="submit-title">Send us your team’s pitch.</h2>
+        <p class="challenge-submit__lead">Save your one-page pitch as a PDF and email it to the SR&amp;C team. Include your team’s name and university so we know who it’s from.</p>
+        <%
+          const subject = 'Anyone, Anywhere challenge pitch';
+          const gmail = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(challenge.submitEmail)}&su=${encodeURIComponent(subject)}`;
+        %>
+        <p class="challenge-submit__address"><%= challenge.submitEmail %></p>
+        <div class="challenge-submit__actions">
+          <a class="btn btn-primary btn-lg" href="<%= gmail %>" target="_blank" rel="noopener">
+            <%- include('../partials/icon', { iconName: 'mail', size: 20 }) %> Open in Gmail<span class="visually-hidden"> (opens in a new tab)</span>
+          </a>
+          <button class="btn btn-outline-primary btn-lg" type="button" data-copy="<%= challenge.submitEmail %>" aria-describedby="copy-status" hidden>
+            <span data-copy-label>Copy email address</span>
+          </button>
         </div>
-        <span class="demo-tag">Demo problems · examples</span>
-      </div>
-      <div class="row g-4">
-        <% problems.forEach((problem) => { %>
-          <div class="col-lg-4">
-            <article class="problem-card">
-              <p class="place-card__meta">
-                <span class="status-chip status-chip--open"><%= problem.status %></span>
-                <span><%= problem.pillarTitle %></span>
-              </p>
-              <h3 class="problem-card__title"><a href="/university-projects/<%= problem.slug %>"><%= problem.title %></a></h3>
-              <p class="problem-card__summary"><%= problem.summary %></p>
-              <dl class="problem-facts">
-                <div><dt>Funding</dt><dd>Up to <%= problem.fundingLabel %></dd></div>
-                <div><dt>Timeline</dt><dd><%= problem.timeline %></dd></div>
-                <div><dt>Apply by</dt><dd><%= problem.applyByLabel %></dd></div>
-              </dl>
-              <a class="link-arrow" href="/university-projects/<%= problem.slug %>" aria-hidden="true" tabindex="-1">See details and apply</a>
-            </article>
-          </div>
-        <% }) %>
+        <p class="challenge-submit__status" id="copy-status" role="status" aria-live="polite"></p>
+        <p class="challenge-submit__note">Use whichever email service you like. Please use the subject line “<%= subject %>” and attach your pitch as a PDF.</p>
       </div>
     </div>
   </section>
 
-  <section class="section pt-0">
+  <!-- More projects coming -->
+  <section class="section pt-0" aria-label="More projects coming">
     <div class="container">
-      <div class="notice">
-        <p><strong>Not a student team?</strong> Faculty and departments can also <a href="/get-involved/universities">start a university conversation</a> about mentoring, workshops or research.</p>
-      </div>
+      <p class="more-projects">More university projects are on the way. As SR&amp;C’s work grows, new opportunities for student teams will be added here, so check back soon.</p>
     </div>
   </section>
 </main>

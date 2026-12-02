@@ -7,7 +7,7 @@
     <div class="col-lg-6"><figure class="photo-frame">
       <% const photo = getSitePhoto(section.content.photo); %>
       <%- include('../photo', { photo, hint: 'Choose an approved photo for this section.', sizes: '(min-width: 992px) 50vw, 100vw' }) %>
-      <% if (photo) { %><figcaption><%= photo.caption %> Shared with consent.</figcaption><% } %>
+      <% if (photo) { %><figcaption><%= photo.caption %></figcaption><% } %>
     </figure></div>
   </div></div>
 </section>

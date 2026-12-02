@@ -313,14 +313,14 @@ test('Forms groups submissions and combines category, queue, pillar and support 
 });
 
 test('Forms project inbox displays public applications safely and supports filtering', async () => {
+  // The public site no longer has a project form, so add an application directly.
   const slug = 'small-business-bookkeeping';
-  const res = await post(`/university-projects/${slug}`, {
-    teamName: 'Fictional <Team>', university: 'Example University', program: 'Accounting',
-    contactName: 'Test Contact', email: 'team@example.org', teamSize: '3',
-    approach: 'Test a simple bookkeeping process.', availability: 'Next semester',
-    milestoneAgreement: 'yes', consent: 'yes',
+  await require('../data/university-projects').createApplication({
+    problem: slug, teamName: 'Fictional <Team>', university: 'Example University', program: 'Accounting',
+    contactName: 'Test Contact', email: 'team@example.org', teamSize: 3, advisor: null,
+    approach: 'Test a simple bookkeeping process.', experience: null, availability: 'Next semester',
+    milestoneAgreement: true, consentToContact: true,
   });
-  assert.equal(res.status, 303);
   const viewer = await signInAs('viewer');
   const inbox = await get(`/office/forms/applications?problem=${slug}&q=Example`, viewer);
   assert.equal(inbox.status, 200);

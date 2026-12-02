@@ -53,7 +53,7 @@ test('every public page renders with the shared header and grouped menu', async 
   const pages = [
     '/', '/about', '/our-work', '/our-work/education', '/our-work/basic-needs', '/our-work/job-creation',
     '/impact', '/get-involved', '/get-involved?type=donor&support=financial', '/get-involved/universities',
-    '/get-involved?type=business&support=partnership', '/university-projects', '/university-projects/water-station-repair-reports',
+    '/get-involved?type=business&support=partnership', '/university-projects',
     '/accountability', '/contact', '/privacy',
   ];
   for (const path of pages) {
@@ -340,40 +340,13 @@ test('user input is escaped when re-rendered', async () => {
 
 // ------------------------------------------------- University Project Board
 
-test('the project board lists open problems with milestone funding', async () => {
-  const board = await html('/university-projects');
-  for (const problem of projectBoard.listProblems()) {
-    assert.ok(board.includes(`href="/university-projects/${problem.slug}"`), problem.slug);
+test('old project board addresses forward to the challenge', async () => {
+  for (const path of ['/university-projects/water-station-repair-reports', '/university-projects/anyone-anywhere-challenge',
+    '/university-projects/submitted']) {
+    const res = await get(path);
+    assert.equal(res.status, 301, path);
+    assert.equal(res.headers.get('location'), '/university-projects');
   }
-  const detail = await html('/university-projects/water-station-repair-reports');
-  assert.ok(detail.includes('Funding milestones'));
-  assert.ok(detail.includes('US$750'), 'first milestone = 30% of US$2,500');
-});
-
-test('a team can apply, with validation', async () => {
-  const bad = await post('/university-projects/small-business-bookkeeping', { teamName: 'Team A', teamSize: '40' });
-  assert.equal(bad.status, 422);
-  const badPage = await bad.text();
-  assert.ok(badPage.includes('Enter how many students are on the team, from 1 to 12.'));
-  assert.ok(badPage.includes('Tick this box to agree to milestone progress reports.'));
-
-  const good = await post('/university-projects/small-business-bookkeeping', {
-    teamName: 'Ledger Lights',
-    teamSize: '4',
-    university: 'Example University',
-    program: 'Accounting',
-    contactName: 'Jordan R.',
-    email: 'jordan@example.edu',
-    approach: 'Co-design paper templates with employees, then test them for a month.',
-    availability: 'Winter 2027 semester',
-    milestoneAgreement: 'yes',
-    consent: 'yes',
-  });
-  assert.equal(good.status, 303);
-  assert.equal(good.headers.get('location'), '/university-projects/small-business-bookkeeping/applied');
-  const saved = (await projectBoard.listApplications()).at(-1);
-  assert.equal(saved.status, 'Submitted');
-  assert.equal(saved.teamSize, 4);
 });
 
 // ------------------------------------------------------------- Routing
@@ -474,4 +447,25 @@ test('Basic human needs uses the wheelchair photo as its main picture', async ()
   const header = page.slice(page.indexOf('class="story__art'), page.indexOf('</figure>', page.indexOf('class="story__art')));
   assert.ok(header.includes('wheelchair-support-640.jpg'), 'main picture');
   assert.ok(page.includes('home-repair-after-640.jpg'), 'blue house stays in the gallery and story');
+});
+
+test('University Projects is the Anyone, Anywhere challenge, submitted by email', async () => {
+  const page = await html('/university-projects');
+  for (const text of ['right where they are', 'cheap phone with spotty data and power', 'Why it works there',
+    'mail.google.com/mail/?view=cm', 'data-copy="solomonriseandcare@gmail.com"', 'as a PDF', 'Your pitch is reviewed', 'Progress reports at each milestone',
+    'next stage of funding is released', 'More university projects are on the way']) {
+    assert.ok(page.includes(text), `shows: ${text}`);
+  }
+  for (const gone of ['Use my email app', '<form', 'Orchard Charities', 'Winners announced', 'Prizes', 'Utah Jazz', 'Open problems']) {
+    assert.ok(!page.includes(gone), `removed: ${gone}`);
+  }
+  assert.equal((await post('/university-projects', { teamName: 'Team A' })).status, 404, 'no form posts');
+});
+
+test('photo consent is stated once in the footer, not under each photo', async () => {
+  for (const path of ['/', '/about', '/our-work', '/our-work/basic-needs']) {
+    const page = await html(path);
+    assert.ok(page.includes('All photos on this site are shared with consent.'), `${path}: footer note`);
+    assert.ok(!page.includes('Shared with consent.'), `${path}: no per-photo note`);
+  }
 });
