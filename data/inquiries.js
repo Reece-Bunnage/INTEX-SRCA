@@ -1,19 +1,11 @@
 /**
- * Inquiry storage. With DB_HOST or DATABASE_URL configured, records are saved
- * to PostgreSQL. The in-memory adapter remains available for local UI tests
- * without a database connection.
+ * Saves public inquiry form submissions to PostgreSQL (organization, contact,
+ * inquiry, inquiry_pillar, inquiry_support). The office reads and works on
+ * them through data/supporters.js.
  */
 
 const INQUIRY_STATUSES = ['New', 'Contacted', 'In conversation', 'Partner/Donor', 'Closed'];
-const databaseConfigured = Boolean(process.env.DATABASE_URL || process.env.DB_HOST);
-const memoryInquiries = [];
-let nextMemoryId = 1;
-
-let db;
-function database() {
-  if (!db) db = require('../db/knex');
-  return db;
-}
+const database = () => require('../db/knex');
 
 const PILLAR_LABELS = {
   education: 'Education',
@@ -186,123 +178,6 @@ async function createInDatabase(data) {
   return { id: result.id, status: 'New', createdAt: result.createdAt, ...data };
 }
 
-async function createInquiry(data) {
-  if (databaseConfigured) return createInDatabase(data);
+const createInquiry = (data) => createInDatabase(data);
 
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('Database configuration is required in production. Set DATABASE_URL or DB_HOST.');
-  }
-
-  const record = {
-    id: nextMemoryId++,
-    status: 'New',
-    owner: null,
-    createdAt: new Date().toISOString(),
-    ...data,
-  };
-
-  memoryInquiries.push(record);
-  return { ...record };
-}
-
-async function listInquiries() {
-  if (!databaseConfigured) {
-    return memoryInquiries.map((record) => ({
-      ...record,
-      pillars: [...record.pillars],
-    }));
-  }
-
-  const knex = database();
-  const rows = await knex('inquiry as i')
-    .join('contact as c', 'c.contact_id', 'i.contact_id')
-    .leftJoin('organization as o', 'o.organization_id', 'c.organization_id')
-    .select(
-      'i.inquiry_id',
-      'i.inquiry_type',
-      'i.status',
-      'i.giving_range',
-      'i.university_name',
-      'i.university_program',
-      'i.equipment_description',
-      'i.wants_instructions',
-      'i.message',
-      'i.source_page',
-      'i.contact_consent',
-      'i.newsletter_opt_in',
-      'i.created_at',
-      'c.name',
-      'c.email',
-      'c.phone',
-      'c.country_region',
-      'c.role_title',
-      'o.organization_name',
-    )
-    .orderBy('i.created_at', 'asc');
-
-  if (!rows.length) return [];
-
-  const inquiryIds = rows.map((row) => row.inquiry_id);
-
-  const [pillarRows, supportRows] = await Promise.all([
-    knex('inquiry_pillar as ip')
-      .join('pillar as p', 'p.pillar_id', 'ip.pillar_id')
-      .select('ip.inquiry_id', 'p.name')
-      .whereIn('ip.inquiry_id', inquiryIds),
-
-    knex('inquiry_support as isup')
-      .join('support_type as st', 'st.support_type_id', 'isup.support_type_id')
-      .select('isup.inquiry_id', 'st.support_name')
-      .whereIn('isup.inquiry_id', inquiryIds),
-  ]);
-
-  const pillarSlugs = Object.fromEntries(
-    Object.entries(PILLAR_LABELS).map(([slug, label]) => [label, slug]),
-  );
-  const supportSlugs = Object.fromEntries(
-    Object.entries(SUPPORT_LABELS).map(([slug, label]) => [label, slug]),
-  );
-
-  const pillarsByInquiry = new Map();
-  const supportByInquiry = new Map();
-
-  for (const row of pillarRows) {
-    if (!pillarsByInquiry.has(row.inquiry_id)) {
-      pillarsByInquiry.set(row.inquiry_id, []);
-    }
-    pillarsByInquiry.get(row.inquiry_id).push(pillarSlugs[row.name] || row.name);
-  }
-
-  for (const row of supportRows) {
-    supportByInquiry.set(
-      row.inquiry_id,
-      supportSlugs[row.support_name] || row.support_name,
-    );
-  }
-
-  return rows.map((row) => ({
-    id: row.inquiry_id,
-    status: row.status,
-    createdAt: row.created_at,
-    sourcePage: row.source_page,
-    inquiryType: row.inquiry_type,
-    supportType: supportByInquiry.get(row.inquiry_id),
-    name: row.name,
-    email: row.email,
-    phone: row.phone,
-    organization: row.organization_name,
-    role: row.role_title,
-    country: row.country_region,
-    university: row.university_name,
-    program: row.university_program,
-    pillars: pillarsByInquiry.get(row.inquiry_id) || [],
-    givingRange: row.giving_range,
-    equipmentDescription: row.equipment_description,
-    wantsInstructions: row.wants_instructions,
-    message: row.message,
-    newsletter: row.newsletter_opt_in,
-    consentToContact: row.contact_consent,
-  }));
-}
-
-module.exports = { INQUIRY_STATUSES, createInquiry, listInquiries };
+module.exports = { INQUIRY_STATUSES, PILLAR_LABELS, SUPPORT_LABELS, lookupIds, createInquiry };

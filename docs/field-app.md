@@ -16,9 +16,9 @@ The field app is `/work`, built on the existing PEN stack: Express routes, EJS p
 | Permanent failures not retried forever | **Built**. The server's refusals are unit-tested; the phone's handling of them wasn't exercised in the browser run |
 | Photos sent as files, not base64 (about 25% less data) | **Built, tested** |
 | Records kept per worker on shared phones; sign-out warns about unsent records and removes saved pages | **Built, tested** |
-| PostgreSQL storage | **Not connected**. The server still keeps records in memory. Schema and plan: `docs/database/README.md`. Blocked on database access (Jeremiah) |
+| PostgreSQL storage | **Not connected**. The server still keeps records in memory; staff accounts, sign-in and the rest of the office are in PostgreSQL. Schema and plan: `docs/database/README.md` |
 | Amazon S3 for photos | **Not built**. No bucket or AWS configuration exists in the repo |
-| Real sign-in | **Not built**. Still the demo cookie (`lib/demo-session.js`) |
+| Real sign-in | **Built**. Password sign-in with server-side sessions (`lib/staff-session.js`); the phone app uses the same session. Two-factor sign-in is not built |
 | Sending while the app is closed | **Not built** (Background Sync isn't supported everywhere). The app says it sends "when the app is open" |
 | Usability testing with field workers | **Not done** |
 

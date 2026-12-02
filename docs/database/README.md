@@ -1,6 +1,9 @@
 # SRCA database proposal
 
 **Status:** proposal for review, 2 December 2026. Nothing here has been run against the AWS database.
+
+> **Update, 2 December 2026:** sign-in, sessions, the forms inbox and contacts, the website editor, stories and consent now run on PostgreSQL, using the smaller migrations in `sql/migrations/` (003-007) rather than this proposal. See the "Database" section of the main README. The field-record, email, withdrawal-request and photo-register parts of this proposal are still to do.
+
 Everything was tested on a throwaway local PostgreSQL 17 cluster loaded from `srca_schema.sql` (see [Validation](#7-validation)).
 
 | File | What it is |

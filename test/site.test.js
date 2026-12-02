@@ -1,7 +1,8 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const { resetDatabase, closeDatabase, query } = require('./helpers/db');
 const app = require('../app');
-const inquiries = require('../data/inquiries');
+const supporters = require('../data/supporters');
 const impact = require('../data/impact');
 const { photos } = require('../data/photos');
 const projectBoard = require('../data/university-projects');
@@ -10,12 +11,22 @@ let server;
 let baseUrl;
 
 before(async () => {
+  await resetDatabase();
   server = app.listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
   baseUrl = `http://127.0.0.1:${server.address().port}`;
 });
 
-after(() => server.close());
+after(async () => {
+  server.close();
+  await closeDatabase();
+});
+
+/** The inquiry saved most recently, as the office sees it. */
+async function latestInquiry() {
+  const [{ id }] = await query('SELECT max(inquiry_id)::int AS id FROM inquiry');
+  return supporters.getInquiry(id);
+}
 
 const get = (path) => fetch(baseUrl + path, { redirect: 'manual' });
 const html = async (path) => (await get(path)).text();
@@ -249,7 +260,7 @@ test('legacy donor and business pages redirect to the current prefilled inquiry 
     assert.match(errorsPage, /id="f-name"[^>]*value="Kept Name"/);
     const saved = await post(`/get-involved/${slug}`, validInquiry({ inquiryType: type, supportType: support, organization: 'Example Company', role: 'Owner' }));
     assert.equal(saved.status, 303, 'previously opened forms can still submit');
-    assert.equal((await inquiries.listInquiries()).at(-1).sourcePage, `/get-involved/${slug}`);
+    assert.equal((await latestInquiry()).sourcePage, `/get-involved/${slug}`);
   }
 });
 
@@ -292,9 +303,9 @@ test('the inquiry form requires the spec’s fields and keeps what was typed', a
 
 test('country and state are saved together, and organization and role are required for organizations', async () => {
   await post('/get-involved', validInquiry({ phone: '+1 801 555 0100' }));
-  const saved = (await inquiries.listInquiries()).at(-1);
-  assert.equal(saved.country, 'Utah, United States');
-  assert.equal(saved.phone, '+1 801 555 0100');
+  const saved = await latestInquiry();
+  assert.equal(saved.contact.country, 'Utah, United States');
+  assert.equal(saved.contact.phone, '+1 801 555 0100');
 
   const funder = await (await post('/get-involved', validInquiry({ inquiryType: 'funder' }))).text();
   assert.ok(funder.includes('Enter your organization’s name.') && funder.includes('Enter your role at the organization.'));
@@ -326,7 +337,7 @@ test('a valid path inquiry is stored with its fields and source page', async () 
   assert.equal(res.status, 303);
   assert.equal(res.headers.get('location'), '/get-involved/thank-you?support=partnership');
 
-  const saved = (await inquiries.listInquiries()).at(-1);
+  const saved = await latestInquiry();
   assert.equal(saved.sourcePage, '/get-involved/universities');
   assert.equal(saved.inquiryType, 'university');
   assert.equal(saved.university, 'Example University');

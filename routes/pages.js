@@ -6,6 +6,7 @@ const content = require('../data/content');
 const impact = require('../data/impact');
 const { getSlot, getPillarPhotos, getPhoto } = require('../data/photos');
 const sitePages = require('../data/site-pages');
+const stories = require('../data/stories');
 
 const router = express.Router();
 
@@ -76,17 +77,18 @@ router.get('/our-work', (req, res) => {
   });
 });
 
-/** Everything a pillar page shows. Also used by the office story preview. */
-function pillarPageData(pillar, pageContent = sitePages.baseline(pillar.slug)) {
+/**
+ * Everything a pillar page shows. Also used by the office previews.
+ * Stories are the published ones in the database (data/stories.js).
+ */
+async function pillarPageData(pillar, pageContent = sitePages.baseline(pillar.slug)) {
   const results = impact.getHeadlineResults();
   return {
     pageContent, pageTitle: pageContent.pageTitle,
     pageDescription: pageContent.pageDescription,
     pillar,
     otherPillars: content.pillars.filter((other) => other.slug !== pillar.slug),
-    stories: content.stories
-      .filter((story) => story.pillar === pillar.slug)
-      .map((story) => ({ ...story, photo: story.photoKey ? getPhoto(story.photoKey) : story.photo || null })),
+    stories: await stories.publishedStories(pillar.slug),
     pillarPhotos: getPillarPhotos(pillar.slug),
     headerPhoto: getPhoto(pageContent.headerPhoto),
     stat: results.stats.find((s) => s.pillar === pillar.slug),
@@ -94,10 +96,10 @@ function pillarPageData(pillar, pageContent = sitePages.baseline(pillar.slug)) {
   };
 }
 
-router.get('/our-work/:pillar', (req, res, next) => {
+router.get('/our-work/:pillar', async (req, res, next) => {
   const pillar = findPillar(req.params.pillar);
   if (!pillar) return next();
-  res.render('pages/our-work-pillar', pillarPageData(pillar));
+  res.render('pages/our-work-pillar', await pillarPageData(pillar));
 });
 
 // Our Businesses is a section of Our Work; keep the old address working.

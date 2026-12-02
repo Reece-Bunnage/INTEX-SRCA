@@ -1,15 +1,20 @@
 // Office workspace: checking field reports, supporters (CRM), stories,
 // consent, email outbox, staff accounts and CSV exports.
 //
-// Every page reads and changes TEMPORARY demo state (data/office-demo.js).
-// TODO: Enforce role permissions on the server. requireStaff(permission)
-// marks where each check belongs; the backend API must repeat it.
+// Staff accounts, forms and contacts, stories and consent are in PostgreSQL.
+// Field records, the email outbox and withdrawal requests are still kept in
+// memory (data/office-demo.js) until they have tables.
+// Every route checks the signed-in user's role with requireStaff(permission).
 
 const express = require('express');
 const content = require('../data/content');
 const demo = require('../data/office-demo');
+const supporters = require('../data/supporters');
+const stories = require('../data/stories');
+const staff = require('../data/staff');
+const audit = require('../data/audit');
 const mock = require('../data/mock/work-records');
-const { loadStaff, requireStaff } = require('../lib/demo-session');
+const { loadStaff, requireStaff } = require('../lib/staff-session');
 const { flashFromQuery } = require('../lib/staff-flash');
 const { ROLES, can } = require('../lib/permissions');
 const { toCsv } = require('../lib/csv');
@@ -43,13 +48,24 @@ const done = (res, path, key) => res.redirect(303, `${path}${path.includes('?') 
 
 // ---------------------------------------------------------------- Home
 
-router.get('/office', requireStaff('office.use'), (req, res) => {
+router.get('/office', requireStaff('office.use'), async (req, res) => {
+  const [inquirySummary, storyList, mine, due, history] = await Promise.all([
+    supporters.summary(req.staffUser.id),
+    stories.listStories(),
+    supporters.listInquiries({ assigned: 'me', userId: req.staffUser.id }),
+    supporters.listInquiries({ followUp: 'due' }),
+    audit.recent(8),
+  ]);
   page(res, 'dashboard', {
     pageTitle: 'Office',
-    summary: demo.officeSummary(req.staffUser.id),
-    myInquiries: demo.listInquiries({ assigned: 'me', userId: req.staffUser.id }).filter((item) => item.status !== 'Closed').slice(0, 5),
-    dueFollowUps: demo.listInquiries({ followUp: 'due' }).slice(0, 5),
-    activity: demo.recentActivity(8),
+    summary: {
+      ...demo.officeSummary(),
+      ...inquirySummary,
+      unpublishedChanges: storyList.filter((story) => story.status.tone === 'warning' || story.status.label === 'Draft').length,
+    },
+    myInquiries: mine.filter((item) => item.status !== 'Closed').slice(0, 5),
+    dueFollowUps: due.slice(0, 5),
+    activity: [...history, ...demo.recentActivity(8)].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 8),
   });
 });
 
@@ -139,9 +155,9 @@ router.get(['/office/forms', '/office/supporters'], requireStaff('supporters.vie
     pillar: content.pillars.some((item) => item.slug === req.query.pillar) ? req.query.pillar : '',
     support: content.supportTypes.some((item) => item.value === req.query.support) ? req.query.support : '',
   };
-  const all = demo.listInquiries();
+  const all = await supporters.listInquiries();
   const inCategory = (item) => !filters.category || categoryFor(item) === filters.category;
-  const candidates = demo.listInquiries({ ...filters, userId: req.staffUser.id }).filter(inCategory);
+  const candidates = (await supporters.listInquiries({ ...filters, userId: req.staffUser.id })).filter(inCategory);
   const applications = await projectBoard.listApplications();
   const inboxUrl = (changes) => {
     const query = new URLSearchParams(Object.entries({ ...filters, ...changes }).filter(([, value]) => value));
@@ -161,7 +177,7 @@ router.get(['/office/forms', '/office/supporters'], requireStaff('supporters.vie
     supportTypes: content.supportTypes,
     statuses: STATUSES,
     inquiryTypes: content.inquiryTypes,
-    staff: demo.reviewers(),
+    staff: await staff.reviewers(),
   });
 });
 
@@ -188,8 +204,9 @@ function contactFields(body) {
   };
   const errors = {};
   if (!values.name) errors.name = 'Enter the person or organization’s name.';
-  if (values.email && !EMAIL.test(values.email)) errors.email = 'Enter an email address like name@example.com.';
-  if (!values.email && !values.phone) errors.email = 'Enter an email address or a phone number.';
+  // The contact table requires an email address, and each one is used once.
+  if (!values.email) errors.email = 'Enter their email address.';
+  else if (!EMAIL.test(values.email)) errors.email = 'Enter an email address like name@example.com.';
   return { values, errors };
 }
 
@@ -197,78 +214,82 @@ router.get('/office/supporters/new', requireStaff('supporters.edit'), (req, res)
   page(res, 'contact-form', { pageTitle: 'Add a contact', mode: 'new', inquiryTypes: content.inquiryTypes, values: { inquiryType: 'donor' } });
 });
 
-router.post('/office/supporters', requireStaff('supporters.edit'), (req, res) => {
+const EMAIL_TAKEN = 'Another contact already has this email address. Search for them in Contacts.';
+
+router.post('/office/supporters', requireStaff('supporters.edit'), async (req, res) => {
   const { values, errors } = contactFields(req.body);
   values.inquiryType = text(req.body.inquiryType, 30);
   values.message = text(req.body.message, 2000);
-  if (hasErrors(errors)) return page(res, 'contact-form', { status: 422, pageTitle: 'Add a contact', mode: 'new', inquiryTypes: content.inquiryTypes, values, errors });
-  // TODO: Save contact changes when the backend is available.
-  const { inquiry } = demo.createContact(req.staffUser.id, values);
-  done(res, `/office/contacts/${inquiry.contactId}?inquiry=${inquiry.id}`, 'contact-added');
+  const again = (extraErrors) => page(res, 'contact-form', { status: 422, pageTitle: 'Add a contact', mode: 'new', inquiryTypes: content.inquiryTypes, values, errors: { ...errors, ...extraErrors } });
+  if (hasErrors(errors)) return again();
+  const result = await supporters.createContact(req.staffUser.id, values);
+  if (result.error === 'email-taken') return again({ email: EMAIL_TAKEN });
+  done(res, `/office/contacts/${result.inquiry.contactId}?inquiry=${result.inquiry.id}`, 'contact-added');
 });
 
-function renderInquiry(req, res, inquiry, extra = {}) {
+async function renderInquiry(req, res, inquiry, extra = {}) {
   page(res, 'supporter', {
     pageTitle: inquiry.contact.name,
     inquiry,
     statuses: STATUSES,
-    staff: demo.reviewers(),
+    staff: await staff.reviewers(),
     canEdit: can(req.staffUser, 'supporters.edit'),
     canDelete: can(req.staffUser, 'supporters.delete'),
     ...extra,
   });
 }
 
-router.get('/office/supporters/:id', requireStaff('supporters.view'), (req, res, next) => {
-  // TODO: Load contacts from the backend API.
-  const inquiry = demo.getInquiry(req.params.id);
+router.get('/office/supporters/:id', requireStaff('supporters.view'), async (req, res, next) => {
+  const inquiry = await supporters.getInquiry(req.params.id);
   if (!inquiry) return next();
   renderInquiry(req, res, inquiry);
 });
 
-router.post('/office/supporters/:id/update', requireStaff('supporters.edit'), (req, res, next) => {
-  const inquiry = demo.getInquiry(req.params.id);
+router.post('/office/supporters/:id/update', requireStaff('supporters.edit'), async (req, res, next) => {
+  const inquiry = await supporters.getInquiry(req.params.id);
   if (!inquiry) return next();
   const errors = {};
   const status = STATUSES.includes(req.body.status) ? req.body.status : inquiry.status;
   const assignedTo = req.body.assignedTo ? Number(req.body.assignedTo) : null;
-  if (assignedTo && !demo.reviewers().some((person) => person.id === assignedTo)) errors.assignedTo = 'Choose someone from the list.';
+  if (assignedTo && !(await staff.reviewers()).some((person) => person.id === assignedTo)) errors.assignedTo = 'Choose someone from the list.';
   const followUpOn = text(req.body.followUpOn, 10);
   if (followUpOn && !ISO_DATE.test(followUpOn)) errors.followUpOn = 'Enter the follow-up date.';
   if (hasErrors(errors)) return renderInquiry(req, res, inquiry, { status: 422, errors });
-  // TODO: Save contact changes when the backend is available.
-  demo.updateInquiry(req.staffUser.id, inquiry.id, { status, assignedTo, followUpOn: followUpOn || null, followUpNote: text(req.body.followUpNote, 300) });
+  await supporters.updateInquiry(req.staffUser.id, inquiry.id, { status, assignedTo, followUpOn: followUpOn || null, followUpNote: text(req.body.followUpNote, 300) });
   done(res, `/office/supporters/${inquiry.id}`, 'inquiry-updated');
 });
 
-router.post('/office/supporters/:id/notes', requireStaff('supporters.edit'), (req, res, next) => {
-  const inquiry = demo.getInquiry(req.params.id);
+router.post('/office/supporters/:id/notes', requireStaff('supporters.edit'), async (req, res, next) => {
+  const inquiry = await supporters.getInquiry(req.params.id);
   if (!inquiry) return next();
   const body = text(req.body.note, 2000);
   if (!body) return renderInquiry(req, res, inquiry, { status: 422, errors: { note: 'Write the note before adding it.' } });
-  demo.addNote(req.staffUser.id, inquiry.id, body);
+  await supporters.addNote(req.staffUser.id, inquiry.id, body);
   done(res, `/office/supporters/${inquiry.id}#notes`, 'note-added');
 });
 
-router.get('/office/supporters/:id/contact', requireStaff('supporters.edit'), (req, res, next) => {
-  const inquiry = demo.getInquiry(req.params.id);
+router.get('/office/supporters/:id/contact', requireStaff('supporters.edit'), async (req, res, next) => {
+  const inquiry = await supporters.getInquiry(req.params.id);
   if (!inquiry) return next();
   page(res, 'contact-form', { pageTitle: `Edit ${inquiry.contact.name}`, mode: 'edit', inquiry, values: inquiry.contact, returnToContact: req.query.crm === '1' });
 });
 
-router.post('/office/supporters/:id/contact', requireStaff('supporters.edit'), (req, res, next) => {
-  const inquiry = demo.getInquiry(req.params.id);
+router.post('/office/supporters/:id/contact', requireStaff('supporters.edit'), async (req, res, next) => {
+  const inquiry = await supporters.getInquiry(req.params.id);
   if (!inquiry) return next();
   const { values, errors } = contactFields(req.body);
-  if (hasErrors(errors)) return page(res, 'contact-form', { status: 422, pageTitle: `Edit ${inquiry.contact.name}`, mode: 'edit', inquiry, values, errors, returnToContact: req.body.crm === '1' });
-  demo.updateContact(req.staffUser.id, inquiry.contactId, values, inquiry.id);
+  const again = (extraErrors) => page(res, 'contact-form', { status: 422, pageTitle: `Edit ${inquiry.contact.name}`, mode: 'edit', inquiry, values, errors: { ...errors, ...extraErrors }, returnToContact: req.body.crm === '1' });
+  if (hasErrors(errors)) return again();
+  const result = await supporters.updateContact(req.staffUser.id, inquiry.contactId, values, inquiry.id);
+  if (result.error === 'email-taken') return again({ email: EMAIL_TAKEN });
+  if (result.error) return next();
   done(res, req.body.crm === '1' ? `/office/contacts/${inquiry.contactId}?inquiry=${inquiry.id}` : `/office/supporters/${inquiry.id}`, 'contact-updated');
 });
 
-router.post('/office/supporters/:id/delete-contact', requireStaff('supporters.delete'), (req, res, next) => {
-  const inquiry = demo.getInquiry(req.params.id);
+router.post('/office/supporters/:id/delete-contact', requireStaff('supporters.delete'), async (req, res, next) => {
+  const inquiry = await supporters.getInquiry(req.params.id);
   if (!inquiry) return next();
-  demo.deleteContact(req.staffUser.id, inquiry.contactId);
+  await supporters.deleteContact(req.staffUser.id, inquiry.contactId);
   done(res, '/office/supporters', 'contact-deleted');
 });
 
@@ -276,7 +297,7 @@ router.post('/office/supporters/:id/delete-contact', requireStaff('supporters.de
 
 const PILLARS = content.pillars.map((pillar) => ({ value: pillar.slug, label: pillar.title }));
 
-function storyFields(body) {
+async function storyFields(body) {
   const values = {
     title: text(body.title, 150), pillar: text(body.pillar, 30), body: text(body.body, 3000),
     personLabel: text(body.personLabel, 80), consentId: body.consentId ? Number(body.consentId) : null, changeNote: text(body.changeNote, 200),
@@ -285,68 +306,67 @@ function storyFields(body) {
   if (!values.title) errors.title = 'Enter a headline.';
   if (!PILLARS.some((pillar) => pillar.value === values.pillar)) errors.pillar = 'Choose a pillar.';
   if (!values.body) errors.body = 'Write the story.';
-  if (values.consentId && !demo.getConsent(values.consentId)) errors.consentId = 'Choose a consent record from the list.';
+  if (values.consentId && !(await stories.getConsent(values.consentId))) errors.consentId = 'Choose a consent record from the list.';
   return { values, errors };
 }
 
-const storyFormData = () => ({ pillars: PILLARS, consents: demo.listConsents() });
+const storyFormData = async () => ({ pillars: PILLARS, consents: await stories.listConsents() });
 
-router.get('/office/stories', requireStaff('content.view'), (req, res) => {
-  page(res, 'stories', { pageTitle: 'Stories', stories: demo.listStories() });
+router.get('/office/stories', requireStaff('content.view'), async (req, res) => {
+  page(res, 'stories', { pageTitle: 'Stories', stories: await stories.listStories() });
 });
 
-router.get('/office/stories/new', requireStaff('content.edit'), (req, res) => {
-  page(res, 'story-form', { pageTitle: 'New story', story: null, ...storyFormData(), values: { pillar: 'education' } });
+router.get('/office/stories/new', requireStaff('content.edit'), async (req, res) => {
+  page(res, 'story-form', { pageTitle: 'New story', story: null, ...(await storyFormData()), values: { pillar: 'education' } });
 });
 
-router.post('/office/stories', requireStaff('content.edit'), (req, res) => {
-  const { values, errors } = storyFields(req.body);
-  if (hasErrors(errors)) return page(res, 'story-form', { status: 422, pageTitle: 'New story', story: null, ...storyFormData(), values, errors });
-  // TODO: Persist drafts, version history, and consent records in the backend.
-  const story = demo.saveStoryDraft(req.staffUser.id, null, values);
+router.post('/office/stories', requireStaff('content.edit'), async (req, res) => {
+  const { values, errors } = await storyFields(req.body);
+  if (hasErrors(errors)) return page(res, 'story-form', { status: 422, pageTitle: 'New story', story: null, ...(await storyFormData()), values, errors });
+  const storyId = await stories.saveStoryDraft(req.staffUser.id, null, values);
+  done(res, `/office/stories/${storyId}`, 'draft-saved');
+});
+
+router.get('/office/stories/:id', requireStaff('content.view'), async (req, res, next) => {
+  const story = await stories.getStory(req.params.id);
+  if (!story) return next();
+  page(res, 'story', { pageTitle: story.latest.title, story, ...(await storyFormData()), values: story.latest, error: req.query.error });
+});
+
+router.post('/office/stories/:id', requireStaff('content.edit'), async (req, res, next) => {
+  const story = await stories.getStory(req.params.id);
+  if (!story) return next();
+  const { values, errors } = await storyFields(req.body);
+  if (hasErrors(errors)) return page(res, 'story', { status: 422, pageTitle: story.latest.title, story, ...(await storyFormData()), values, errors });
+  await stories.saveStoryDraft(req.staffUser.id, story.id, values);
   done(res, `/office/stories/${story.id}`, 'draft-saved');
 });
 
-router.get('/office/stories/:id', requireStaff('content.view'), (req, res, next) => {
-  const story = demo.getStory(req.params.id);
+router.post('/office/stories/:id/publish', requireStaff('content.publish'), async (req, res, next) => {
+  const story = await stories.getStory(req.params.id);
   if (!story) return next();
-  page(res, 'story', { pageTitle: story.latest.title, story, ...storyFormData(), values: story.latest, error: req.query.error });
-});
-
-router.post('/office/stories/:id', requireStaff('content.edit'), (req, res, next) => {
-  const story = demo.getStory(req.params.id);
-  if (!story) return next();
-  const { values, errors } = storyFields(req.body);
-  if (hasErrors(errors)) return page(res, 'story', { status: 422, pageTitle: story.latest.title, story, ...storyFormData(), values, errors });
-  demo.saveStoryDraft(req.staffUser.id, story.id, values);
-  done(res, `/office/stories/${story.id}`, 'draft-saved');
-});
-
-router.post('/office/stories/:id/publish', requireStaff('content.publish'), (req, res, next) => {
-  const story = demo.getStory(req.params.id);
-  if (!story) return next();
-  const result = demo.publishStory(req.staffUser.id, story.id);
-  if (result.error) return page(res, 'story', { status: 422, pageTitle: story.latest.title, story, ...storyFormData(), values: story.latest, publishError: result.error });
+  const result = await stories.publishStory(req.staffUser.id, story.id);
+  if (result.error) return page(res, 'story', { status: 422, pageTitle: story.latest.title, story, ...(await storyFormData()), values: story.latest, publishError: result.error });
   done(res, `/office/stories/${story.id}`, 'published');
 });
 
-router.post('/office/stories/:id/unpublish', requireStaff('content.publish'), (req, res, next) => {
-  if (!demo.unpublishStory(req.staffUser.id, req.params.id)) return next();
+router.post('/office/stories/:id/unpublish', requireStaff('content.publish'), async (req, res, next) => {
+  if (!(await stories.unpublishStory(req.staffUser.id, req.params.id))) return next();
   done(res, `/office/stories/${req.params.id}`, 'unpublished');
 });
 
-router.post('/office/stories/:id/restore/:versionNo', requireStaff('content.edit'), (req, res, next) => {
-  if (!demo.restoreStoryVersion(req.staffUser.id, req.params.id, req.params.versionNo)) return next();
+router.post('/office/stories/:id/restore/:versionNo', requireStaff('content.edit'), async (req, res, next) => {
+  if (!(await stories.restoreStoryVersion(req.staffUser.id, req.params.id, req.params.versionNo))) return next();
   done(res, `/office/stories/${req.params.id}`, 'restored');
 });
 
 /** The real public pillar page, with this draft added, behind a preview banner. */
-router.get('/office/stories/:id/preview', requireStaff('content.view'), (req, res, next) => {
-  const story = demo.getStory(req.params.id);
+router.get('/office/stories/:id/preview', requireStaff('content.view'), async (req, res, next) => {
+  const story = await stories.getStory(req.params.id);
   if (!story) return next();
-  const draft = demo.previewStory(story, req.query.version);
+  const draft = stories.previewStory(story, req.query.version);
   const pillar = content.pillars.find((item) => item.slug === draft.pillar);
-  const data = pillarPageData(pillar);
+  const data = await pillarPageData(pillar);
   res.set('X-Robots-Tag', 'noindex');
   res.render('pages/our-work-pillar', {
     ...data,
@@ -362,11 +382,11 @@ router.get('/office/stories/:id/preview', requireStaff('content.view'), (req, re
 
 const METHODS = ['Signed form', 'Verbal, witnessed', 'Online form', 'Other'];
 
-function renderConsent(req, res, extra = {}) {
+async function renderConsent(req, res, extra = {}) {
   page(res, 'consent', {
     pageTitle: 'Consent',
-    consents: demo.listConsents(),
-    requests: demo.listWithdrawalRequests(),
+    consents: await stories.listConsents(),
+    requests: await demo.listWithdrawalRequests(),
     sitePhotos: demo.listSitePhotos(),
     methods: METHODS,
     canEdit: can(req.staffUser, 'consent.edit'),
@@ -377,7 +397,7 @@ function renderConsent(req, res, extra = {}) {
 
 router.get('/office/consent', requireStaff('consent.view'), (req, res) => renderConsent(req, res));
 
-router.post('/office/consent', requireStaff('consent.edit'), (req, res) => {
+router.post('/office/consent', requireStaff('consent.edit'), async (req, res) => {
   const values = {
     subjectName: text(req.body.subjectName, 120),
     subjectIsChild: req.body.subjectIsChild === 'yes',
@@ -397,20 +417,19 @@ router.post('/office/consent', requireStaff('consent.edit'), (req, res) => {
   if (!ISO_DATE.test(values.givenOn)) errors.givenOn = 'Enter the date consent was given.';
   else if (values.givenOn > new Date().toISOString().slice(0, 10)) errors.givenOn = 'This date is in the future. Check the date.';
   if (hasErrors(errors)) return renderConsent(req, res, { status: 422, values, errors, openForm: true });
-  // TODO: Persist drafts, version history, and consent records in the backend.
-  demo.addConsent(req.staffUser.id, { ...values, guardianName: values.subjectIsChild ? values.guardianName : null });
+  await stories.addConsent(req.staffUser.id, { ...values, guardianName: values.subjectIsChild ? values.guardianName : null });
   done(res, '/office/consent', 'consent-added');
 });
 
-router.post('/office/consent/:id/withdraw', requireStaff('consent.edit'), (req, res, next) => {
-  // TODO: Withdraw through the backend so the public site stops showing the item at once.
-  if (!demo.withdrawConsent(req.staffUser.id, req.params.id, text(req.body.reason, 300))) return next();
+router.post('/office/consent/:id/withdraw', requireStaff('consent.edit'), async (req, res, next) => {
+  // The public site checks consent on every request, so linked stories leave it at once.
+  if (!(await stories.withdrawConsent(req.staffUser.id, req.params.id, text(req.body.reason, 300)))) return next();
   done(res, '/office/consent', 'consent-withdrawn');
 });
 
-router.post('/office/consent/requests/:id', requireStaff('consent.edit'), (req, res, next) => {
+router.post('/office/consent/requests/:id', requireStaff('consent.edit'), async (req, res, next) => {
   const outcome = req.body.outcome === 'withdrawn' ? 'withdrawn' : 'declined';
-  if (!demo.handleWithdrawalRequest(req.staffUser.id, req.params.id, outcome, text(req.body.note, 500))) return next();
+  if (!await demo.handleWithdrawalRequest(req.staffUser.id, req.params.id, outcome, text(req.body.note, 500))) return next();
   done(res, '/office/consent#requests', 'request-handled');
 });
 
@@ -431,12 +450,13 @@ router.get('/office/emails', requireStaff('emails.view'), (req, res) => {
 
 const ROLE_OPTIONS = Object.entries(ROLES).map(([value, role]) => ({ value, label: role.label }));
 
-function renderStaff(req, res, extra = {}) {
+async function renderStaff(req, res, extra = {}) {
   page(res, 'staff', {
     pageTitle: 'Staff accounts',
-    people: demo.listStaff(),
+    people: await staff.listStaff(),
     roleOptions: ROLE_OPTIONS,
     recordKinds: mock.recordKinds,
+    minPassword: staff.MIN_PASSWORD,
     values: { role: 'field_worker', assignedKinds: [] },
     ...extra,
   });
@@ -444,7 +464,7 @@ function renderStaff(req, res, extra = {}) {
 
 router.get('/office/staff', requireStaff('staff.manage'), (req, res) => renderStaff(req, res));
 
-router.post('/office/staff', requireStaff('staff.manage'), (req, res) => {
+router.post('/office/staff', requireStaff('staff.manage'), async (req, res) => {
   const values = {
     name: text(req.body.name, 100), email: text(req.body.email, 254), title: text(req.body.title, 100),
     role: ROLES[req.body.role] ? req.body.role : '',
@@ -453,24 +473,39 @@ router.post('/office/staff', requireStaff('staff.manage'), (req, res) => {
   const errors = {};
   if (!values.name) errors.name = 'Enter their name.';
   if (!EMAIL.test(values.email)) errors.email = 'Enter an email address like name@example.com.';
-  else if (demo.staffByEmail(values.email)) errors.email = 'Someone already has an account with this email.';
+  else if (await staff.staffByEmail(values.email)) errors.email = 'Someone already has an account with this email.';
   if (!values.role) errors.role = 'Choose a role.';
   if (values.role === 'field_worker' && !values.assignedKinds.length) errors.assignedKinds = 'Choose at least one kind of work for a field worker.';
+  const password = typeof req.body.password === 'string' ? req.body.password : '';
+  const passwordProblem = staff.passwordProblem(password);
+  if (passwordProblem) errors.password = passwordProblem;
   if (hasErrors(errors)) return renderStaff(req, res, { status: 422, values, errors, openForm: true });
-  demo.addStaff(req.staffUser.id, values);
+  await staff.addStaff(req.staffUser.id, { ...values, password });
   done(res, '/office/staff', 'staff-added');
 });
 
-router.post('/office/staff/:id', requireStaff('staff.manage'), (req, res, next) => {
-  const person = demo.getStaff(req.params.id);
+router.post('/office/staff/:id', requireStaff('staff.manage'), async (req, res, next) => {
+  const person = await staff.getStaff(req.params.id);
   if (!person) return next();
   const changes = {};
   if (ROLES[req.body.role]) changes.role = req.body.role;
   if (req.body.active === 'yes' || req.body.active === 'no') changes.active = req.body.active === 'yes';
   if (req.body.updateKinds === 'yes') changes.assignedKinds = toList(req.body.assignedKinds).filter((kind) => mock.recordKinds.some((k) => k.value === kind));
-  const result = demo.updateStaff(req.staffUser.id, person.id, changes);
+  const result = await staff.updateStaff(req.staffUser.id, person.id, changes);
   if (result.error === 'last-admin') return done(res, '/office/staff', 'last-admin');
   done(res, '/office/staff', 'staff-updated');
+});
+
+// An administrator sets a new password and tells the person. It signs them
+// out everywhere.
+router.post('/office/staff/:id/password', requireStaff('staff.manage'), async (req, res, next) => {
+  const person = await staff.getStaff(req.params.id);
+  if (!person) return next();
+  const password = typeof req.body.password === 'string' ? req.body.password : '';
+  const problem = staff.passwordProblem(password);
+  if (problem) return renderStaff(req, res, { status: 422, passwordErrors: { [person.id]: problem } });
+  await staff.setPassword(req.staffUser.id, person.id, password);
+  done(res, '/office/staff', person.id === req.staffUser.id ? 'own-password-set' : 'password-set');
 });
 
 // --------------------------------------------------------------- Exports
@@ -479,7 +514,7 @@ const EXPORTS = {
   supporters: {
     label: 'Supporter messages',
     description: 'Every inquiry with the contact’s details, status, owner and follow-up.',
-    rows: () => demo.listInquiries(),
+    rows: () => supporters.listInquiries(),
     columns: [
       ['Received', (r) => r.createdAt], ['Name', (r) => r.contact?.name], ['Email', (r) => r.contact?.email], ['Phone', (r) => r.contact?.phone],
       ['Organization', (r) => r.contact?.organization], ['Country', (r) => r.contact?.country], ['Inquiry type', (r) => r.inquiryTypeLabel],
@@ -502,7 +537,7 @@ const EXPORTS = {
   consent: {
     label: 'Consent register',
     description: 'Who consented, for what, how and when, and any withdrawals.',
-    rows: () => demo.listConsents(),
+    rows: () => stories.listConsents(),
     columns: [
       ['Person', (r) => r.subjectName], ['Child', (r) => (r.subjectIsChild ? 'Yes' : 'No')], ['Guardian', (r) => r.guardianName], ['Given by', (r) => r.givenBy],
       ['Method', (r) => r.method], ['Photo', (r) => (r.covers.photo ? 'Yes' : 'No')], ['Story', (r) => (r.covers.story ? 'Yes' : 'No')], ['Name', (r) => (r.covers.name ? 'Yes' : 'No')],
@@ -512,7 +547,7 @@ const EXPORTS = {
   stories: {
     label: 'Stories',
     description: 'Every story with its status and latest version.',
-    rows: () => demo.listStories(),
+    rows: () => stories.listStories(),
     columns: [
       ['Headline', (r) => r.latest.title], ['Pillar', (r) => r.pillarLabel], ['Status', (r) => r.status.label], ['Latest version', (r) => r.latest.versionNo],
       ['Published version', (r) => r.publishedVersionNo], ['Published at', (r) => r.publishedAt], ['Person named', (r) => r.latest.personLabel], ['Consent from', (r) => r.consent?.subjectName],
@@ -521,7 +556,7 @@ const EXPORTS = {
   staff: {
     label: 'Staff accounts',
     description: 'Names, roles, assigned work and last sign-in. No passwords or security codes.',
-    rows: () => demo.listStaff(),
+    rows: () => staff.listStaff(),
     columns: [
       ['Name', (r) => r.name], ['Email', (r) => r.email], ['Role', (r) => r.roleLabel], ['Title', (r) => r.title], ['Active', (r) => (r.active ? 'Yes' : 'No')],
       ['Assigned work', (r) => r.assignedKinds.map(demo.kindLabel)], ['Last sign-in', (r) => r.lastSignIn], ['Last phone contact', (r) => r.lastPhoneContact],
@@ -529,22 +564,23 @@ const EXPORTS = {
   },
 };
 
-router.get('/office/exports', requireStaff('exports.csv'), (req, res) => {
+router.get('/office/exports', requireStaff('exports.csv'), async (req, res) => {
   page(res, 'exports', {
     pageTitle: 'Exports',
-    exportsList: Object.entries(EXPORTS).map(([key, item]) => ({ key, label: item.label, description: item.description, count: item.rows().length })),
+    exportsList: await Promise.all(Object.entries(EXPORTS).map(async ([key, item]) => ({ key, label: item.label, description: item.description, count: (await item.rows()).length }))),
   });
 });
 
-router.get('/office/exports/:name.csv', requireStaff('exports.csv'), (req, res, next) => {
+router.get('/office/exports/:name.csv', requireStaff('exports.csv'), async (req, res, next) => {
+  if (!Object.hasOwn(EXPORTS, req.params.name)) return next();
   const item = EXPORTS[req.params.name];
-  if (!item) return next();
-  // TODO: Generate exports on the server from the database, and record each
-  // export (who, when, which file) in the audit log.
-  const csv = toCsv(item.rows(), item.columns.map(([header, value]) => ({ header, value })));
+  // TODO: Record each export (who, when, which file) in the audit log.
+  const csv = toCsv(await item.rows(), item.columns.map(([header, value]) => ({ header, value })));
   const date = new Date().toISOString().slice(0, 10);
+  // Field records are still fictional examples kept in memory.
+  const demoTag = req.params.name === 'records' ? 'DEMO-' : '';
   res.set('Content-Type', 'text/csv; charset=utf-8');
-  res.set('Content-Disposition', `attachment; filename="srca-DEMO-${req.params.name}-${date}.csv"`);
+  res.set('Content-Disposition', `attachment; filename="srca-${demoTag}${req.params.name}-${date}.csv"`);
   res.set('Cache-Control', 'no-store');
   res.send(csv);
 });

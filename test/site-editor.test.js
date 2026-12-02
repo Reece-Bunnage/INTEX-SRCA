@@ -1,8 +1,8 @@
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
+const { resetDatabase, closeDatabase, sessionCookie, query } = require('./helpers/db');
 const app = require('../app');
 const pages = require('../data/site-pages');
-const demo = require('../data/office-demo');
 let server;
 let base;
 before(async () => {
@@ -10,14 +10,17 @@ before(async () => {
   await new Promise((resolve) => server.once('listening', resolve));
   base = `http://127.0.0.1:${server.address().port}`;
 });
-after(() => server.close());
-beforeEach(() => demo.resetDemo());
-const request = (path, role = 'editor', fields) => fetch(base + path, {
+after(async () => {
+  server.close();
+  await closeDatabase();
+});
+beforeEach(() => resetDatabase());
+const request = async (path, role = 'editor', fields) => fetch(base + path, {
   redirect: 'manual', method: fields ? 'POST' : 'GET',
-  headers: { ...(role ? { cookie: `srca_demo_staff=${demo.demoStaffForRole(role).id}` } : {}), ...(fields ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}) },
+  headers: { ...(role ? { cookie: await sessionCookie(role) } : {}), ...(fields ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}) },
   ...(fields ? { body: new URLSearchParams(Object.entries(fields).map(([name, value]) => [name, Array.isArray(value) ? JSON.stringify(value) : value])) } : {}),
 });
-const draft = (key, extra = {}) => ({ ...pages.baseline(key), baseVersion: pages.latest(key).version, ...extra });
+const draft = async (key, extra = {}) => ({ ...pages.baseline(key), baseVersion: (await pages.latest(key)).version, ...extra });
 
 test('website editor and previews enforce role permissions', async () => {
   for (const path of ['/office/website', '/office/website/home', '/office/website/about/preview']) {
@@ -27,9 +30,9 @@ test('website editor and previews enforce role permissions', async () => {
     assert.equal(viewer.status, 200);
     assert.equal(viewer.headers.get('cache-control'), 'no-store');
   }
-  assert.equal((await request('/office/website/home', 'viewer', draft('home'))).status, 403);
+  assert.equal((await request('/office/website/home', 'viewer', await draft('home'))).status, 403);
   assert.equal((await request('/office/website/home/restore/1', 'viewer', { baseVersion: 1 })).status, 403);
-  for (const { key } of pages.list()) {
+  for (const { key } of (await pages.list())) {
     const result = await request(`/office/website/${key}`);
     assert.equal(result.status, 200);
     assert.match(await result.text(), /Save draft/);
@@ -39,9 +42,9 @@ test('website editor and previews enforce role permissions', async () => {
 });
 
 test('saved drafts render escaped content through public templates without changing public pages', async () => {
-  for (const { key } of pages.list()) {
+  for (const { key } of (await pages.list())) {
     const heading = '<script>alert("draft")</script>';
-    const result = await request(`/office/website/${key}`, 'editor', draft(key, { heading, pageTitle: 'Draft browser title', changeNote: 'Updated heading' }));
+    const result = await request(`/office/website/${key}`, 'editor', await draft(key, { heading, pageTitle: 'Draft browser title', changeNote: 'Updated heading' }));
     assert.equal(result.status, 303);
     const preview = await request(`/office/website/${key}/preview`);
     assert.equal(preview.status, 200);
@@ -60,16 +63,16 @@ test('saved drafts render escaped content through public templates without chang
 });
 
 test('section edits, ordering, adding and removing preserve drafts and version previews', async () => {
-  let values = draft('about', { heading: 'A new heading', 'section.about-3.copy2': 'Values edited with the move', sectionAction: 'up:about-3' });
+  let values = await draft('about', { heading: 'A new heading', 'section.about-3.copy2': 'Values edited with the move', sectionAction: 'up:about-3' });
   assert.equal((await request('/office/website/about', 'editor', values)).status, 303);
-  let current = pages.latest('about');
+  let current = (await pages.latest('about'));
   assert.equal(current.content.sections[1].type, 'about-3');
   assert.equal(current.content.heading, 'A new heading');
   let html = await (await request('/office/website/about/preview')).text();
   assert.ok(html.indexOf('Values edited with the move') < html.indexOf('Our founders'));
   values = { ...current.content, baseVersion: current.version, sectionAction: 'add:text-photo' };
   assert.equal((await request('/office/website/about', 'editor', values)).status, 303);
-  current = pages.latest('about');
+  current = (await pages.latest('about'));
   const added = current.content.sections.at(-1);
   assert.equal(added.type, 'text-photo');
   assert.equal((await request('/office/website/about', 'editor', {
@@ -83,7 +86,7 @@ test('section edits, ordering, adding and removing preserve drafts and version p
   assert.match(html, /&lt;script&gt;unsafe/);
   assert.match(html, /<p>Second paragraph<\/p>/);
   assert.match(html, /village-waterfront-640/);
-  assert.equal((await request('/office/website/about', 'editor', { ...pages.latest('about').content, baseVersion: 4, sectionAction: `remove:${added.id}` })).status, 303);
+  assert.equal((await request('/office/website/about', 'editor', { ...(await pages.latest('about')).content, baseVersion: 4, sectionAction: `remove:${added.id}` })).status, 303);
   assert.doesNotMatch(await (await request('/office/website/about/preview')).text(), /Added community section/);
   assert.match(await (await request('/office/website/about/preview?version=4')).text(), /Added community section/);
   assert.doesNotMatch(await (await request('/about', null)).text(), /Values edited with the move|Added community section/);
@@ -96,23 +99,23 @@ test('section schema rejects invalid composition and unsafe references without w
     [{ id: 'not-allowed', type: 'accountability-1', content: {} }],
     Array.from({length: 19}, () => pages.baseline('about').sections[0]),
   ]) {
-    assert.equal((await request('/office/website/about', 'editor', draft('about', {sections}))).status, 422);
-    assert.equal(pages.latest('about').version, 1);
+    assert.equal((await request('/office/website/about', 'editor', await draft('about', {sections}))).status, 422);
+    assert.equal((await pages.latest('about')).version, 1);
   }
   for (const extra of [
     { 'section.about-3.copy2': '' },
     { sectionAction: 'add:about-3' },
     { sectionAction: 'add:accountability-1' },
     { sectionAction: 'remove:missing' },
-  ]) assert.equal((await request('/office/website/about', 'editor', draft('about', extra))).status, 422);
-  assert.equal((await request('/office/website/about', 'viewer', draft('about', {sectionAction:'remove:about-1'}))).status, 403);
-  assert.equal((await request('/office/website/about', 'editor', draft('about', {sectionAction:'add:text-photo'}))).status, 303);
-  const added = pages.latest('about').content.sections.at(-1);
-  assert.equal((await request('/office/website/about', 'editor', {...pages.latest('about').content,baseVersion:2,[`section.${added.id}.photo`]:'../private'})).status, 422);
+  ]) assert.equal((await request('/office/website/about', 'editor', await draft('about', extra))).status, 422);
+  assert.equal((await request('/office/website/about', 'viewer', await draft('about', {sectionAction:'remove:about-1'}))).status, 403);
+  assert.equal((await request('/office/website/about', 'editor', await draft('about', {sectionAction:'add:text-photo'}))).status, 303);
+  const added = (await pages.latest('about')).content.sections.at(-1);
+  assert.equal((await request('/office/website/about', 'editor', {...(await pages.latest('about')).content,baseVersion:2,[`section.${added.id}.photo`]:'../private'})).status, 422);
 });
 
 test('pillar drafts edit program copy while keeping calculated results and story previews', async () => {
-  assert.equal((await request('/office/website/education', 'editor', draft('education', {
+  assert.equal((await request('/office/website/education', 'editor', await draft('education', {
     'section.education-goals.goals': 'New first goal\nNew second goal',
     'section.education-programs.program0name': 'Updated education program',
   }))).status, 303);
@@ -145,28 +148,30 @@ test('the no-JavaScript editor form saves flat fields and section composition be
   fields.sectionAction = 'down:about-1';
   assert.ok(new URLSearchParams(fields).toString().length > 20 * 1024);
   assert.equal((await request('/office/website/about', 'editor', fields)).status, 303);
-  assert.equal(pages.latest('about').content.sections[1].type, 'about-1');
+  assert.equal((await pages.latest('about')).content.sections[1].type, 'about-1');
   assert.match(await (await request('/office/website/about/preview')).text(), /Biography paragraph/);
   assert.equal((await request('/office/website/about/restore/1', 'editor', {baseVersion: 2})).status, 303);
-  assert.equal(pages.latest('about').content.sections[0].type, 'about-1');
+  assert.equal((await pages.latest('about')).content.sections[0].type, 'about-1');
   assert.doesNotMatch(await (await request('/office/website/about/preview')).text(), /Biography paragraph/);
 });
 
 test('validation and stale writes preserve revision history; restore appends a draft', async () => {
   for (const changes of [{ heading: '' }, { intro: 'x'.repeat(801) }, { heroPhoto: '../private' }, { changeNote: 'x'.repeat(201) }]) {
-    assert.equal((await request('/office/website/home', 'editor', draft('home', changes))).status, 422);
-    assert.equal(pages.latest('home').version, 1);
+    assert.equal((await request('/office/website/home', 'editor', await draft('home', changes))).status, 422);
+    assert.equal((await pages.latest('home')).version, 1);
   }
-  const first = draft('home', { heading: 'First revision', heroPhoto: '' });
+  const first = await draft('home', { heading: 'First revision', heroPhoto: '' });
   assert.equal((await request('/office/website/home', 'editor', first)).status, 303);
   assert.equal((await request('/office/website/home', 'editor', { ...first, heading: 'Stale revision' })).status, 409);
-  assert.equal(pages.latest('home').content.heading, 'First revision');
+  assert.equal((await pages.latest('home')).content.heading, 'First revision');
   assert.equal((await request('/office/website/home/restore/1', 'editor', { baseVersion: 1 })).status, 409);
   assert.equal((await request('/office/website/home/restore/1', 'editor', { baseVersion: 2 })).status, 303);
-  assert.equal(pages.latest('home').version, 3);
-  assert.equal(pages.latest('home').content.heading, pages.baseline('home').heading);
-  assert.equal(pages.revision('home', 2).content.heading, 'First revision');
+  assert.equal((await pages.latest('home')).version, 3);
+  assert.equal((await pages.latest('home')).content.heading, pages.baseline('home').heading);
+  assert.equal((await pages.revision('home', 2)).content.heading, 'First revision');
   assert.match(await (await request('/office/website/home/preview?version=2')).text(), /First revision/);
-  demo.resetDemo();
-  assert.equal(pages.latest('home').version, 1);
+  const stored = await query("SELECT version, author_staff_id FROM site_page_revision WHERE page_key = 'home' ORDER BY version");
+  assert.deepEqual(stored.map((row) => row.version), [1, 2, 3], 'every version is kept in the database');
+  assert.equal(stored[0].author_staff_id, null, 'version 1 is the current website');
+  assert.equal(stored[1].author_staff_id, 2, 'later versions record who saved them');
 });

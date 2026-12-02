@@ -4,7 +4,7 @@
 const express = require('express');
 const content = require('../data/content');
 const inquiries = require('../data/inquiries');
-const officeDemo = require('../data/office-demo');
+const supporters = require('../data/supporters');
 const projectBoard = require('../data/university-projects');
 const countries = require('../data/countries');
 const { LIMITS, validateInquiry, toInquiryRecord } = require('../lib/validation');
@@ -17,14 +17,13 @@ const hasErrors = (errors) => Object.keys(errors).length > 0;
 const isLegacyAudience = (slug) => ['donors', 'businesses'].includes(slug);
 
 /**
- * Stores an inquiry, then hands it to the staff prototype so it appears in
- * the office CRM with a demo acknowledgment and staff notification.
- * TODO: Connect email acknowledgments and staff notifications. When the
- * backend exists, saving the inquiry queues both emails server-side.
+ * Stores an inquiry (the office reads it from the database), then queues an
+ * acknowledgment and staff notifications in the office's email outbox.
+ * TODO: Connect email sending; nothing is sent yet.
  */
 async function saveInquiry(record) {
   const saved = await inquiries.createInquiry(record);
-  officeDemo.receivePublicInquiry(saved);
+  await supporters.notifyNewInquiry(saved);
   return saved;
 }
 

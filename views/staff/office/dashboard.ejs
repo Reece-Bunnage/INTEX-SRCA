@@ -76,7 +76,7 @@
         <% activity.forEach((entry) => { %><li><%= entry.authorName %>: <%= entry.summary %><time datetime="<%= entry.createdAt %>"><%= fmt.when(entry.createdAt) %></time></li><% }) %>
       </ul>
     <% } else { %>
-<div class="panel office-empty"><span class="office-feature-icon"><%- include('../../partials/icon', { iconName: 'clock', size: 22 }) %></span><h3>A clear start to the day</h3><p class="muted">No activity yet. Updates made during this demo will appear here.</p></div>
+<div class="panel office-empty"><span class="office-feature-icon"><%- include('../../partials/icon', { iconName: 'clock', size: 22 }) %></span><h3>A clear start to the day</h3><p class="muted">No activity yet. Staff updates will appear here.</p></div>
     <% } %>
     <div class="office-care-note"><h3>Good work starts with clear records.</h3><p>Check supporting evidence and consent before approving a report or sharing a community story.</p></div>
   </div>

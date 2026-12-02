@@ -53,8 +53,7 @@ app.use(pageRoutes);
 app.use(inquiryRoutes);
 app.use(universityProjectRoutes);
 
-// Staff prototype: demo sign-in, field worker workspace and office.
-// No database or backend services yet; see data/office-demo.js.
+// Staff sign-in, the field worker workspace and the office.
 app.use(staffAuthRoutes);
 app.use(workRoutes);
 app.use(officeRoutes);

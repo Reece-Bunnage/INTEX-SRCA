@@ -1,42 +1,38 @@
 /**
- * TEMPORARY DEMO STATE for the staff prototype (office and field worker).
+ * TEMPORARY IN-MEMORY STATE for the parts of the office that have no
+ * database tables yet: field work records and their photos, the email outbox
+ * (nothing is sent), withdrawal requests and site photo withdrawals.
  *
- * The backend (database, staff sign-in, email) doesn't exist yet. Until it
- * does, routes call the functions in this module, which work on in-memory
- * copies of the FICTIONAL mock data in data/mock/. Every change is lost when
- * the server restarts, or when someone presses "Reset demo data".
+ * Staff accounts, the forms inbox and contacts, stories, consent and the
+ * website editor are in PostgreSQL (data/staff.js, data/supporters.js,
+ * data/stories.js, data/site-pages.js).
  *
- * Swapping in the backend means rewriting these functions to call the
- * backend API. They already return promises-friendly plain objects and the
- * routes and views don't need to change. Each function notes what the real
- * version must do.
+ * Everything here is lost when the server restarts. Field records start with
+ * FICTIONAL examples from data/mock/, credited to fictional workers by name.
  */
 
-const crypto = require('node:crypto');
 const content = require('./content');
+const staff = require('./staff');
 const mockStaff = require('./mock/staff');
-const mockSupporters = require('./mock/supporters');
 const mockRecords = require('./mock/work-records');
 const mockContent = require('./mock/content');
-const { roleLabel } = require('../lib/permissions');
-const { STAGES, journey } = require('../lib/crm');
 
 const clone = (value) => structuredClone(value);
 const now = () => new Date().toISOString();
-const today = () => new Date().toISOString().slice(0, 10);
+
+const mockNames = Object.fromEntries(mockStaff.staff.map((person) => [person.id, person.name]));
 
 let state;
 
 function resetDemo() {
-  require('./site-pages').reset();
   state = {
-    staff: clone(mockStaff.staff),
-    contacts: clone(mockSupporters.contacts),
-    inquiries: clone(mockSupporters.inquiries),
-    notes: clone(mockSupporters.notes),
-    records: clone(mockRecords.workRecords).map((record) => ({ conflicts: [], ...record })),
-    stories: clone(mockContent.stories),
-    consents: clone(mockContent.consents),
+    // Example records name their fictional worker and checker instead of
+    // pointing at a real staff account.
+    records: clone(mockRecords.workRecords).map((record) => ({
+      conflicts: [], ...record,
+      workerId: null, demoWorkerName: mockNames[record.workerId] || null,
+      reviewedBy: null, demoReviewerName: record.reviewedBy ? mockNames[record.reviewedBy] : null,
+    })),
     withdrawalRequests: clone(mockContent.withdrawalRequests),
     emails: clone(mockContent.emails),
     activity: [],
@@ -48,6 +44,7 @@ function resetDemo() {
 resetDemo();
 
 const nextId = () => state.nextId++;
+const getStaff = (id) => (id ? staff.cachedStaff(id) : null);
 
 // Built-in lookups, used by views to show familiar names instead of ids.
 const optionLabel = (options, value) => options.find((option) => option.value === value)?.label || value || '—';
@@ -74,47 +71,6 @@ function withAuthor(entry) {
   return { ...entry, authorName: getStaff(entry.userId)?.name || 'System' };
 }
 
-// ----------------------------------------------------------------- Staff
-
-// TODO: Load staff accounts from the backend API.
-const listStaff = () => state.staff.map((person) => ({ ...person, roleLabel: roleLabel(person.role) }));
-const getStaff = (id) => state.staff.find((person) => person.id === Number(id)) || null;
-const staffByEmail = (email) => state.staff.find((person) => person.email.toLowerCase() === String(email).trim().toLowerCase()) || null;
-/** The demo person used when the role switcher picks a role. */
-const demoStaffForRole = (role) => state.staff.find((person) => person.role === role && person.active) || null;
-const reviewers = () => state.staff.filter((person) => person.active && ['editor', 'admin'].includes(person.role));
-
-/**
- * TODO: Create the account through the backend: store a hashed temporary
- * password, email an invitation, and require MFA enrollment at first sign-in.
- */
-function addStaff(actorId, { name, email, role, title, assignedKinds }) {
-  const person = { id: nextId(), name, email, role, title: title || '', active: true, assignedKinds, lastSignIn: null, lastPhoneContact: null };
-  state.staff.push(person);
-  logActivity(actorId, 'staff', person.id, `Added ${name} as ${roleLabel(role)}`);
-  return person;
-}
-
-// TODO: Save role and access changes through the backend, which must refuse
-// to demote or deactivate the last active administrator.
-function updateStaff(actorId, id, changes) {
-  const person = getStaff(id);
-  if (!person) return { error: 'not-found' };
-  if (person.role === 'admin' && (changes.role && changes.role !== 'admin' || changes.active === false)) {
-    const otherAdmins = state.staff.filter((other) => other.id !== person.id && other.role === 'admin' && other.active);
-    if (otherAdmins.length === 0) return { error: 'last-admin' };
-  }
-  if (changes.role && changes.role !== person.role) logActivity(actorId, 'staff', id, `Changed ${person.name}’s role to ${roleLabel(changes.role)}`);
-  if (changes.active !== undefined && changes.active !== person.active) logActivity(actorId, 'staff', id, `${changes.active ? 'Reactivated' : 'Deactivated'} ${person.name}’s account`);
-  if (changes.assignedKinds) logActivity(actorId, 'staff', id, `Updated ${person.name}’s assigned work`);
-  Object.assign(person, changes);
-  return { person };
-}
-
-// TODO: Connect staff authentication and MFA. A real reset clears the
-// person's MFA secret and recovery codes and signs out their devices.
-// Future integration note only: the prototype has no MFA reset action.
-
 // --------------------------------------------------------------- Emails
 
 /**
@@ -130,260 +86,6 @@ function queueEmail({ to, subject, body, kind, relatedLabel, relatedHref }) {
 }
 
 const listEmails = () => state.emails.map((email) => ({ ...email }));
-
-// ------------------------------------------------------------ Supporters
-
-const FOLLOW_UP_STATES = { overdue: 'Overdue', today: 'Due today', soon: 'Due soon', later: 'Scheduled' };
-
-function followUpState(dateString) {
-  if (!dateString) return null;
-  const days = Math.round((new Date(`${dateString}T00:00:00Z`) - new Date(`${today()}T00:00:00Z`)) / 86400000);
-  if (days < 0) return 'overdue';
-  if (days === 0) return 'today';
-  return days <= 3 ? 'soon' : 'later';
-}
-
-const getContact = (id) => state.contacts.find((contact) => contact.id === Number(id)) || null;
-
-function describeInquiry(inquiry) {
-  const contact = getContact(inquiry.contactId);
-  const followUp = followUpState(inquiry.followUpOn);
-  return {
-    ...inquiry,
-    contact,
-    assignee: getStaff(inquiry.assignedTo),
-    inquiryTypeLabel: optionLabel(content.inquiryTypes, inquiry.inquiryType),
-    supportTypeLabel: optionLabel(content.supportTypes, inquiry.supportType),
-    givingRangeLabel: inquiry.givingRange ? optionLabel(content.givingRanges, inquiry.givingRange) : null,
-    pillarLabels: inquiry.pillars.map(pillarLabel),
-    followUpState: followUp,
-    followUpLabel: followUp ? FOLLOW_UP_STATES[followUp] : null,
-  };
-}
-
-/**
- * Supporter messages, newest first, with optional filters:
- *   status, type, assigned ('me' | 'none' | staff id), followUp ('due'), q (search)
- * TODO: Load contacts from the backend API, filtering and paging on the server.
- */
-function listInquiries({ status, type, assigned, followUp, q, userId } = {}) {
-  const search = (q || '').trim().toLowerCase();
-  return state.inquiries
-    .map(describeInquiry)
-    .filter((inquiry) => !status || inquiry.status === status)
-    .filter((inquiry) => !type || inquiry.inquiryType === type)
-    .filter((inquiry) => {
-      if (!assigned) return true;
-      if (assigned === 'none') return !inquiry.assignedTo;
-      if (assigned === 'me') return inquiry.assignedTo === userId;
-      return inquiry.assignedTo === Number(assigned);
-    })
-    .filter((inquiry) => followUp !== 'due' || (['overdue', 'today'].includes(inquiry.followUpState) && !journey(inquiry).terminal))
-    .filter((inquiry) => {
-      if (!search) return true;
-      const haystack = [inquiry.contact?.name, inquiry.contact?.email, inquiry.contact?.organization, inquiry.message].join(' ').toLowerCase();
-      return haystack.includes(search);
-    })
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-}
-
-function getInquiry(id) {
-  const inquiry = state.inquiries.find((item) => item.id === Number(id));
-  if (!inquiry) return null;
-  const described = describeInquiry(inquiry);
-  return {
-    ...described,
-    otherInquiries: state.inquiries
-      .filter((item) => item.contactId === inquiry.contactId && item.id !== inquiry.id)
-      .map(describeInquiry)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    notes: state.notes
-      .filter((note) => note.contactId === inquiry.contactId)
-      .map((note) => ({ ...note, authorName: getStaff(note.authorId)?.name || 'Unknown' }))
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    history: activityFor('inquiry', inquiry.id),
-    emails: state.emails.filter((email) => email.relatedHref === `/office/supporters/${inquiry.id}`),
-  };
-}
-
-// TODO: Save contact changes when the backend is available.
-function addNote(actorId, inquiryId, body) {
-  const inquiry = state.inquiries.find((item) => item.id === Number(inquiryId));
-  if (!inquiry) return null;
-  const note = { id: nextId(), contactId: inquiry.contactId, inquiryId: inquiry.id, authorId: actorId, body, createdAt: now() };
-  state.notes.push(note);
-  inquiry.updatedAt = note.createdAt;
-  logActivity(actorId, 'inquiry', inquiry.id, 'Added a note');
-  return note;
-}
-
-/**
- * Status, assignment and follow-up changes. Assigning someone queues a
- * (demo) notification email to them.
- * TODO: Save contact changes when the backend is available.
- */
-function updateInquiry(actorId, id, { status, assignedTo, followUpOn, followUpNote }) {
-  const inquiry = state.inquiries.find((item) => item.id === Number(id));
-  if (!inquiry) return null;
-  const contact = getContact(inquiry.contactId);
-
-  if (status !== undefined && status !== inquiry.status) {
-    logActivity(actorId, 'inquiry', id, `Changed status from “${inquiry.status}” to “${status}”`);
-    inquiry.status = status;
-    inquiry.closedAt = status === 'Closed' ? now() : null;
-    // Legacy status edits invalidate explicit journey state and stale forms.
-    delete inquiry.journeyStage;
-  }
-  if (assignedTo !== undefined && assignedTo !== inquiry.assignedTo) {
-    const assignee = getStaff(assignedTo);
-    logActivity(actorId, 'inquiry', id, assignee ? `Assigned to ${assignee.name}` : 'Removed the assignment');
-    inquiry.assignedTo = assignee ? assignee.id : null;
-    if (assignee && assignee.id !== actorId) {
-      queueEmail({
-        to: assignee.email,
-        subject: `Assigned to you: message from ${contact?.name}`,
-        body: `Hello ${assignee.name},\n\n${getStaff(actorId)?.name || 'A colleague'} assigned you a supporter message from ${contact?.name}.\nOpen it in the office workspace: /office/supporters/${id}`,
-        kind: 'Staff notification',
-        relatedLabel: `Inquiry from ${contact?.name}`,
-        relatedHref: `/office/supporters/${id}`,
-      });
-    }
-  }
-  if (followUpOn !== undefined && (followUpOn || null) !== inquiry.followUpOn) {
-    logActivity(actorId, 'inquiry', id, followUpOn ? `Set a follow-up for ${followUpOn}` : 'Cleared the follow-up');
-    inquiry.followUpOn = followUpOn || null;
-  }
-  if (followUpNote !== undefined) inquiry.followUpNote = followUpNote || null;
-  inquiry.updatedAt = now();
-  inquiry.journeyVersion = (inquiry.journeyVersion || 0) + 1;
-  return inquiry;
-}
-
-/** Explicit manual outcome recording; never processes a payment or sends mail. */
-function recordInquiryJourney(actorId, id, { stage, note, baseVersion, ...followUp }) {
-  const inquiry = state.inquiries.find((item) => item.id === Number(id));
-  if (!inquiry) return { error: 'not-found' };
-  const target = STAGES.find((item) => item.value === stage);
-  if (!target) return { error: 'invalid-stage' };
-  if (!/^\d+$/.test(String(baseVersion)) || !Number.isSafeInteger(Number(baseVersion)) || Number(baseVersion) !== (inquiry.journeyVersion || 0)) return { error: 'conflict' };
-  const previous = journey(inquiry);
-  const changing = previous.stage !== stage;
-  if (changing && (['completed', 'closed'].includes(stage) || STAGES.indexOf(target) < previous.index) && !note?.trim()) return { error: 'note-required' };
-  updateInquiry(actorId, inquiry.id, followUp);
-  if (changing) {
-    const event = { stage, note: note || null, authorId: actorId, createdAt: now() };
-    inquiry.journeyEvents = [...(inquiry.journeyEvents || []), event];
-    inquiry.status = target.status;
-    inquiry.closedAt = stage === 'closed' ? now() : null;
-    inquiry.journeyStage = stage;
-    const label = journey(inquiry).label;
-    logActivity(actorId, 'inquiry', inquiry.id, `Journey: ${previous.label} → ${label}${note ? `. ${note}` : ''}`);
-  } else if (note) addNote(actorId, inquiry.id, note);
-  return { inquiry };
-}
-
-/**
- * Called after the public inquiry form saves a message, so it appears in the
- * prototype CRM with a demo acknowledgment and staff notification.
- * TODO: Connect email acknowledgments and staff notifications. The
- * acknowledgment must not repeat the person's message back to them, so the
- * form can't be used to send spam to someone else's address.
- */
-function receivePublicInquiry(record) {
-  let contact = state.contacts.find((item) => item.email && item.email.toLowerCase() === record.email.toLowerCase());
-  if (!contact) {
-    contact = { id: nextId(), name: record.name, email: record.email, phone: record.phone, organization: record.organization, role: record.role, country: record.country, newsletter: record.newsletter, createdAt: now() };
-    state.contacts.push(contact);
-  }
-  const inquiry = {
-    id: nextId(),
-    contactId: contact.id,
-    sourcePage: record.sourcePage,
-    inquiryType: record.inquiryType,
-    supportType: record.supportType,
-    pillars: record.pillars,
-    givingRange: record.givingRange,
-    university: record.university,
-    program: record.program,
-    equipmentDescription: record.equipmentDescription,
-    message: record.message,
-    status: 'New',
-    assignedTo: null,
-    followUpOn: null,
-    followUpNote: null,
-    createdAt: now(),
-  };
-  state.inquiries.push(inquiry);
-  logActivity(null, 'inquiry', inquiry.id, `Received from the public form on ${record.sourcePage}`);
-
-  const href = `/office/supporters/${inquiry.id}`;
-  queueEmail({
-    to: record.email,
-    subject: 'Thank you for contacting SR&C',
-    body: `Hello ${record.name},\n\nThank you for getting in touch with Solomon Rise & Care. A member of our team will reply within five working days.\n\nSR&C team`,
-    kind: 'Acknowledgment',
-    relatedLabel: `Inquiry from ${record.name}`,
-    relatedHref: href,
-  });
-  const notifyList = state.staff.filter((person) => person.active && ['editor', 'admin'].includes(person.role));
-  for (const person of notifyList) {
-    queueEmail({
-      to: person.email,
-      subject: `New supporter message: ${record.name} (${optionLabel(content.inquiryTypes, record.inquiryType)})`,
-      body: `A new message arrived from ${record.sourcePage}.\nOpen it in the office workspace: ${href}`,
-      kind: 'Staff notification',
-      relatedLabel: `Inquiry from ${record.name}`,
-      relatedHref: href,
-    });
-  }
-  return inquiry;
-}
-
-// TODO: Load contacts from the backend API.
-function listContacts() {
-  return state.contacts
-    .map((contact) => ({ ...contact, inquiryCount: state.inquiries.filter((item) => item.contactId === contact.id).length }))
-    .sort((a, b) => a.name.localeCompare(b.name));
-}
-
-// TODO: Save contact changes when the backend is available.
-function createContact(actorId, fields) {
-  const contact = { id: nextId(), ...fields, createdAt: now() };
-  state.contacts.push(contact);
-  // A contact added by staff gets an inquiry entry so it shows in the list.
-  const inquiry = {
-    id: nextId(), contactId: contact.id, sourcePage: 'Added by staff', inquiryType: fields.inquiryType || 'other', supportType: 'not-sure',
-    pillars: [], message: fields.message || 'Added by staff.', status: 'New', assignedTo: actorId, followUpOn: null, followUpNote: null, createdAt: now(),
-  };
-  state.inquiries.push(inquiry);
-  logActivity(actorId, 'inquiry', inquiry.id, `Added ${contact.name} as a contact`);
-  return { contact, inquiry };
-}
-
-// TODO: Save contact changes when the backend is available.
-function updateContact(actorId, id, fields, inquiryId) {
-  const contact = getContact(id);
-  if (!contact) return null;
-  Object.assign(contact, fields);
-  if (inquiryId) logActivity(actorId, 'inquiry', inquiryId, 'Updated contact details');
-  return contact;
-}
-
-/**
- * Deletes a contact with all their inquiries and notes (for example, a
- * request to erase their data).
- * TODO: Delete through the backend, keeping an audit entry without the
- * personal details.
- */
-function deleteContact(actorId, id) {
-  const contact = getContact(id);
-  if (!contact) return false;
-  state.contacts = state.contacts.filter((item) => item.id !== contact.id);
-  state.inquiries = state.inquiries.filter((item) => item.contactId !== contact.id);
-  state.notes = state.notes.filter((item) => item.contactId !== contact.id);
-  logActivity(actorId, 'contact', id, 'Deleted a contact and their messages');
-  return true;
-}
 
 // ---------------------------------------------------------- Work records
 
@@ -413,8 +115,8 @@ function describeRecord(record) {
     kindLabel: kindLabel(record.kind),
     statusLabel: RECORD_STATUS[record.status].label,
     statusTone: RECORD_STATUS[record.status].tone,
-    worker: getStaff(record.workerId),
-    reviewer: getStaff(record.reviewedBy),
+    worker: getStaff(record.workerId) || (record.demoWorkerName ? { name: record.demoWorkerName, lastPhoneContact: null } : null),
+    reviewer: getStaff(record.reviewedBy) || (record.demoReviewerName ? { name: record.demoReviewerName } : null),
     photosReceived: record.photos.length,
     openConflicts: record.conflicts.filter((conflict) => !conflict.resolvedAt),
     history: activityFor('record', record.id),
@@ -446,9 +148,8 @@ function phoneCopy(record) {
   };
 }
 
+/** The worker's own records. The route records that their phone made contact. */
 function recordsForWorker(workerId) {
-  const worker = getStaff(workerId);
-  if (worker) worker.lastPhoneContact = now();
   return state.records.filter((record) => record.workerId === Number(workerId)).map(phoneCopy);
 }
 
@@ -466,8 +167,6 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  */
 function receiveRecordFromPhone(workerId, payload) {
   if (!UUID.test(payload.id || '')) return { result: 'invalid', message: 'Record id is missing.' };
-  const worker = getStaff(workerId);
-  if (worker) worker.lastPhoneContact = now();
   const fields = {
     kind: payload.kind,
     details: payload.details || {},
@@ -576,193 +275,38 @@ function resolveConflict(actorId, recordId, conflictId, choice) {
   return record;
 }
 
-// ---------------------------------------------------- Consent and stories
-
-const getConsent = (id) => state.consents.find((consent) => consent.id === Number(id)) || null;
-
-/** Why a story version can't be published, or null if it can. */
-function publishProblem(story, version) {
-  if (story.hiddenReason) return 'Someone asked to withdraw this story. Deal with their request on the Consent page first.';
-  const consent = version.consentId ? getConsent(version.consentId) : null;
-  if (version.photo?.showsChildren) return 'Photos showing children are never published on the public site.';
-  if (version.consentId && !consent) return 'The linked consent record can’t be found.';
-  if (consent && consent.status !== 'active') return `${consent.subjectName} withdrew consent. This story can’t be published.`;
-  if (consent && !consent.covers.story) return `${consent.subjectName}’s consent doesn’t cover stories.`;
-  if (version.personLabel && !consent) return 'Link a consent record before naming a person, or remove the name.';
-  if (version.personLabel && !consent.covers.name) return `${consent.subjectName}’s consent doesn’t cover using their name. Remove the name, or record new consent.`;
-  if (version.photo?.showsPeople && !consent) return 'This photo shows people. Link a consent record that covers photos.';
-  if (version.photo?.showsPeople && !consent.covers.photo) return `${consent.subjectName}’s consent doesn’t cover photos.`;
-  return null;
-}
-
-function describeStory(story) {
-  const latest = story.versions[story.versions.length - 1];
-  const published = story.publishedVersionNo ? story.versions.find((version) => version.versionNo === story.publishedVersionNo) : null;
-  const publishedConsent = published?.consentId ? getConsent(published.consentId) : null;
-  const consentWithdrawn = publishedConsent && publishedConsent.status !== 'active';
-  const isLive = Boolean(published) && !story.hiddenReason && !consentWithdrawn;
-
-  let status;
-  if (published && consentWithdrawn) status = { label: 'Off the site: consent withdrawn', tone: 'danger' };
-  else if (published && story.hiddenReason) status = { label: 'Off the site: withdrawal requested', tone: 'danger' };
-  else if (published && latest.versionNo !== published.versionNo) status = { label: 'Published · has unpublished changes', tone: 'warning' };
-  else if (published) status = { label: 'Published', tone: 'success' };
-  else status = { label: 'Draft', tone: 'neutral' };
-
-  return {
-    ...story,
-    latest: { ...latest, authorName: getStaff(latest.createdBy)?.name || 'Unknown' },
-    published,
-    isLive,
-    status,
-    pillarLabel: pillarLabel(latest.pillar),
-    consent: latest.consentId ? getConsent(latest.consentId) : null,
-    publishProblem: publishProblem(story, latest),
-    versions: story.versions.map((version) => ({ ...version, authorName: getStaff(version.createdBy)?.name || 'Unknown' })).reverse(),
-    history: activityFor('story', story.id),
-  };
-}
-
-// TODO: Load stories and their version history from the backend API.
-const listStories = () => state.stories.map(describeStory).sort((a, b) => b.latest.createdAt.localeCompare(a.latest.createdAt));
-const getStory = (id) => {
-  const story = state.stories.find((item) => item.id === Number(id));
-  return story ? describeStory(story) : null;
-};
-
-const slugify = (text) => text.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'story';
+// ---------------------------------------------------- Withdrawal requests
 
 /**
- * Saves a draft as a new version (every save is kept in the history).
- * TODO: Persist drafts, version history, and consent records in the backend.
+ * Requests to take a story or photo off the site. Staff log them from emails
+ * or calls; the examples are fictional.
+ * TODO: Keep withdrawal requests in the database.
  */
-function saveStoryDraft(actorId, id, fields) {
-  let story = id ? state.stories.find((item) => item.id === Number(id)) : null;
-  if (!story) {
-    let slug = slugify(fields.title);
-    while (state.stories.some((item) => item.slug === slug)) slug = `${slug}-${nextId()}`;
-    story = { id: nextId(), slug, publishedVersionNo: null, publishedAt: null, publishedBy: null, hiddenReason: null, versions: [] };
-    state.stories.push(story);
-  }
-  const previous = story.versions[story.versions.length - 1];
-  const version = {
-    versionNo: (previous?.versionNo || 0) + 1,
-    title: fields.title,
-    pillar: fields.pillar,
-    body: fields.body,
-    personLabel: fields.personLabel || null,
-    consentId: fields.consentId || null,
-    photo: fields.photo === undefined ? previous?.photo || null : fields.photo,
-    isDemo: false,
-    changeNote: fields.changeNote || null,
-    createdBy: actorId,
-    createdAt: now(),
-  };
-  story.versions.push(version);
-  logActivity(actorId, 'story', story.id, `Saved draft version ${version.versionNo}`);
-  return describeStory(story);
+async function listWithdrawalRequests() {
+  const stories = require('./stories');
+  const requests = await Promise.all(state.withdrawalRequests.map(async (request) => ({
+    ...request,
+    story: request.storyId ? await stories.getStory(request.storyId) : null,
+    handledByName: getStaff(request.handledBy)?.name || request.handledByName || null,
+  })));
+  return requests.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 /**
- * Publishes the latest version, if consent allows it.
- * TODO: Publish through the backend so the public site reads the published
- * version from the database. In this prototype the public site is NOT
- * changed.
+ * Confirms or declines a withdrawal request. Confirming takes the story off
+ * the site and withdraws the consent its latest version links; declining
+ * puts a paused story back.
  */
-function publishStory(actorId, id) {
-  const story = state.stories.find((item) => item.id === Number(id));
-  if (!story) return { error: 'Story not found.' };
-  const latest = story.versions[story.versions.length - 1];
-  const problem = publishProblem(story, latest);
-  if (problem) return { error: problem };
-  Object.assign(story, { publishedVersionNo: latest.versionNo, publishedAt: now(), publishedBy: actorId });
-  logActivity(actorId, 'story', story.id, `Published version ${latest.versionNo}`);
-  return { story: describeStory(story) };
-}
-
-function unpublishStory(actorId, id) {
-  const story = state.stories.find((item) => item.id === Number(id));
-  if (!story) return null;
-  Object.assign(story, { publishedVersionNo: null, publishedAt: null, publishedBy: null });
-  logActivity(actorId, 'story', story.id, 'Took the story off the site');
-  return describeStory(story);
-}
-
-function restoreStoryVersion(actorId, id, versionNo) {
-  const story = state.stories.find((item) => item.id === Number(id));
-  const old = story?.versions.find((version) => version.versionNo === Number(versionNo));
-  if (!old) return null;
-  return saveStoryDraft(actorId, story.id, { ...old, changeNote: `Restored from version ${old.versionNo}` });
-}
-
-/** What a draft would look like as a public story card. */
-const previewStory = (story, versionNo) => {
-  const version = story.versions.find((item) => item.versionNo === Number(versionNo)) || story.latest;
-  return { slug: story.slug, pillar: version.pillar, title: version.title, body: version.body, personLabel: version.personLabel, photo: version.photo };
-};
-
-// TODO: Load consent records from the backend API.
-function listConsents() {
-  return state.consents
-    .map((consent) => ({
-      ...consent,
-      recordedByName: getStaff(consent.recordedBy)?.name || 'Unknown',
-      withdrawnByName: getStaff(consent.withdrawnBy)?.name || null,
-      stories: state.stories.filter((story) => story.versions.some((version) => version.consentId === consent.id)).map((story) => ({ id: story.id, title: story.versions[story.versions.length - 1].title })),
-    }))
-    .sort((a, b) => b.givenOn.localeCompare(a.givenOn));
-}
-
-// TODO: Persist drafts, version history, and consent records in the backend.
-function addConsent(actorId, fields) {
-  const consent = { id: nextId(), ...fields, recordedBy: actorId, status: 'active', createdAt: now() };
-  state.consents.push(consent);
-  logActivity(actorId, 'consent', consent.id, `Recorded consent from ${fields.givenBy} for ${fields.subjectName}`);
-  return consent;
-}
-
-/**
- * Marks consent withdrawn. Any story that relies on it comes off the public
- * site at once, because publishing checks consent every time.
- * TODO: Withdraw through the backend. The public site must check consent
- * when it reads stories and photos, so withdrawal takes effect immediately.
- */
-function withdrawConsent(actorId, id, reason) {
-  const consent = getConsent(id);
-  if (!consent || consent.status === 'withdrawn') return null;
-  Object.assign(consent, { status: 'withdrawn', withdrawnAt: now(), withdrawnBy: actorId, withdrawalReason: reason || null });
-  logActivity(actorId, 'consent', id, `Withdrew consent for ${consent.subjectName}`);
-  const affected = state.stories.filter((story) => story.versions.some((version) => version.consentId === consent.id));
-  for (const story of affected) logActivity(actorId, 'story', story.id, `Taken off the site: ${consent.subjectName} withdrew consent`);
-  return { consent, affectedStories: affected.map(describeStory) };
-}
-
-// TODO: Load withdrawal requests from the backend API.
-function listWithdrawalRequests() {
-  return state.withdrawalRequests
-    .map((request) => ({ ...request, story: request.storyId ? getStory(request.storyId) : null, handledByName: getStaff(request.handledBy)?.name || null }))
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-}
-
-/**
- * Confirms or declines a public withdrawal request. Confirming takes the
- * story off the site and withdraws the linked consent; declining puts a
- * paused story back.
- * TODO: Connect email acknowledgments and staff notifications, so the
- * person hears the outcome.
- */
-function handleWithdrawalRequest(actorId, id, outcome, note) {
+async function handleWithdrawalRequest(actorId, id, outcome, note) {
+  const stories = require('./stories');
   const request = state.withdrawalRequests.find((item) => item.id === Number(id));
   if (!request || request.status !== 'open') return null;
-  const story = state.stories.find((item) => item.id === request.storyId);
-  if (outcome === 'withdrawn') {
-    if (story) {
-      story.hiddenReason = 'withdrawal';
-      const consentId = story.versions[story.versions.length - 1].consentId;
-      if (consentId) withdrawConsent(actorId, consentId, `Public withdrawal request from ${request.name}`);
-    }
+  const story = request.storyId ? await stories.getStory(request.storyId) : null;
+  if (story && outcome === 'withdrawn') {
+    await stories.setHidden(actorId, story.id, 'withdrawal');
+    if (story.latest.consentId) await stories.withdrawConsent(actorId, story.latest.consentId, `Public withdrawal request from ${request.name}`);
   } else if (story) {
-    story.hiddenReason = null;
+    await stories.setHidden(actorId, story.id, null);
   }
   Object.assign(request, { status: outcome, outcomeNote: note || null, handledBy: actorId, handledAt: now() });
   logActivity(actorId, 'withdrawal', id, outcome === 'withdrawn' ? `Confirmed ${request.name}’s withdrawal request` : `Declined ${request.name}’s withdrawal request`);
@@ -805,16 +349,13 @@ function withdrawSitePhoto(actorId, key, reason) {
 
 // ------------------------------------------------------------- Dashboard
 
-function officeSummary(userId) {
+/** The office home page counts kept in memory (field records and requests). */
+function officeSummary() {
   return {
     toCheck: state.records.filter((record) => record.status === 'submitted').length,
     needingChanges: state.records.filter((record) => record.status === 'changes_requested').length,
     openConflicts: state.records.reduce((total, record) => total + record.conflicts.filter((conflict) => !conflict.resolvedAt).length, 0),
-    newInquiries: state.inquiries.filter((inquiry) => inquiry.status === 'New').length,
-    myInquiries: state.inquiries.filter((inquiry) => inquiry.assignedTo === userId && !journey(inquiry).terminal).length,
-    followUpsDue: state.inquiries.filter((inquiry) => !journey(inquiry).terminal && ['overdue', 'today'].includes(followUpState(inquiry.followUpOn))).length,
     openWithdrawals: state.withdrawalRequests.filter((request) => request.status === 'open').length,
-    unpublishedChanges: state.stories.map(describeStory).filter((story) => story.status.tone === 'warning' || story.status.label === 'Draft').length,
   };
 }
 
@@ -826,16 +367,11 @@ module.exports = {
   kindLabel,
   pillarLabel,
   recentActivity,
-  // staff
-  listStaff, getStaff, staffByEmail, demoStaffForRole, reviewers, addStaff, updateStaff,
   // email
   listEmails, queueEmail,
-  // supporters
-  listInquiries, getInquiry, addNote, updateInquiry, recordInquiryJourney, receivePublicInquiry, listContacts, getContact, createContact, updateContact, deleteContact,
   // records
   RECORD_STATUS, listRecords, getRecord, recordsForWorker, receiveRecordFromPhone, receivePhotoFromPhone, acceptRecord, requestChange, correctRecord, resolveConflict,
-  // content and consent
-  listStories, getStory, saveStoryDraft, publishStory, unpublishStory, restoreStoryVersion, previewStory,
-  listConsents, getConsent, addConsent, withdrawConsent, listWithdrawalRequests, handleWithdrawalRequest, listSitePhotos, withdrawSitePhoto,
+  // withdrawal requests and site photos
+  listWithdrawalRequests, handleWithdrawalRequest, listSitePhotos, withdrawSitePhoto,
   officeSummary,
 };

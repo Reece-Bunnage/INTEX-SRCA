@@ -10,7 +10,8 @@ const path = require('node:path');
 const express = require('express');
 const demo = require('../data/office-demo');
 const mock = require('../data/mock/work-records');
-const { loadStaff, requireStaff } = require('../lib/demo-session');
+const staff = require('../data/staff');
+const { loadStaff, requireStaff } = require('../lib/staff-session');
 const { flashFromQuery } = require('../lib/staff-flash');
 const { can } = require('../lib/permissions');
 
@@ -123,12 +124,14 @@ function recordProblems(user, body) {
   return problems;
 }
 
-router.get('/work/demo-api/records', requireWorkerApi, (req, res) => {
+router.get('/work/demo-api/records', requireWorkerApi, async (req, res) => {
   // TODO: Load the worker's records from the backend API.
+  await staff.recordPhoneContact(req.staffUser.id);
   res.json({ records: demo.recordsForWorker(req.staffUser.id), serverTime: new Date().toISOString() });
 });
 
-router.post('/work/demo-api/records', express.json({ limit: '50kb' }), requireWorkerApi, (req, res) => {
+router.post('/work/demo-api/records', express.json({ limit: '50kb' }), requireWorkerApi, async (req, res) => {
+  await staff.recordPhoneContact(req.staffUser.id);
   const problems = recordProblems(req.staffUser, req.body || {});
   if (problems.length) return res.status(422).json({ error: 'invalid', problems });
   // TODO: Send records to the backend API.

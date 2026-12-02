@@ -2,13 +2,15 @@
   "name": "srca-site",
   "version": "0.1.0",
   "private": true,
-  "description": "Public website for Solomon Rise & Care Association (SRCA). Node + Express + EJS, PostgreSQL planned.",
+  "description": "Public website and staff office for Solomon Rise & Care Association (SRCA). Node + Express + EJS + PostgreSQL.",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
     "dev": "node --watch index.js",
-    "test": "node --test",
-    "photos": "node scripts/optimize-photos.js"
+    "test": "node --test --test-concurrency=1 \"test/*.test.js\"",
+    "photos": "node scripts/optimize-photos.js",
+    "staff:create": "node scripts/create-staff.js",
+    "stories:import": "node scripts/import-stories.js"
   },
   "engines": {
     "node": ">=20"

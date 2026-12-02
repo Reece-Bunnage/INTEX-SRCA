@@ -19,17 +19,4 @@
   <p class="muted mt-3 mb-0">Forgot your password? Ask the office administrator to reset it.</p>
 </form>
 
-<div class="notice notice--demo">
-  <%- include('../../partials/icon', { iconName: 'alert', size: 22 }) %>
-  <div>
-    <p class="notice__title">Prototype sign-in: not secure</p>
-    <p>Use any fictional account below with any nonempty password. No verification code is needed. Real password verification will be connected to the backend later.</p>
-    <ul class="mt-2 mb-0">
-      <% demoAccounts.filter((person) => person.active).forEach((person) => { %>
-        <li><strong><%= person.email %></strong> · <%= person.roleLabel %></li>
-      <% }) %>
-    </ul>
-  </div>
-</div>
-
 <%- include('../partials/end') %>

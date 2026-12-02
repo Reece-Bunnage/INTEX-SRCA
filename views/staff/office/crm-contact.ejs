@@ -59,7 +59,7 @@
       <%- include('../partials/field', {name:'stageNote',label:'Update note',value:values.stageNote,error:errors.stageNote,multiline:true,rows:3,maxlength:2000,hint:'Required for completion, closing or moving backward. Record what happened; omit payment or bank details.'}) %>
       <button class="btn btn-primary w-100" type="submit">Save next step</button>
     </form><% } else { %><dl class="crm-properties"><dt>Stage</dt><dd><%= journey.label %></dd><dt>Owner</dt><dd><%= selected.assignee?.name || 'Unassigned' %></dd><dt>Follow-up</dt><dd><%= day(selected.followUpOn) %></dd><dt>Next action</dt><dd><%= selected.followUpNote || 'Not recorded' %></dd></dl><% } %>
-    <p class="muted mt-3">Changes are temporary demo data. Assignment notifications are queued in the demo outbox; no emails are sent.</p>
+    <p class="muted mt-3">Assignment notifications are queued in the email outbox; no emails are sent yet.</p>
   </section><section class="panel"><h2 class="mt-0">Selected inquiry</h2><p class="crm-preserve-lines"><%= selected.message %></p><p class="muted"><%= day(selected.createdAt) %> · <%= selected.inquiryTypeLabel %></p><a href="/office/supporters/<%= selected.id %>">Full inquiry details</a></section></aside><% } %>
 </div>
 <%- include('../partials/end') %>

@@ -8,8 +8,6 @@
   <% if (can('content.edit')) { %><a class="btn btn-primary" href="/office/stories/new"><%- include('../../partials/icon', { iconName: 'plus', size: 22 }) %> New story</a><% } %>
 </div>
 
-<div class="notice notice--demo"><%- include('../../partials/icon', { iconName: 'alert', size: 22 }) %><p>Prototype: publishing here doesn’t change the public website yet. Use <strong>Preview</strong> to see how a story would look there.</p></div>
-
 <ul class="card-list">
   <% stories.forEach((story) => { %>
     <li class="item-card<%= story.status.tone === 'danger' ? ' item-card--attention' : '' %>">

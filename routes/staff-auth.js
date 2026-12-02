@@ -1,36 +1,40 @@
-// DEMONSTRATION staff sign-in: email and any nonempty password.
-// Two-factor authentication is disabled for this frontend prototype.
-// The TODO integration notes below describe future backend work only.
+// Staff sign-in and sign-out. Passwords are checked against scrypt hashes in
+// staff_user; a session is kept in staff_session (lib/staff-session.js).
 //
-// TODO: Connect staff authentication and MFA:
-//   - check the password against a slow hash (scrypt/argon2) on the server
-//   - lock the account for 15 minutes after 5 failed attempts
-//   - verify TOTP codes (RFC 6238) against the encrypted secret; refuse reuse
-//   - store hashed recovery codes; each works once
-//   - "remember this phone": a random token, stored hashed, for 30 days
-//   - create the session only after both steps succeed
+// TODO: Two-factor sign-in (TOTP). staff_user.mfa_enabled exists, but there
+// is nowhere to store the secret or recovery codes yet.
 
 const express = require('express');
-const demo = require('../data/office-demo');
+const staff = require('../data/staff');
 const { ROLES } = require('../lib/permissions');
-const { loadStaff, signIn, signOut, safeNext } = require('../lib/demo-session');
+const { loadStaff, signIn, signOut, safeNext } = require('../lib/staff-session');
 
 const router = express.Router();
-const PENDING = 'srca_demo_pending';
-
-const clearPending = (res) => res.append('Set-Cookie', `${PENDING}=; Path=/staff; HttpOnly; SameSite=Lax; Max-Age=0`);
 
 const render = (res, view, data = {}) =>
   res.status(data.status || 200).render(`staff/auth/${view}`, { staffMode: 'auth', errors: {}, values: {}, ...data });
 
 const homeFor = (user) => ROLES[user.role].home;
 
-function finishSignIn(res, user, next) {
-  signIn(res, user.id);
-  clearPending(res);
-  // TODO: Record the sign-in in the audit log; update last sign-in time.
-  const target = safeNext(next, homeFor(user));
-  res.redirect(303, `${target}${target.includes('?') ? '&' : '?'}done=signed-in`);
+// Slows down password guessing: 5 failed attempts for one email address lock
+// it for 15 minutes. Kept in memory, so it resets when the server restarts.
+const FAILURE_LIMIT = 5;
+const LOCK_MS = 15 * 60 * 1000;
+const failures = new Map();
+
+function lockedUntil(email) {
+  const entry = failures.get(email);
+  if (!entry) return null;
+  if (entry.until && entry.until > Date.now()) return entry.until;
+  if (entry.until) failures.delete(email);
+  return null;
+}
+
+function recordFailure(email) {
+  const entry = failures.get(email) || { count: 0, until: null };
+  entry.count += 1;
+  if (entry.count >= FAILURE_LIMIT) Object.assign(entry, { count: 0, until: Date.now() + LOCK_MS });
+  failures.set(email, entry);
 }
 
 router.use('/staff', loadStaff);
@@ -39,68 +43,50 @@ router.get('/staff', (req, res) => res.redirect(302, '/staff/sign-in'));
 
 router.get('/staff/sign-in', (req, res) => {
   if (req.staffUser) return res.redirect(302, homeFor(req.staffUser));
-  render(res, 'sign-in', {
-    pageTitle: 'Sign in',
-    next: req.query.next || '',
-    signedOut: req.query.signedOut === '1',
-    demoAccounts: demo.listStaff(),
-  });
+  render(res, 'sign-in', { pageTitle: 'Sign in', next: req.query.next || '', signedOut: req.query.signedOut === '1' });
 });
 
-router.post('/staff/sign-in', (req, res) => {
-  const email = String(req.body.email || '').trim();
-  const password = String(req.body.password || '');
+router.post('/staff/sign-in', async (req, res) => {
+  const email = String(req.body.email || '').trim().slice(0, 254);
+  const password = String(req.body.password || '').slice(0, 1024);
   const next = String(req.body.next || '');
+  const key = email.toLowerCase();
   const errors = {};
   if (!email) errors.email = 'Enter your email address.';
   if (!password) errors.password = 'Enter your password.';
-  const user = email ? demo.staffByEmail(email) : null;
-  if (!errors.email && !errors.password && (!user || !user.active)) {
-    // One message for unknown emails and wrong passwords, so the form
-    // doesn't reveal who has an account.
-    errors.email = 'That email and password don’t match an active staff account.';
+
+  let user = null;
+  if (!Object.keys(errors).length) {
+    if (lockedUntil(key)) {
+      errors.email = 'Too many attempts. Wait 15 minutes, then try again, or ask the office administrator to reset your password.';
+    } else {
+      user = await staff.verifyCredentials(email, password);
+      // One message for unknown emails and wrong passwords, so the form
+      // doesn't reveal who has an account.
+      if (!user) {
+        recordFailure(key);
+        errors.email = 'That email and password don’t match an active staff account.';
+      }
+    }
   }
   if (Object.keys(errors).length) {
-    return render(res, 'sign-in', { status: 422, pageTitle: 'Sign in', errors, values: { email }, next, demoAccounts: demo.listStaff() });
+    return render(res, 'sign-in', { status: 422, pageTitle: 'Sign in', errors, values: { email }, next });
   }
-  finishSignIn(res, user, next);
+
+  failures.delete(key);
+  await signIn(req, res, user.id);
+  const target = safeNext(next, homeFor(user));
+  res.redirect(303, `${target}${target.includes('?') ? '&' : '?'}done=signed-in`);
 });
 
-// Retained integration TODOs; these steps are not part of demo login.
-// TODO: Connect staff authentication and MFA: generate the secret on the server, show its QR code, and save it encrypted only after this code verifies.
-// TODO: Connect staff authentication and MFA (verify the code; if
-// "remember" is ticked, set a 30-day trusted-device cookie).
-// TODO: Connect staff authentication and MFA (save the encrypted secret
-// only after this code verifies; generate and hash recovery codes).
-// Old bookmarks return to the single-step sign-in page.
-router.all(['/staff/sign-in/code', '/staff/sign-in/setup', '/staff/sign-in/finish'], (req, res) => {
-  clearPending(res);
-  res.redirect(303, '/staff/sign-in');
-});
-
-router.post('/staff/sign-out', (req, res) => {
-  // TODO: Destroy the server-side session.
-  signOut(res);
+router.post('/staff/sign-out', async (req, res) => {
+  await signOut(req, res);
   res.redirect(303, '/staff/sign-in?signedOut=1');
 });
 
-// ------------------------------------------------ Prototype-only controls
-
-router.post('/staff/demo/role', (req, res) => {
-  const user = demo.demoStaffForRole(req.body.role);
-  if (!user) return res.redirect(303, '/staff/sign-in');
-  signIn(res, user.id);
-  const next = safeNext(req.body.next, homeFor(user));
-  const workPage = next.startsWith('/work');
-  const allowed = workPage ? ['field_worker', 'admin'].includes(user.role) : user.role !== 'field_worker';
-  const target = allowed ? next.split('?')[0] : homeFor(user);
-  res.redirect(303, `${target}?done=role-switched`);
-});
-
-router.post('/staff/demo/reset', (req, res) => {
-  demo.resetDemo();
-  const target = safeNext(req.body.next, '/office').split('?')[0];
-  res.redirect(303, `${target}?done=reset`);
+// Old bookmarks from the two-step prototype return to the sign-in page.
+router.all(['/staff/sign-in/code', '/staff/sign-in/setup', '/staff/sign-in/finish'], (req, res) => {
+  res.redirect(303, '/staff/sign-in');
 });
 
 module.exports = router;

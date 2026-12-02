@@ -1,5 +1,8 @@
-// Temporary repository for the page editor. Replace this adapter with PostgreSQL
-// later; public routes deliberately continue to read the baseline content.
+// The website editor's pages and their saved versions (site_page_revision).
+// Every save is a new version; the first is the current website's content.
+// Public routes deliberately continue to read the baseline content: saving
+// here makes a draft, which staff can preview.
+const db = require('../db/knex');
 const { photos, slots, getPhoto } = require('./photos');
 const { pillars } = require('./content');
 const { initialSections, validateSections, applyAction } = require('../lib/site-section-model');
@@ -59,14 +62,6 @@ for (const pillar of pillars) {
   };
 }
 
-let revisions;
-function reset() {
-  revisions = Object.fromEntries(Object.entries(definitions).map(([key, definition]) => [key, [{
-    version: 1, content: structuredClone(definition.defaults), author: 'Website baseline',
-    createdAt: new Date().toISOString(), changeNote: 'Imported from the current website',
-  }]]));
-}
-reset();
 const definition = (key) => Object.hasOwn(definitions, key) ? structuredClone(definitions[key]) : null;
 function baseline(key) {
   const defaults = definition(key)?.defaults;
@@ -80,10 +75,32 @@ function baseline(key) {
   if (definitions[key].pillarSlug) defaults.headerPhoto = slots[`our-work-${key}`].photo;
   return defaults;
 }
-const history = (key) => Object.hasOwn(definitions, key) ? structuredClone(revisions[key]) : null;
-const revision = (key, version) => history(key)?.find((item) => item.version === Number(version)) || null;
-const latest = (key) => history(key)?.at(-1) || null;
-const list = () => Object.keys(definitions).map((key) => ({ key, ...definition(key), latest: latest(key) }));
+
+const BASELINE_NOTE = 'Imported from the current website';
+
+/** Saves the current website as version 1 the first time a page is opened. */
+async function ensureBaseline(key) {
+  await db('site_page_revision')
+    .insert({ page_key: key, version: 1, content: JSON.stringify(definitions[key].defaults), change_note: BASELINE_NOTE })
+    .onConflict(['page_key', 'version']).ignore();
+}
+
+const toRevision = (row) => ({
+  version: row.version, content: row.content, author: row.author_name || (row.author_staff_id ? 'Unknown' : 'Website baseline'),
+  createdAt: row.created_at, changeNote: row.change_note || '',
+});
+
+/** Every version of a page, oldest first. */
+async function history(key) {
+  if (!Object.hasOwn(definitions, key)) return null;
+  await ensureBaseline(key);
+  const rows = await db('site_page_revision as r').leftJoin('staff_user as s', 's.staff_id', 'r.author_staff_id')
+    .where('r.page_key', key).orderBy('r.version').select('r.*', 's.name as author_name');
+  return rows.map(toRevision);
+}
+const revision = async (key, version) => (await history(key))?.find((item) => item.version === Number(version)) || null;
+const latest = async (key) => (await history(key))?.at(-1) || null;
+const list = () => Promise.all(Object.keys(definitions).map(async (key) => ({ key, ...definition(key), latest: await latest(key) })));
 const photoOptions = () => Object.keys(photos).filter((key) => getPhoto(key)).map((key) => ({ value: key, label: photos[key].caption || key }));
 
 function validate(key, body) {
@@ -115,16 +132,25 @@ function validate(key, body) {
   return { values, errors, changeNote };
 }
 
-function save(key, body, author) {
+/** Saves a new version. `baseVersion` must still be the latest, or nothing is saved. */
+async function save(key, body, authorStaffId) {
   const result = validate(key, body);
   if (!result) return { status: 404 };
-  if (!Number.isSafeInteger(Number(body.baseVersion)) || Number(body.baseVersion) !== latest(key).version) {
-    return { ...result, status: 409, conflict: 'Another draft was saved since you opened this page. Copy your edits before reloading the latest draft.' };
-  }
+  const current = await latest(key);
+  const conflict = { ...result, status: 409, conflict: 'Another draft was saved since you opened this page. Copy your edits before reloading the latest draft.' };
+  if (!Number.isSafeInteger(Number(body.baseVersion)) || Number(body.baseVersion) !== current.version) return conflict;
   if (Object.keys(result.errors).length) return { ...result, status: 422 };
-  const item = { version: latest(key).version + 1, content: result.values, author, createdAt: new Date().toISOString(), changeNote: result.changeNote };
-  revisions[key].push(structuredClone(item));
-  return { status: 200, revision: structuredClone(item) };
+  try {
+    await db('site_page_revision').insert({
+      page_key: key, version: current.version + 1, content: JSON.stringify(result.values),
+      author_staff_id: authorStaffId, change_note: result.changeNote || null,
+    });
+  } catch (error) {
+    // Someone else saved the same version a moment ago.
+    if (error.code === '23505') return conflict;
+    throw error;
+  }
+  return { status: 200, revision: await revision(key, current.version + 1) };
 }
 
-module.exports = { definition, baseline, history, revision, latest, list, photoOptions, validate, save, reset };
+module.exports = { definition, baseline, history, revision, latest, list, photoOptions, validate, save };

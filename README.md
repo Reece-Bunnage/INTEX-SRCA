@@ -1,6 +1,6 @@
 # SRCA website
 
-Public website for **Solomon Rise & Care Association (SRCA)**, a nonprofit supporting communities in the Solomon Islands through education, basic human needs (clean water and shelter) and job creation.
+Public website and staff office for **Solomon Rise & Care Association (SRCA)**, a nonprofit supporting communities in the Solomon Islands through education, basic human needs (clean water and shelter) and job creation.
 
 Stack: **PostgreSQL · Express · Node** with EJS templates, Bootstrap 5 and plain CSS design tokens. The visual style is **Design 1, "Island journal"** (forest green, cream and terracotta), chosen in the Figma evaluation.
 
@@ -9,12 +9,68 @@ Stack: **PostgreSQL · Express · Node** with EJS templates, Bootstrap 5 and pla
 ```bash
 npm install
 npm run dev      # http://localhost:3000, restarts when files change
-npm test         # route, form and data tests (node:test, no extra deps)
+npm test         # every test, against a local test database (see below)
 npm run photos   # resize photos in photos/originals/ into public/img/photos/
 npm start        # production-style start
+npm run staff:create -- --name "Grace T." --email grace@example.org --role admin
+npm run stories:import   # copy the public stories into the database (once)
 ```
 
-Requires Node 20 or newer. Set `PORT` to change the port.
+Requires Node 20 or newer and the PostgreSQL settings in `.env` (`DB_HOST`,
+`DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL`, `DB_SSL_CA_FILE`,
+`DB_SSL_SERVERNAME`, or one `DATABASE_URL`). Set `PORT` to change the port.
+
+## Database
+
+The site uses the AWS Aurora PostgreSQL database `srca_db`, connecting as
+`srca_app`. [docs/database/current-live-schema.md](docs/database/current-live-schema.md)
+is a snapshot of its tables and of what `srca_app` may do.
+
+**In PostgreSQL:**
+
+| Area | Tables | Code |
+| --- | --- | --- |
+| Public inquiry form | `contact`, `organization`, `inquiry`, `inquiry_pillar`, `inquiry_support` | `data/inquiries.js` |
+| Staff accounts and sign-in | `staff_user`, `staff_role`, `staff_work_assignment`, `staff_session` | `data/staff.js`, `lib/staff-session.js` |
+| Forms inbox and contacts | the inquiry tables plus `inquiry_note`, `inquiry_journey_event` | `data/supporters.js` |
+| Office history lines | `audit_event` | `data/audit.js` |
+| Website editor drafts | `site_page_revision` | `data/site-pages.js` |
+| Stories and consent | `story`, `story_revision`, `consent_record` | `data/stories.js` |
+
+**Still in server memory** (lost on restart), because there are no tables for
+them yet: field work records and their photos, the email outbox (nothing is
+sent), withdrawal requests, site photo withdrawals and university project
+applications (`data/office-demo.js`, `data/university-projects.js`). Field
+records start with fictional examples credited to fictional workers by name.
+
+**Migrations** are plain SQL in `sql/migrations/`, run in order by the schema
+owner. `007_office_on_database.sql` moves the office onto the database: it seeds
+the four staff roles, adds the columns and two small tables the office needs,
+and grants `srca_app` the access it uses. It only adds things, runs in one
+transaction and is safe to run twice. After it runs:
+
+1. `npm run staff:create -- --name "..." --email ... --role admin` adds the first
+   administrator (the password is typed at a hidden prompt). Administrators add
+   everyone else under **Staff accounts** in the office.
+2. `npm run stories:import` copies the public success stories from
+   `data/content.js` into the database, so the Our Work pages keep showing them.
+
+`university_application` (migration 003) is no longer used: University Projects
+now asks teams to email their pitch.
+
+### Running the tests
+
+Tests need a local PostgreSQL database whose name ends in `_test`; they rebuild
+it from `sql/test/base-schema.sql` (the AWS schema before migration 001) plus
+every migration, then connect as `srca_app`, so a missing grant fails a test.
+Fictional test data is in `test/fixtures/office.js`. Tests never connect to AWS.
+
+```bash
+createdb srca_test   # once, as a PostgreSQL superuser
+# then in .env, or in your shell:
+TEST_DATABASE_URL=postgres://postgres:<password>@127.0.0.1:5432/srca_test
+npm test
+```
 
 ## Site map
 
@@ -47,24 +103,27 @@ The office uses the selected **Warm Professional** direction: the main site's fi
 
 Run `npm start` and open [Office design studio](http://localhost:3000/admin-designs.html) to compare three independent visual prototypes: **A — Warm professional**, **B — Compact operational**, and **C — Community-focused**. Each offers dashboard and inquiry views, fictional record details, search/status/queue filters, and a phone preview. The design switcher preserves the current view so you can compare the same task. Direct links use `?style=warm`, `?style=minimal`, or `?style=community`. These previews do not modify office records or save data; report, story and consent pages are layout samples.
 
-Run `npm start`, then open [the demo sign-in](http://localhost:3000/staff/sign-in). This is a frontend prototype built with Express 5, EJS, Bootstrap and plain JavaScript; it needs no database or external backend services. Staff data in `data/mock/` is **fictional** and separate from the UI.
+Run `npm start`, then open [staff sign-in](http://localhost:3000/staff/sign-in) and
+sign in with a staff account from the database. Passwords are checked against
+scrypt hashes; a session is a random token in an HttpOnly cookie, stored only as
+a SHA-256 hash in `staff_session`. Sessions end after 12 hours, after 2 hours
+idle, at sign-out, or when an administrator deactivates the account or sets a
+new password. Five wrong passwords lock an email for 15 minutes (kept in
+memory). Every office and field-work route checks the user's role on the
+server. Two-factor sign-in is not built yet.
 
-Use any nonempty password. Sign-in goes straight to your workspace; no two-factor code or setup is required. Accounts are defined in `data/mock/staff.js`:
+| Role | Can |
+| --- | --- |
+| Field worker | Add work records from a phone at `/work`, for the kinds of work they're assigned |
+| Staff viewer | Read the office, without private record evidence |
+| Staff editor | Check reports, manage contacts, stories and consent at `/office` |
+| Administrator | Everything editors can, plus staff accounts and CSV exports |
 
-| Demo account | Role | Notes |
-| --- | --- | --- |
-| `joseph.r@example.org` | Field worker | School payments and home visits; lands at `/work` |
-| `mary.a@example.org` | Field worker | Water stations and home visits |
-| `daniel.m@example.org` | Staff editor | Checks reports, manages supporters, stories and consent at `/office` |
-| `esther.l@example.org` | Staff viewer | Read-only office access, without private record evidence |
-| `grace.t@example.org` | Administrator | Includes staff management and CSV exports |
-| `samuel.k@example.org` | Field worker | Inactive account; cannot sign in |
+On field-work pages, **Demo testing controls** simulate **Phone has no internet** and **Next photo upload fails**, or clear phone data. Save only fictional information and test photos in field records.
 
-The prototype bar outside the product screen switches roles and resets server demo data. Field-worker controls simulate **Phone has no internet** and **Next photo upload fails**, or clear phone data. Resetting the server demo and clearing phone data are separate operations. Save only fictional information and test photos.
+Publishing a story puts its published version on its Our Work page, and the page checks the linked consent on every visit, so withdrawing consent takes the story down at once. Email appears in an outbox and is never sent. Unconfirmed support contact details remain placeholders.
 
-The demo supports phone drafts, queued records, receipt/photo upload, office review and change requests, supporter follow-up, story versions, consent and CSV exports. Sign-in, role checks, email, publishing and consent withdrawal are demonstrations only. Two-factor authentication is disabled for prototype login; retained MFA TODOs describe future integration work. Email appears in a demo outbox and is never sent. Publishing and withdrawal update office demo state; they do not change the public website. Unconfirmed support contact details remain placeholders.
-
-Changes are not saved permanently. Server demo state is shared by everyone on that server and resets on restart or **Reset demo data**. Phone records and photos use the browser's IndexedDB; uploaded photos are held as data URLs in server memory. The offline toggle simulates a lost connection, and real browser online/offline events are also handled. The field app (`/work`) is an installable web app: after one online visit it opens with no internet (a service worker scoped to `/work` keeps the pages and scripts), and records wait on the phone until it can send them. Sending happens while the app is open, not while it's closed. Real phones need HTTPS (or `localhost`) for the service worker, location and reliable UUID generation. See [docs/field-app.md](docs/field-app.md) for testing on a phone and what's still to do.
+Field records are not saved permanently: server demo state is shared by everyone on that server and resets on restart. Phone records and photos use the browser's IndexedDB; uploaded photos are held as data URLs in server memory. The offline toggle simulates a lost connection, and real browser online/offline events are also handled. The field app (`/work`) is an installable web app: after one online visit it opens with no internet (a service worker scoped to `/work` keeps the pages and scripts), and records wait on the phone until it can send them. Sending happens while the app is open, not while it's closed. Real phones need HTTPS (or `localhost`) for the service worker, location and reliable UUID generation. See [docs/field-app.md](docs/field-app.md) for testing on a phone and what's still to do.
 
 Existing `TODO:` markers identify the future integration work. Find the full list with:
 
@@ -102,10 +161,9 @@ statuses supply the initial stage without inventing milestone dates. An existing
 `Partner/Donor` status means **Agreed**, never confirmed payment. Stale next-step
 forms return 409 instead of overwriting another staff member's changes.
 Recording completion is manual bookkeeping: it does not process payments or
-send emails. Completed/closed inquiries leave active follow-up queues. Journey
-state and events remain temporary demo data, reset with the rest of the office;
-no database migrations are required yet. Persistent journey events will need
-database storage alongside the inquiry records later.
+send emails. Completed/closed inquiries leave active follow-up queues. Stages
+are saved on the inquiry (`journey_stage`, `journey_version`) and each change in
+`inquiry_journey_event`.
 
 The **Inquiries** tab (`/office/forms`) retains the category inbox for donors,
 funders, universities, businesses, volunteers, general inquiries and staff-added
@@ -115,7 +173,7 @@ and admins can export all inquiries as CSV.
 
 **Project applications** (`/office/forms/applications`) is a separate, read-only inbox for submissions from the existing University Project Board. Staff can search teams, filter by project and read applications. Scoring, approval, milestone funding and progress reports remain integration TODOs. Applications are held in the existing temporary public-project store until server restart; the office demo reset does not clear that separate store.
 
-Validation: all 74 automated tests pass, covering the public site, staff workspaces, field app install and photo upload, CMS, CRM and map. The field app's offline behaviour was also checked end to end in headless Chrome (see [docs/field-app.md](docs/field-app.md)). Map failure tests use DOM/Leaflet doubles to exercise offline mode, library errors, tile errors, timeouts, retries and manual fallback; they do not verify browser layout. The real-browser walkthrough is still pending because the browser access host was unavailable.
+Validation: all 84 automated tests pass against a local PostgreSQL 17 database built from the AWS schema and migrations, covering the public site, sign-in and sessions, staff workspaces, field app install and photo upload, CMS, CRM, stories, consent and map. The field app's offline behaviour was also checked end to end in headless Chrome (see [docs/field-app.md](docs/field-app.md)). Map failure tests use DOM/Leaflet doubles to exercise offline mode, library errors, tile errors, timeouts, retries and manual fallback; they do not verify browser layout. The real-browser walkthrough is still pending because the browser access host was unavailable.
 
 ## Website editor
 
@@ -131,10 +189,10 @@ the actual public template, browse earlier revisions, or restore one as a new
 draft. Viewers can inspect and preview but cannot save or restore. Stale saves
 return a conflict instead of overwriting another editor's work.
 
-Drafts are shared in-memory demo state: restarting the server or **Reset demo
-data** clears them. The public pages continue reading baseline content; there
-is no page publish endpoint. No database changes are required for this slice.
-The repository adapter is `data/site-pages.js`, the editor routes are
+Every saved draft is a row in `site_page_revision` (version 1 is the current
+website, saved the first time a page is opened). The public pages continue
+reading baseline content; there is no page publish endpoint yet.
+The repository is `data/site-pages.js`, the editor routes are
 `routes/site-editor.js`, and public/preview rendering share the page data
 builders in `routes/pages.js`. Preview responses use `no-store` and `noindex`.
 Approved section schemas and baseline copy live in `data/site-sections.js`;
@@ -147,8 +205,8 @@ editing explanatory copy does not change those records. Pillar goals and
 program descriptions can be edited for that page's draft.
 Photo choices come from the approved register and approval is rechecked while
 rendering; office-demo withdrawal integration is still pending, as on the
-existing public photo paths. Production use requires verified staff sessions,
-CSRF protection, persistent revisions, and consent withdrawal enforcement.
+existing public photo paths. Production use still requires CSRF protection and
+consent withdrawal enforcement for photos.
 
 Next: remaining page types and shared site settings, then the persistent
 publishing adapter and production access controls. Home section composition,
@@ -171,13 +229,20 @@ index.js                   Starts the server
 app.js                     Express setup: security headers, static files, view defaults, 404/500
 routes/pages.js            Home, About SRCA pages, Accountability, Privacy
 routes/inquiries.js        Get Involved, the three paths, Contact (one inquiry form)
-routes/university-projects.js  Project board and team applications
+routes/university-projects.js  The Anyone, Anywhere challenge
+routes/staff-auth.js       Staff sign-in and sign-out
+routes/office.js, crm.js, site-editor.js, work.js  The office and the field app
 lib/validation.js          Form validation and the shape of each stored record
+lib/staff-session.js       Staff sessions and role checks
+db/knex.js                 The PostgreSQL connection
 data/content.js            Site copy, grouped navigation, pillars, form options
 data/impact.js             Projects, businesses, DEMO approved entries, calculated results
 data/photos.js             Photo register with consent status
 data/university-projects.js  DEMO open problems; applications (in memory for now)
-data/inquiries.js          Inquiry storage: in memory for now, swap for PostgreSQL later
+data/inquiries.js          Saves public inquiries to PostgreSQL
+data/staff.js, supporters.js, stories.js, site-pages.js, audit.js  Office data in PostgreSQL
+data/office-demo.js        Field records, emails and requests still kept in memory
+sql/migrations/            Database changes, run in order by the schema owner
 views/pages/               One EJS template per page
 views/partials/            Header, footer, inquiry form, impact map, place card, shared sections
 public/css/tokens.css      Design tokens (colors, fonts, radius), mapped onto Bootstrap variables
@@ -186,7 +251,9 @@ public/js/                 Progressive enhancements: impact map, inquiry form (s
 public/img/                Illustrations, favicon, and photos/ (generated web copies)
 photos/originals/          Full-size original photos (not served publicly)
 scripts/optimize-photos.js Resize and compress photos for the web
-test/                      node:test suite
+scripts/create-staff.js    Add a staff account (the first administrator)
+scripts/import-stories.js  Copy the public stories into the database
+test/                      node:test suite; helpers/db.js builds the test database
 ```
 
 ## Conventions
@@ -199,7 +266,7 @@ test/                      node:test suite
 
 ## Next steps
 
-1. **PostgreSQL.** Add Knex and tables for inquiries, project applications, approved field entries, projects, businesses and the photo register. Rewrite the functions in `data/*.js`; routes and views don't change. PostgreSQL 15, 17 and 18 are already installed on the main dev machine (`C:\Program Files\PostgreSQL`).
+1. **PostgreSQL, the rest.** Field records and photos (with private file storage), the email outbox and sending, withdrawal requests, the photo register, projects, businesses and approved results still need tables. The proposal in `docs/database/README.md` covers them.
 2. **Admin site:** inquiry CRM, field-entry review, project-application scoring against a rubric, milestone funding and progress reports, and draft/publish content editing.
 3. **Mobile field-officer app** (offline save → sync → review) feeding the approved entries.
 4. Confirmed details from SRCA: contacts, leadership, legal registration, partners, financial statements, real business profiles and project photos.

@@ -1,13 +1,18 @@
-// Staff prototype: demo sign-in, role gating, field worker sync API, report
-// checking, CRM, stories and consent, exports and page weight.
+// Staff workspace: sign-in and sessions, role gating, field worker sync API,
+// report checking, forms and contacts, stories and consent, staff accounts,
+// exports and page weight.
 
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
+const { gzipSync } = require('node:zlib');
+const { resetDatabase, closeDatabase, sessionCookie, query, PASSWORD } = require('./helpers/db');
 const app = require('../app');
 const demo = require('../data/office-demo');
+const supporters = require('../data/supporters');
+const stories = require('../data/stories');
+const staff = require('../data/staff');
 const { can, PERMISSIONS } = require('../lib/permissions');
 const { toCsv } = require('../lib/csv');
-const { gzipSync } = require('node:zlib');
 
 let server;
 let baseUrl;
@@ -17,19 +22,17 @@ before(async () => {
   await new Promise((resolve) => server.once('listening', resolve));
   baseUrl = `http://127.0.0.1:${server.address().port}`;
 });
-after(() => server.close());
-beforeEach(() => demo.resetDemo());
+after(async () => {
+  server.close();
+  await closeDatabase();
+});
+beforeEach(async () => {
+  await resetDatabase({ office: true });
+  demo.resetDemo();
+});
 
 const cookieFrom = (res) => (res.headers.getSetCookie?.() || [res.headers.get('set-cookie')]).map((c) => c.split(';')[0]).join('; ');
-
-async function signInAs(role) {
-  const res = await fetch(`${baseUrl}/staff/demo/role`, {
-    method: 'POST', redirect: 'manual',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ role, next: '/office' }),
-  });
-  return cookieFrom(res);
-}
+const signInAs = (role) => sessionCookie(role);
 
 const get = (path, cookie) => fetch(baseUrl + path, { redirect: 'manual', headers: cookie ? { cookie } : {} });
 const post = (path, fields, cookie) => {
@@ -39,6 +42,7 @@ const post = (path, fields, cookie) => {
 };
 const postJson = (path, json, cookie) =>
   fetch(baseUrl + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(cookie ? { cookie } : {}) }, body: JSON.stringify(json) });
+const signIn = (email, password = PASSWORD) => post('/staff/sign-in', { email, password });
 // A photo as the phone sends it: the JPEG bytes, with who/what it shows in a header.
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
 const putPhoto = (recordId, photoId, cookie, { body = JPEG, info = { kind: 'receipt' }, type = 'image/jpeg' } = {}) =>
@@ -47,28 +51,33 @@ const putPhoto = (recordId, photoId, cookie, { body = JPEG, info = { kind: 'rece
     headers: { 'Content-Type': type, 'X-Photo-Info': encodeURIComponent(JSON.stringify(info)), ...(cookie ? { cookie } : {}) },
     body,
   });
+const storyId = async (slug) => (await query('SELECT story_id::int AS id FROM story WHERE slug = ?', [slug]))[0].id;
 
 // ---------------------------------------------------------------- Sign-in
 
-test('demo sign-in goes directly to work without a two-factor step', async () => {
-  let res = await post('/staff/sign-in', { email: 'nobody@example.org', password: 'x' });
+test('staff sign in with their password; wrong passwords and inactive accounts are refused', async () => {
+  let res = await signIn('nobody@example.org', 'x');
   assert.equal(res.status, 422);
   assert.match(await res.text(), /match an active staff account/);
 
-  res = await post('/staff/sign-in', { email: 'joseph.r@example.org', password: '' });
+  res = await signIn('joseph.r@example.org', 'not the right password');
+  assert.equal(res.status, 422);
+  assert.match(await res.text(), /match an active staff account/, 'same message as an unknown email');
+
+  res = await signIn('joseph.r@example.org', '');
   assert.equal(res.status, 422);
   assert.match(await res.text(), /Enter your password/);
 
-  for (const email of ['joseph.r@example.org', 'mary.a@example.org']) {
-    res = await post('/staff/sign-in', { email, password: 'anything' });
+  for (const email of ['joseph.r@example.org', 'MARY.A@example.org']) {
+    res = await signIn(email);
     assert.equal(res.status, 303);
     assert.equal(res.headers.get('location'), '/work?done=signed-in');
     assert.equal((await get('/work', cookieFrom(res))).status, 200);
   }
-  res = await post('/staff/sign-in', { email: 'daniel.m@example.org', password: 'anything' });
+  res = await signIn('daniel.m@example.org');
   assert.equal(res.headers.get('location'), '/office?done=signed-in');
-  res = await post('/staff/sign-in', { email: 'samuel.k@example.org', password: 'anything' });
-  assert.equal(res.status, 422);
+  assert.equal((await signIn('samuel.k@example.org')).status, 422, 'deactivated account');
+  assert.ok((await staff.getStaff(2)).lastSignIn, 'last sign-in recorded');
 
   for (const path of ['/staff/sign-in/code', '/staff/sign-in/setup', '/staff/sign-in/finish']) {
     assert.equal((await get(path)).headers.get('location'), '/staff/sign-in');
@@ -76,9 +85,48 @@ test('demo sign-in goes directly to work without a two-factor step', async () =>
   }
 });
 
+test('sessions: an HttpOnly cookie whose token the database stores only as a hash', async () => {
+  const res = await signIn('grace.t@example.org');
+  const header = res.headers.getSetCookie().find((cookie) => cookie.startsWith('srca_session='));
+  assert.match(header, /HttpOnly/);
+  assert.match(header, /SameSite=Lax/);
+  const cookie = cookieFrom(res);
+  const token = cookie.split('=')[1];
+  const rows = await query("SELECT encode(token_hash, 'hex') AS hash FROM staff_session WHERE staff_id = 1");
+  assert.equal(rows.length, 1);
+  assert.ok(!rows[0].hash.includes(Buffer.from(token).toString('hex')), 'the raw token is not stored');
+  assert.equal((await get('/office', cookie)).status, 200);
+
+  // A made-up or old demo cookie is not a session.
+  assert.equal((await get('/office', 'srca_session=made-up')).status, 303);
+  assert.equal((await get('/office', 'srca_demo_staff=1')).status, 303);
+
+  await post('/staff/sign-out', {}, cookie);
+  assert.equal((await query('SELECT count(*)::int AS n FROM staff_session WHERE staff_id = 1'))[0].n, 0);
+  assert.equal((await get('/office', cookie)).status, 303, 'signed out everywhere this cookie was used');
+});
+
+test('expired and idle sessions end', async () => {
+  const cookie = await signInAs('editor');
+  await query("UPDATE staff_session SET last_seen_at = now() - interval '3 hours'");
+  assert.equal((await get('/office', cookie)).status, 303, 'idle for over 2 hours');
+  const fresh = cookieFrom(await signIn('daniel.m@example.org'));
+  await query("UPDATE staff_session SET created_at = now() - interval '13 hours', expires_at = now() - interval '1 hour'");
+  assert.equal((await get('/office', fresh)).status, 303, 'past 12 hours');
+});
+
+test('five wrong passwords lock that email for a while', async () => {
+  // The lock is kept in server memory for the rest of this test run, so use an
+  // account no later test signs in to with a password.
+  for (let attempt = 0; attempt < 5; attempt += 1) await signIn('mary.a@example.org', 'wrong password!');
+  const locked = await signIn('mary.a@example.org');
+  assert.equal(locked.status, 422);
+  assert.match(await locked.text(), /Too many attempts/);
+  assert.equal((await signIn('daniel.m@example.org')).status, 303, 'other accounts are unaffected');
+});
+
 test('office admins can return from every field-work screen without changing accounts', async () => {
-  const login = await post('/staff/sign-in', { email: 'grace.t@example.org', password: 'anything' });
-  const admin = cookieFrom(login);
+  const admin = await signInAs('admin');
   const office = await get('/office', admin);
   assert.match(await office.text(), /href="\/work"/);
 
@@ -92,11 +140,14 @@ test('office admins can return from every field-work screen without changing acc
   assert.equal((await get('/office', admin)).status, 200, 'the same admin session still opens the office');
 });
 
-test('every staff page says it is a prototype with fictional data', async () => {
+test('the sign-in page has no demo accounts or role switcher', async () => {
   const page = await (await get('/staff/sign-in')).text();
   assert.ok(!page.includes('class="proto-bar"'), 'sign-in has no prototype banner');
-  assert.match(page, /Prototype sign-in: not secure/);
+  assert.doesNotMatch(page, /Prototype sign-in|any nonempty password|grace\.t@example\.org/);
   assert.match(page, /noindex/);
+  assert.equal((await post('/staff/demo/role', { role: 'admin' })).status, 404, 'the role switcher is gone');
+  const work = await (await get('/work', await signInAs('field_worker'))).text();
+  assert.doesNotMatch(work, /\/staff\/demo\/(role|reset)/);
 });
 
 // ------------------------------------------------------------ Permissions
@@ -139,6 +190,7 @@ test('viewers see records but not receipts or private evidence', async () => {
   assert.match(viewerPage, /only shown to staff who check reports/);
   const editorPage = await (await get(`/office/checks/${id}`, await signInAs('editor'))).text();
   assert.ok(editorPage.includes('demo-receipt.svg'));
+  assert.match(editorPage, /Joseph R\./, 'example records keep their fictional worker’s name');
 });
 
 // ---------------------------------------------------- Field worker sync API
@@ -162,6 +214,7 @@ test('a phone sends a record once, even when it retries', async () => {
   let res = await postJson('/work/demo-api/records', newRecord(), worker);
   assert.equal(res.status, 201);
   assert.equal((await res.json()).record.status, 'submitted');
+  assert.ok((await staff.getStaff(4)).lastPhoneContact, 'the phone’s last contact is saved');
 
   res = await postJson('/work/demo-api/records', newRecord(), worker); // same revision = a retry
   assert.equal(res.status, 200);
@@ -174,6 +227,7 @@ test('a phone sends a record once, even when it retries', async () => {
   const record = demo.getRecord(newRecord().id);
   assert.equal(record.photosReceived, 1);
   assert.equal(record.photos[0].kind, 'receipt');
+  assert.equal(record.worker.name, 'Joseph R.');
   assert.ok(record.photos[0].src.startsWith('data:image/jpeg;base64,/9j/'), 'the office can show the photo');
 });
 
@@ -188,7 +242,7 @@ test('photos are checked: JPEG only, size-limited, the worker’s own record onl
   assert.equal((await putPhoto(newRecord().id, photoId, worker, { body: tooBig })).status, 413);
   assert.equal((await putPhoto(newRecord().id, photoId, '')).status, 401, 'signed out');
   // Mary A. can't add photos to Joseph's record.
-  const mary = await post('/staff/sign-in', { email: 'mary.a@example.org', password: 'x' }).then(cookieFrom);
+  const mary = await sessionCookie(5);
   assert.equal((await putPhoto(newRecord().id, photoId, mary)).status, 403);
   assert.equal(demo.getRecord(newRecord().id).photosReceived, 0);
 });
@@ -268,14 +322,15 @@ test('checkers accept a report or ask for a change, and the worker sees it', asy
   assert.equal(res.status, 303);
   assert.match(res.headers.get('location'), new RegExp(`/office/checks/${second.id}\\?done=accepted`), 'goes to the next report');
   assert.equal(demo.getRecord(first.id).status, 'accepted');
+  assert.equal(demo.getRecord(first.id).reviewer.name, 'Daniel M.');
 
   res = await post(`/office/checks/${second.id}/request-change`, { note: '' }, editor);
   assert.equal(res.status, 422);
   assert.match(await res.text(), /Write what the worker needs to change/);
   await post(`/office/checks/${second.id}/request-change`, { note: 'Add the community name.' }, editor);
-  const forPhone = demo.recordsForWorker(second.workerId).find((r) => r.id === second.id);
-  assert.equal(forPhone.status, 'changes_requested');
-  assert.equal(forPhone.reviewNote, 'Add the community name.');
+  const changed = demo.getRecord(second.id);
+  assert.equal(changed.status, 'changes_requested');
+  assert.equal(changed.reviewNote, 'Add the community name.');
 
   assert.equal((await post(`/office/checks/${first.id}/accept`, {}, await signInAs('viewer'))).status, 403);
 });
@@ -284,8 +339,8 @@ test('checkers accept a report or ask for a change, and the worker sees it', asy
 
 test('Forms groups submissions and combines category, queue, pillar and support filters', async () => {
   const editor = await signInAs('editor');
-  const formList = async (query = '') => {
-    const res = await get(`/office/forms${query}`, editor);
+  const formList = async (search = '') => {
+    const res = await get(`/office/forms${search}`, editor);
     assert.equal(res.status, 200);
     return res.text();
   };
@@ -300,10 +355,10 @@ test('Forms groups submissions and combines category, queue, pillar and support 
   assert.deepEqual(ids(await formList('?category=giving&pillar=job-creation')), []);
   assert.match(await formList('?category=giving&pillar=job-creation'), /No submissions match/);
 
-  const { inquiry } = demo.createContact(2, { name: 'Fictional Added Contact', email: 'added@example.org', inquiryType: 'donor' });
+  const { inquiry } = await supporters.createContact(2, { name: 'Fictional Added Contact', email: 'added@example.org', inquiryType: 'donor' });
   assert.deepEqual(ids(await formList('?category=contacts')), [inquiry.id]);
   assert.ok(!ids(await formList('?category=giving')).includes(inquiry.id), 'staff contacts have their own category');
-  demo.updateInquiry(2, 108, { status: 'Closed' });
+  await supporters.updateInquiry(2, 108, { status: 'Closed' });
   assert.ok(!ids(await formList('?queue=due')).includes(108), 'closed submissions are excluded from the due queue');
   assert.deepEqual(ids(await formList('?queue=closed')), [108]);
 
@@ -333,18 +388,21 @@ test('Forms project inbox displays public applications safely and supports filte
   assert.equal((await get('/office/forms/applications', await signInAs('field_worker'))).status, 403);
 });
 
-test('a public inquiry appears in the CRM with demo emails', async () => {
+test('a public inquiry appears in the office from the database, with queued (not sent) emails', async () => {
   const res = await post('/get-involved', {
     inquiryType: 'other', name: 'Test Person', email: 'test.person@example.org', country: 'Fiji',
     pillars: 'education', supportType: 'not-sure', message: 'Hello there', consent: 'yes',
   });
   assert.equal(res.status, 303);
-  const inquiry = demo.listInquiries({ q: 'test.person' })[0];
+  const [inquiry] = await supporters.listInquiries({ q: 'test.person' });
   assert.ok(inquiry, 'in the CRM');
+  assert.equal(inquiry.contact.name, 'Test Person');
   const emails = demo.listEmails().filter((email) => email.relatedHref === `/office/supporters/${inquiry.id}`);
   assert.ok(emails.some((email) => email.kind === 'Acknowledgment' && email.to === 'test.person@example.org'));
-  assert.ok(emails.some((email) => email.kind === 'Staff notification'));
+  assert.ok(emails.some((email) => email.kind === 'Staff notification' && email.to === 'daniel.m@example.org'));
   assert.ok(!emails.find((email) => email.kind === 'Acknowledgment').body.includes('Hello there'), 'acknowledgment never echoes the message');
+  const page = await (await get(`/office/supporters/${inquiry.id}`, await signInAs('viewer'))).text();
+  assert.match(page, /Hello there/);
 });
 
 test('staff filter, assign, follow up, note, edit and delete', async () => {
@@ -355,20 +413,44 @@ test('staff filter, assign, follow up, note, edit and delete', async () => {
   assert.match(await (await get('/office/supporters?followUp=due', editor)).text(), /Rachel Hughes/);
 
   await post('/office/supporters/103/update', { status: 'Contacted', assignedTo: '1', followUpOn: '2027-01-10', followUpNote: 'Send project brief' }, editor);
-  const inquiry = demo.getInquiry(103);
+  const inquiry = await supporters.getInquiry(103);
   assert.equal(inquiry.status, 'Contacted');
   assert.equal(inquiry.assignee.name, 'Grace T.');
-  assert.ok(inquiry.history.some((entry) => entry.summary === 'Assigned to Grace T.'));
+  assert.equal(inquiry.followUpOn, '2027-01-10', 'dates stay as typed, never shifted by a time zone');
+  assert.equal(inquiry.followUpNote, 'Send project brief');
+  assert.ok(inquiry.history.some((entry) => entry.summary === 'Assigned to Grace T.' && entry.authorName === 'Daniel M.'));
   assert.ok(demo.listEmails().some((email) => email.to === 'grace.t@example.org' && email.kind === 'Staff notification'));
 
   assert.equal((await post('/office/supporters/103/notes', { note: '' }, editor)).status, 422);
   await post('/office/supporters/103/notes', { note: 'Called Tom.' }, editor);
-  assert.ok(demo.getInquiry(103).notes.some((note) => note.body === 'Called Tom.'));
+  assert.ok((await supporters.getInquiry(103)).notes.some((note) => note.body === 'Called Tom.' && note.authorName === 'Daniel M.'));
 
   assert.equal((await post('/office/supporters/103/contact', { name: '', email: 'bad' }, editor)).status, 422);
+  const taken = await post('/office/supporters/103/contact', { name: 'Tom Becker', email: 'ANNA.LIU@example.org' }, editor);
+  assert.equal(taken.status, 422);
+  assert.match(await taken.text(), /Another contact already has this email address/);
   assert.equal((await post('/office/supporters/103/delete-contact', {}, editor)).status, 403, 'editors cannot delete');
   await post('/office/supporters/103/delete-contact', {}, await signInAs('admin'));
-  assert.equal(demo.getInquiry(103), null);
+  assert.equal(await supporters.getInquiry(103), null);
+  assert.equal((await query('SELECT count(*)::int AS n FROM inquiry_note WHERE inquiry_id = 103'))[0].n, 0, 'notes are erased too');
+  const deletion = await query("SELECT summary FROM audit_event WHERE record_type = 'contact'");
+  assert.deepEqual(deletion.map((row) => row.summary), ['Deleted a contact and their messages'], 'history keeps no personal details');
+});
+
+test('staff add contacts with an email address no other contact has', async () => {
+  const editor = await signInAs('editor');
+  let res = await post('/office/supporters', { name: 'Phone Only', phone: '+677 555 0100' }, editor);
+  assert.equal(res.status, 422);
+  assert.match(await res.text(), /Enter their email address/);
+  res = await post('/office/supporters', { name: 'Duplicate', email: 'Rachel.Hughes@example.org' }, editor);
+  assert.match(await res.text(), /Another contact already has this email address/);
+  res = await post('/office/supporters', { name: 'New Partner', email: 'partner@example.org', organization: 'Partner Co', inquiryType: 'business', newsletter: 'yes' }, editor);
+  assert.equal(res.status, 303);
+  const [added] = await supporters.listInquiries({ q: 'partner@example.org' });
+  assert.equal(added.sourcePage, 'Added by staff');
+  assert.equal(added.assignee.name, 'Daniel M.');
+  assert.equal(added.contact.organization, 'Partner Co');
+  assert.equal(added.contact.newsletter, true);
 });
 
 // ------------------------------------------------------ Stories and consent
@@ -385,72 +467,125 @@ test('stories keep every version; publishing checks consent', async () => {
   await post(`/office/stories/${id}`, { title: 'Named story', pillar: 'education', body: 'Text', personLabel: 'Ruth', consentId: '2' }, editor);
   assert.match(await (await post(`/office/stories/${id}/publish`, {}, editor)).text(), /doesn’t cover using their name/);
 
-  await post(`/office/stories/${id}`, { title: 'Anonymous story', pillar: 'education', body: 'Text', consentId: '2', changeNote: 'Removed name' }, editor);
+  await post(`/office/stories/${id}`, { title: 'Anonymous story', pillar: 'education', body: 'First paragraph.\n\nSecond paragraph.', consentId: '2', changeNote: 'Removed name' }, editor);
   res = await post(`/office/stories/${id}/publish`, {}, editor);
   assert.equal(res.status, 303);
-  const story = demo.getStory(id);
+  const story = await stories.getStory(id);
   assert.equal(story.versions.length, 3);
   assert.equal(story.status.label, 'Published');
+  assert.equal(story.publishedBy, 2);
+
+  const pillarPage = await (await get('/our-work/education')).text();
+  assert.match(pillarPage, /Anonymous story/, 'published stories appear on the public pillar page');
+  assert.match(pillarPage, /<p>Second paragraph\.<\/p>/, 'blank lines separate paragraphs');
 
   await post(`/office/stories/${id}/restore/1`, {}, editor);
-  assert.equal(demo.getStory(id).latest.changeNote, 'Restored from version 1');
-  assert.equal(demo.getStory(id).status.label, 'Published · has unpublished changes');
+  assert.equal((await stories.getStory(id)).latest.changeNote, 'Restored from version 1');
+  assert.equal((await stories.getStory(id)).status.label, 'Published · has unpublished changes');
+  assert.match(await (await get('/our-work/education')).text(), /Anonymous story/, 'the published version stays until the next publish');
 
   const preview = await (await get(`/office/stories/${id}/preview?version=1`, editor)).text();
   assert.match(preview, /Preview of “Named story” \(not published\)/);
   assert.match(preview, /id="preview-story"/);
+
+  await post(`/office/stories/${id}/unpublish`, {}, editor);
+  assert.doesNotMatch(await (await get('/our-work/education')).text(), /Anonymous story/);
 });
 
-test('withdrawing consent takes dependent stories off the site', async () => {
+test('withdrawing consent takes dependent stories off the public site at once', async () => {
   const editor = await signInAs('editor');
-  assert.equal(demo.getStory(4).isLive, true);
+  const id = await storyId('agnes-water-at-home');
+  assert.equal((await stories.getStory(id)).isLive, true);
+  assert.match(await (await get('/our-work/basic-needs')).text(), /Water at home for Agnes’s family/);
+
   await post('/office/consent/1/withdraw', { reason: 'Asked by phone' }, editor);
-  assert.equal(demo.getStory(4).isLive, false);
-  assert.equal(demo.getStory(4).status.label, 'Off the site: consent withdrawn');
-  assert.match(demo.getStory(4).publishProblem, /withdrew consent/);
+  const story = await stories.getStory(id);
+  assert.equal(story.isLive, false);
+  assert.equal(story.status.label, 'Off the site: consent withdrawn');
+  assert.match(story.publishProblem, /withdrew consent/);
+  assert.doesNotMatch(await (await get('/our-work/basic-needs')).text(), /Agnes/);
+  assert.ok(story.history.some((entry) => entry.summary === 'Taken off the site: Agnes N. withdrew consent'));
 });
 
-test('consent for a child needs a guardian; requests can be handled', async () => {
+test('the consent register is saved, and a child needs a guardian', async () => {
   const editor = await signInAs('editor');
-  const res = await post('/office/consent', { subjectName: 'Child A', subjectIsChild: 'yes', givenBy: 'Parent', method: 'Signed form', covers: 'story', givenOn: '2026-11-01' }, editor);
+  let res = await post('/office/consent', { subjectName: 'Child A', subjectIsChild: 'yes', givenBy: 'Parent', method: 'Signed form', covers: 'story', givenOn: '2026-11-01' }, editor);
   assert.equal(res.status, 422);
   assert.match(await res.text(), /A child needs a parent or guardian’s consent/);
 
-  const open = demo.listWithdrawalRequests().find((request) => request.status === 'open');
+  res = await post('/office/consent', { subjectName: 'Child A', subjectIsChild: 'yes', guardianName: 'Parent A', givenBy: 'Parent A (mother)', method: 'Signed form', covers: ['story', 'photo'], givenOn: '2026-11-01' }, editor);
+  assert.equal(res.status, 303);
+  const saved = (await stories.listConsents()).find((consent) => consent.subjectName === 'Child A');
+  assert.equal(saved.guardianName, 'Parent A');
+  assert.deepEqual(saved.covers, { photo: true, story: true, name: false });
+  assert.equal(saved.givenOn, '2026-11-01');
+  assert.equal(saved.recordedByName, 'Daniel M.');
+
+  const open = (await demo.listWithdrawalRequests()).find((request) => request.status === 'open');
   await post(`/office/consent/requests/${open.id}`, { outcome: 'withdrawn', note: 'Photo removed' }, editor);
-  assert.equal(demo.listWithdrawalRequests().find((r) => r.id === open.id).status, 'withdrawn');
+  assert.equal((await demo.listWithdrawalRequests()).find((r) => r.id === open.id).status, 'withdrawn');
   assert.ok(demo.listEmails().some((email) => email.to === open.email && email.kind === 'Withdrawal outcome'));
 });
 
 // --------------------------------------------------------- Staff, exports
 
-test('admins manage staff, but never remove the last administrator', async () => {
+test('admins add staff with a password, and never remove the last administrator', async () => {
   const admin = await signInAs('admin');
-  let res = await post('/office/staff', { name: 'New Worker', email: 'new.worker@example.org', role: 'field_worker' }, admin);
+  let res = await post('/office/staff', { name: 'New Worker', email: 'new.worker@example.org', role: 'field_worker', password: 'long enough password' }, admin);
   assert.match(await res.text(), /Choose at least one kind of work/);
-  await post('/office/staff', { name: 'New Worker', email: 'new.worker@example.org', role: 'field_worker', assignedKinds: 'home_visit' }, admin);
-  assert.equal(demo.staffByEmail('new.worker@example.org').active, true);
+  res = await post('/office/staff', { name: 'New Worker', email: 'new.worker@example.org', role: 'field_worker', assignedKinds: 'home_visit', password: 'short' }, admin);
+  assert.match(await res.text(), /Use at least 12 characters/);
+  res = await post('/office/staff', { name: 'New Worker', email: 'GRACE.T@example.org', role: 'viewer', password: 'long enough password' }, admin);
+  assert.match(await res.text(), /Someone already has an account with this email/);
+  await post('/office/staff', { name: 'New Worker', email: 'new.worker@example.org', role: 'field_worker', assignedKinds: 'home_visit', password: 'long enough password' }, admin);
+  const added = await staff.staffByEmail('new.worker@example.org');
+  assert.equal(added.active, true);
+  assert.deepEqual(added.assignedKinds, ['home_visit']);
+  assert.equal((await signIn('new.worker@example.org', 'long enough password')).headers.get('location'), '/work?done=signed-in');
+  const [{ hash }] = await query("SELECT password_hash AS hash FROM staff_user WHERE email = 'new.worker@example.org'");
+  assert.match(hash, /^scrypt\$/, 'only a hash is stored');
+
   const staffPage = await (await get('/office/staff', admin)).text();
   assert.doesNotMatch(staffPage, /two-step|recovery codes|reset-mfa/i);
   assert.equal((await post('/office/staff/4/reset-mfa', {}, admin)).status, 404);
   const staffCsv = await (await get('/office/exports/staff.csv', admin)).text();
-  assert.doesNotMatch(staffCsv, /two-step/i);
+  assert.doesNotMatch(staffCsv, /two-step|scrypt/i);
 
   res = await post('/office/staff/1', { role: 'viewer' }, admin);
   assert.match(res.headers.get('location'), /done=last-admin/);
-  assert.equal(demo.getStaff(1).role, 'admin');
+  assert.equal((await staff.getStaff(1)).role, 'admin');
+  res = await post('/office/staff/1', { active: 'no' }, admin);
+  assert.match(res.headers.get('location'), /done=last-admin/);
 });
 
-test('CSV exports are admin-only, labelled demo, and safe from formula injection', async () => {
+test('deactivating an account or setting a new password signs that person out', async () => {
+  const admin = await signInAs('admin');
+  const editor = await signInAs('editor');
+  await post('/office/staff/2', { active: 'no' }, admin);
+  assert.equal((await get('/office', editor)).status, 303);
+  assert.equal((await signIn('daniel.m@example.org')).status, 422);
+  await post('/office/staff/2', { active: 'yes' }, admin);
+
+  const viewer = await signInAs('viewer');
+  assert.equal((await post('/office/staff/3/password', { password: 'short' }, admin)).status, 422);
+  await post('/office/staff/3/password', { password: 'a brand new password' }, admin);
+  assert.equal((await get('/office', viewer)).status, 303, 'old session ended');
+  assert.equal((await signIn('esther.l@example.org')).status, 422, 'old password no longer works');
+  assert.equal((await signIn('esther.l@example.org', 'a brand new password')).status, 303);
+});
+
+test('CSV exports are admin-only, read the database, and are safe from formula injection', async () => {
   const res = await get('/office/exports/supporters.csv', await signInAs('admin'));
   assert.equal(res.status, 200);
   assert.match(res.headers.get('content-type'), /text\/csv/);
-  assert.match(res.headers.get('content-disposition'), /srca-DEMO-supporters-/);
+  assert.match(res.headers.get('content-disposition'), /srca-supporters-/);
   const bytes = Buffer.from(await res.arrayBuffer());
   assert.deepEqual(bytes.subarray(0, 3), Buffer.from([0xef, 0xbb, 0xbf]));
   const csv = bytes.toString('utf8');
-  assert.match(csv, /^\uFEFF?Received,Name,Email/);
+  assert.match(csv, /^﻿?Received,Name,Email/);
   assert.match(csv, /Rachel Hughes/);
+  const records = await get('/office/exports/records.csv', await signInAs('admin'));
+  assert.match(records.headers.get('content-disposition'), /srca-DEMO-records-/, 'field records are still examples');
   assert.equal(toCsv([{ a: '=HYPERLINK("x")' }], [{ header: 'A', value: (r) => r.a }]).split('\r\n')[1], `"'=HYPERLINK(""x"")"`);
 });
 
