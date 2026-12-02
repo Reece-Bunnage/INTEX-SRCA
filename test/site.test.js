@@ -52,8 +52,8 @@ const validInquiry = (overrides = {}) => ({
 test('every public page renders with the shared header and grouped menu', async () => {
   const pages = [
     '/', '/about', '/our-work', '/our-work/education', '/our-work/basic-needs', '/our-work/job-creation',
-    '/impact', '/get-involved', '/get-involved/donors', '/get-involved/universities',
-    '/get-involved/businesses', '/university-projects', '/university-projects/water-station-repair-reports',
+    '/impact', '/get-involved', '/get-involved?type=donor&support=financial', '/get-involved/universities',
+    '/get-involved?type=business&support=partnership', '/university-projects', '/university-projects/water-station-repair-reports',
     '/accountability', '/contact', '/privacy',
   ];
   for (const path of pages) {
@@ -72,7 +72,7 @@ test('the menu and footer mark the current page', async () => {
   assert.match(page, /href="\/our-work"[^>]*aria-current="page"/);
 });
 
-test('home shows the interactive map, headline results and both groups', async () => {
+test('home shows the interactive map, headline results and the About SR&C group', async () => {
   const page = await html('/');
   assert.ok(page.includes('data-impact-map'), 'interactive map');
   for (const place of impact.getPlaces()) {
@@ -82,10 +82,13 @@ test('home shows the interactive map, headline results and both groups', async (
   assert.ok(page.includes('From SR&amp;C’s approved program reports.'), 'source of the results');
   const strip = page.slice(page.indexOf('class="results-strip"'), page.indexOf('results-strip__meta'));
   assert.ok(!strip.includes('Demo data'), 'real results are not labelled as demo');
-  for (const href of ['/about', '/our-work/education', '/our-work#our-businesses', '/impact', '/get-involved/donors',
-    '/get-involved/universities', '/get-involved/businesses', '/university-projects', '/accountability']) {
+  for (const href of ['/about', '/our-work/education', '/our-work#our-businesses', '/impact']) {
     assert.ok(page.includes(`href="${href}"`), `home links to ${href}`);
   }
+  assert.ok(!page.includes('Find the path that fits you.'), 'Get Involved panel removed from home');
+  assert.ok(page.includes('From patched iron to a safe, raised home.'), 'real success story');
+  assert.ok(page.includes('home-repair-before-640.jpg') && page.includes('home-repair-after-640.jpg'), 'before and after photos');
+  assert.ok(!page.includes('Demo story'), 'home story is not fictional');
   assert.ok(page.includes('Our mission:'), 'mission');
 });
 
@@ -141,7 +144,7 @@ test('photo slots show their photo, or a labelled placeholder when empty', async
   try {
     const home = await html('/');
     assert.ok(home.includes('Photo to be added'), 'hero placeholder');
-    assert.ok(home.includes('No children’s faces.'), 'placeholder says what fits');
+    assert.ok(home.includes('a community scene'), 'placeholder says what fits');
   } finally {
     slots['home-hero'].photo = original;
   }
@@ -172,73 +175,110 @@ test('photos appear only while their consent is approved', async () => {
   }
 });
 
-test('a photo showing children never appears, even if approved', async () => {
+test('a photo showing children appears only with guardian consent', async () => {
   const photo = photos['office-team'];
+  const { consent } = photo;
   photo.includesChildren = true;
   try {
-    assert.ok(!(await html('/about')).includes('office-team'));
+    assert.ok(!(await html('/about')).includes('office-team'), 'hidden without guardian consent');
+    photo.consent = { ...consent, guardianConsent: true };
+    assert.ok((await html('/about')).includes('office-team'), 'shown with guardian consent');
   } finally {
     photo.includesChildren = false;
+    photo.consent = consent;
   }
 });
 
-test('every published photo file is registered and shows no children', () => {
+test('every published photo file is registered, and any showing children has guardian consent', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const dir = path.join(__dirname, '..', 'public', 'img', 'photos');
   for (const file of fs.readdirSync(dir)) {
     const name = file.replace(/-\d+\.jpg$/, '');
     assert.ok(photos[name], `${file} is in the photo register`);
-    assert.equal(photos[name].includesChildren, false, `${file} shows no children`);
+    if (photos[name].includesChildren) {
+      assert.equal(photos[name].consent.guardianConsent, true, `${file} shows children: guardian consent recorded`);
+    }
   }
 });
 
-test('pillar pages show approved pillar photos, then placeholders', async () => {
+test('pillar pages show approved pillar photos, including ones shared with another pillar', async () => {
   const basicNeeds = await html('/our-work/basic-needs');
   assert.ok(basicNeeds.includes('/img/photos/home-repair-before-640.jpg'), 'before photo');
   assert.ok(basicNeeds.includes('/img/photos/home-repair-after-1280.jpg 960w'), 'real width in srcset');
 
   const education = await html('/our-work/education');
-  assert.equal((education.match(/>Photo to be added</g) || []).length, 2, 'two placeholders when no photos yet');
+  assert.ok(education.includes('/img/photos/children-boat-beach-640.jpg'), 'education gallery photo');
+  assert.ok(education.includes('/img/photos/children-hammock-640.jpg'), 'header uses the Our Work card photo');
+  assert.equal((education.match(/>Photo to be added</g) || []).length, 0, 'no empty photo slots');
 });
 
 // ------------------------------------------------------------ Inquiries
 
-test('each path ends at the inquiry form with the inquiry type filled in', async () => {
-  const expected = { donors: 'donor', universities: 'university', businesses: 'business' };
-  for (const [slug, type] of Object.entries(expected)) {
-    const page = await html(`/get-involved/${slug}`);
-    assert.match(page, new RegExp(`action="/get-involved/${slug}"`), `${slug} posts to its own page`);
-    assert.match(page, new RegExp(`<option value="${type}" selected>`), `${slug} inquiry type`);
-    assert.ok(page.includes('Filled in for you.'), `${slug} explains the pre-fill`);
+test('legacy donor and business pages redirect to the current prefilled inquiry form', async () => {
+  for (const [slug, type, support] of [['donors', 'donor', 'financial'], ['businesses', 'business', 'partnership']]) {
+    const res = await get(`/get-involved/${slug}`);
+    assert.equal(res.status, 301);
+    assert.equal(res.headers.get('location'), `/get-involved?type=${type}&support=${support}#inquiry`);
+    const page = await html(res.headers.get('location'));
+    assert.match(page, /action="\/get-involved"/);
+    assert.ok(page.includes(`name="inquiryType" value="${type}"`));
+    assert.ok(page.includes(`<option value="${support}" selected>`));
+    assert.match(page, /id="inquiry"/);
+    assert.ok(!page.includes('id="f-university"'), 'university fields left out');
+    if (support === 'financial') assert.match(page, /data-show-when="supportType:financial"\s*>/, 'giving range shown for financial gifts');
+    const equipment = await get(`/get-involved/${slug}?support=equipment`);
+    assert.equal(equipment.headers.get('location'), `/get-involved?type=${type}&support=equipment#inquiry`);
+    const invalidSupport = await get(`/get-involved/${slug}?support=invalid`);
+    assert.equal(invalidSupport.headers.get('location'), res.headers.get('location'));
+
+    const invalidPost = await post(`/get-involved/${slug}`, { inquiryType: type, name: 'Kept Name' });
+    assert.equal(invalidPost.status, 422);
+    const errorsPage = await invalidPost.text();
+    assert.match(errorsPage, /action="\/get-involved"/);
+    assert.match(errorsPage, /id="f-name"[^>]*value="Kept Name"/);
+    const saved = await post(`/get-involved/${slug}`, validInquiry({ inquiryType: type, supportType: support, organization: 'Example Company' }));
+    assert.equal(saved.status, 303, 'previously opened forms can still submit');
+    assert.equal((await inquiries.listInquiries()).at(-1).sourcePage, `/get-involved/${slug}`);
   }
-  const university = await html('/get-involved/universities');
-  assert.match(university, /data-show-when="inquiryType:university"\s*>/, 'university fields shown');
-  const donor = await html('/get-involved/donors');
-  assert.match(donor, /data-show-when="inquiryType:donor,funder"\s*>/, 'giving range shown for donors');
-  assert.match(donor, /data-show-when="inquiryType:university" hidden disabled/, 'university fields hidden');
+});
+
+test('university inquiry page retains its form and university fields', async () => {
+  const res = await get('/get-involved/universities');
+  assert.equal(res.status, 200);
+  const page = await res.text();
+  assert.match(page, /action="\/get-involved\/universities"/);
+  assert.match(page, /name="inquiryType" value="university"/);
+  assert.match(page, /id="f-university"/);
+  assert.match(page, /id="f-program"/);
+  assert.match(page, /data-show-when="supportType:financial" hidden disabled/, 'giving range hidden');
 });
 
 test('other ways in pre-fill the general form from the link', async () => {
   const page = await html('/get-involved?type=funder&support=financial');
-  assert.match(page, /<option value="funder" selected>/);
+  assert.match(page, /name="inquiryType" value="funder"/);
   assert.match(page, /<option value="financial" selected>/);
 });
 
-test('the inquiry form requires the brief’s fields and keeps what was typed', async () => {
+test('the inquiry form requires the current form’s fields and keeps what was typed', async () => {
   const res = await post('/get-involved', { name: 'Sam', email: 'not-an-email' });
   assert.equal(res.status, 422);
   const page = await res.text();
   for (const message of [
-    'Choose who you’re getting in touch as.',
     'Enter an email address like name@example.com.',
-    'Enter your country, and state or province if you have one.',
-    'Choose at least one area, or “Not sure yet”.',
     'Choose the kind of support you have in mind.',
     'Write a short message so we know how to help.',
     'Tick this box so we have permission to reply to you.',
   ]) {
     assert.ok(page.includes(message), message);
+  }
+  // Optional since the form redesign: who you are (defaults to 'other'), country and areas of interest.
+  for (const message of [
+    'Choose who you’re getting in touch as.',
+    'Enter your country, and state or province if you have one.',
+    'Choose at least one area, or “Not sure yet”.',
+  ]) {
+    assert.ok(!page.includes(message), `no longer required: ${message}`);
   }
   assert.match(page, /id="f-name"[^>]*value="Sam"/);
 });
@@ -271,14 +311,14 @@ test('a valid path inquiry is stored with its fields and source page', async () 
   assert.equal(saved.sourcePage, '/get-involved/universities');
   assert.equal(saved.inquiryType, 'university');
   assert.equal(saved.university, 'Example University');
-  assert.equal(saved.givingRange, null, 'giving range only for donors and funders');
+  assert.equal(saved.givingRange, null, 'giving range only for financial gifts');
   assert.deepEqual(saved.pillars, ['education', 'job-creation']);
   assert.equal(saved.status, 'New');
 });
 
 test('Contact uses the same inquiry form', async () => {
   const page = await html('/contact');
-  assert.match(page, /<option value="other" selected>/);
+  assert.match(page, /name="inquiryType" value="other"/);
   const res = await post('/contact', validInquiry({ inquiryType: 'other', supportType: 'not-sure', pillars: 'not-sure' }));
   assert.equal(res.status, 303);
   assert.equal(res.headers.get('location'), '/contact/thank-you');
@@ -354,6 +394,20 @@ test('Our Work links each pillar, and business profiles use the brief’s fields
   const businesses = work;
   for (const field of ['What it does', 'People employed', 'Start date', 'Progress toward self-sustaining']) {
     assert.ok(businesses.includes(field), `business field: ${field}`);
+  }
+});
+
+test('pillar pages show real success stories, not fictional ones', async () => {
+  const titles = {
+    education: '977 children in school this year.',
+    'basic-needs': 'Safe water and sanitation at 105 homes.',
+    'job-creation': 'A job first, then a business.',
+  };
+  for (const [slug, title] of Object.entries(titles)) {
+    const page = await html(`/our-work/${slug}`);
+    assert.ok(page.includes(title), `${slug}: real story`);
+    assert.ok(!page.includes('Demo stories'), `${slug}: no fictional stories`);
+    assert.ok(page.includes('From SR&amp;C’s Company Profile and program data'), `${slug}: story source shown`);
   }
 });
 

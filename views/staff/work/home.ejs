@@ -1,0 +1,28 @@
+<%- include('../partials/start') %>
+<%- include('partials/app-data') %>
+
+<h1>My work</h1>
+<p class="muted">Hello <%= staffUser.name %>.</p>
+
+<div class="connection" data-connection aria-live="polite"></div>
+
+<a class="big-action" href="/work/new">
+  <span class="big-action__icon"><%- include('../../partials/icon', { iconName: 'plus', size: 30 }) %></span>
+  <span>Add work record</span>
+</a>
+
+<h2>Recent records</h2>
+<ul class="card-list" data-record-list data-limit="5" aria-live="polite">
+  <%# Shown until the phone's own records load. %>
+  <% config.serverRecords.slice(0, 5).forEach((record) => { %>
+    <li>
+      <div class="item-card">
+        <a class="item-card__link" href="/work/records/<%= record.id %>"><%= record.title %></a>
+      </div>
+    </li>
+  <% }) %>
+</ul>
+<p data-empty hidden>You haven’t added any records yet. Press <strong>Add work record</strong> to start.</p>
+<p><a class="btn btn-outline-primary w-100" href="/work/records"><%- include('../../partials/icon', { iconName: 'list', size: 22 }) %> See all my records</a></p>
+
+<%- include('../partials/end') %>

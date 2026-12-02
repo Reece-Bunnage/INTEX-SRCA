@@ -6,6 +6,9 @@ const { navGroups } = require('./data/content');
 const pageRoutes = require('./routes/pages');
 const inquiryRoutes = require('./routes/inquiries');
 const universityProjectRoutes = require('./routes/university-projects');
+const staffAuthRoutes = require('./routes/staff-auth');
+const workRoutes = require('./routes/work');
+const officeRoutes = require('./routes/office');
 
 const app = express();
 
@@ -17,7 +20,8 @@ app.set('views', path.join(__dirname, 'views'));
 // before HTTPS is set up).
 app.use(
   helmet({
-    contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } },
+    contentSecurityPolicy: { directives: { upgradeInsecureRequests: null, imgSrc: ["'self'", 'data:', 'https://tile.openstreetmap.org'] } },
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   }),
 );
 app.use(compression());
@@ -37,11 +41,18 @@ app.use((req, res, next) => {
 
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/vendor/bootstrap', express.static(path.join(__dirname, 'node_modules', 'bootstrap', 'dist')));
+app.use('/vendor/leaflet', express.static(path.join(__dirname, 'node_modules', 'leaflet', 'dist')));
 app.use(express.urlencoded({ extended: false, limit: '20kb' }));
 
 app.use(pageRoutes);
 app.use(inquiryRoutes);
 app.use(universityProjectRoutes);
+
+// Staff prototype: demo sign-in, field worker workspace and office.
+// No database or backend services yet; see data/office-demo.js.
+app.use(staffAuthRoutes);
+app.use(workRoutes);
+app.use(officeRoutes);
 
 app.use((req, res) => {
   res.status(404).render('pages/not-found', { pageTitle: 'Page not found' });

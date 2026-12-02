@@ -1,0 +1,10 @@
+<%- include('partials/start', { staffMode: staffUser && staffUser.role === 'field_worker' ? 'work' : 'office' }) %>
+
+<h1>This page isn’t available for your role</h1>
+<p>You’re signed in as <strong><%= staffUser.name %></strong> (<%= roles[staffUser.role].label %>). Ask the office administrator if you need access.</p>
+<div class="btn-row">
+  <a class="btn btn-primary" href="<%= roles[staffUser.role].home %>">Go to my home page</a>
+</div>
+<div class="notice notice--demo"><%- include('../partials/icon', { iconName: 'alert', size: 22 }) %><p>Prototype: this check only demonstrates which pages each role can open. It isn’t security.<%# TODO: Enforce role permissions on the server. %></p></div>
+
+<%- include('partials/end', { staffMode: staffUser && staffUser.role === 'field_worker' ? 'work' : 'office' }) %>

@@ -4,8 +4,7 @@
 const express = require('express');
 const content = require('../data/content');
 const impact = require('../data/impact');
-const { getSlot, getPillarPhotos } = require('../data/photos');
-const projectBoard = require('../data/university-projects');
+const { getSlot, getPillarPhotos, getPhoto } = require('../data/photos');
 
 const router = express.Router();
 
@@ -13,8 +12,8 @@ const findPillar = (slug) => content.pillars.find((pillar) => pillar.slug === sl
 
 // The place data the interactive map script reads (no internal fields).
 const mapData = (places) =>
-  places.map(({ slug, kind, number, name, location, pillarTitle, result, summary, image, imageAlt, link, isDemo }) => ({
-    slug, kind, number, name, location, pillarTitle, result, summary, image, imageAlt, link, isDemo,
+  places.map(({ slug, kind, number, name, location, coords, pillarTitle, result, summary, image, imageAlt, link, isDemo }) => ({
+    slug, kind, number, name, location, coords, pillarTitle, result, summary, image, imageAlt, link, isDemo,
   }));
 
 // ---------------------------------------------------------------- Home
@@ -30,9 +29,11 @@ router.get('/', (req, res) => {
     places,
     mapPlaces: mapData(places),
     businesses: impact.getBusinesses(),
-    story: content.stories.find((story) => story.pillar === 'basic-needs'),
-    audiencePaths: content.audiencePaths,
-    openProblemCount: projectBoard.listProblems().length,
+    story: {
+      ...content.featuredStory,
+      beforePhoto: getPhoto(content.featuredStory.before),
+      afterPhoto: getPhoto(content.featuredStory.after),
+    },
   });
 });
 
@@ -69,21 +70,29 @@ router.get('/our-work', (req, res) => {
   });
 });
 
-router.get('/our-work/:pillar', (req, res, next) => {
-  const pillar = findPillar(req.params.pillar);
-  if (!pillar) return next();
+/** Everything a pillar page shows. Also used by the office story preview. */
+function pillarPageData(pillar) {
   const results = impact.getHeadlineResults();
-  res.render('pages/our-work-pillar', {
+  return {
     pageTitle: pillar.title,
     pageDescription: pillar.intro,
     pillar,
     otherPillars: content.pillars.filter((other) => other.slug !== pillar.slug),
     places: impact.getPlaces().filter((place) => place.pillar === pillar.slug),
-    stories: content.stories.filter((story) => story.pillar === pillar.slug),
+    stories: content.stories
+      .filter((story) => story.pillar === pillar.slug)
+      .map((story) => ({ ...story, photo: story.photoKey ? getPhoto(story.photoKey) : story.photo || null })),
     pillarPhotos: getPillarPhotos(pillar.slug),
+    headerPhoto: getSlot(`our-work-${pillar.slug}`).photo,
     stat: results.stats.find((s) => s.pillar === pillar.slug),
     results,
-  });
+  };
+}
+
+router.get('/our-work/:pillar', (req, res, next) => {
+  const pillar = findPillar(req.params.pillar);
+  if (!pillar) return next();
+  res.render('pages/our-work-pillar', pillarPageData(pillar));
 });
 
 // Our Businesses is a section of Our Work; keep the old address working.
@@ -128,3 +137,4 @@ router.get('/privacy', (req, res) => {
 });
 
 module.exports = router;
+module.exports.pillarPageData = pillarPageData;

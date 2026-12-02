@@ -1,0 +1,82 @@
+<%- include('../partials/start') %>
+
+<div class="page-head">
+  <div>
+    <h1>Forms</h1>
+    <p class="muted">A shared inbox for inquiries, offers of support and project applications.</p>
+  </div>
+  <% if (can('supporters.edit')) { %><a class="btn btn-primary" href="/office/supporters/new"><%- include('../../partials/icon', { iconName: 'plus', size: 22 }) %> Add a contact</a><% } %>
+</div>
+
+<nav class="forms-categories" aria-label="Form categories">
+  <% categories.forEach((category) => { %>
+    <a class="forms-category" href="<%= inboxUrl({ category: category.value, queue: '', status: '', type: '', assigned: '', followUp: '', q: '', pillar: '', support: '' }) %>"<%- filters.category === category.value ? ' aria-current="page"' : '' %>>
+      <span class="forms-category__top"><%- include('../../partials/icon', { iconName: category.icon, size: 22 }) %><strong><%= category.count %></strong></span>
+      <span class="forms-category__name"><%= category.label %></span>
+      <span class="forms-category__hint"><%= category.description %></span>
+    </a>
+  <% }) %>
+  <a class="forms-category" href="/office/forms/applications">
+    <span class="forms-category__top"><%- include('../../partials/icon', { iconName: 'file', size: 22 }) %><strong><%= applicationCount %></strong></span>
+    <span class="forms-category__name">Project applications</span>
+    <span class="forms-category__hint">Student-team proposals from the University Project Board.</span>
+  </a>
+</nav>
+
+<div class="office-section-head">
+  <h2><%= categories.find((item) => item.value === filters.category).label %></h2>
+  <% if (can('exports.csv')) { %><a class="btn btn-outline-primary btn-sm" href="/office/exports/supporters.csv">Export all inquiries (CSV)</a><% } %>
+</div>
+<nav aria-label="Inquiry work queues">
+  <ul class="tabs forms-queues">
+    <% queues.forEach((queue) => { %>
+      <li><a href="<%= inboxUrl({ queue: queue.value, status: '', assigned: '', followUp: '' }) %>"<%- filters.queue === queue.value ? ' aria-current="page"' : '' %>><%= queue.label %> <span class="forms-queue-count"><%= queue.count %></span></a></li>
+    <% }) %>
+  </ul>
+</nav>
+<p class="muted small">Category and queue counts show all entries in that group. Filters below narrow the results.</p>
+
+<form class="filters" method="get" action="/office/forms" role="search" aria-label="Filter form submissions">
+  <input type="hidden" name="category" value="<%= filters.category %>">
+  <input type="hidden" name="queue" value="<%= filters.queue %>">
+  <div><label class="form-label" for="q">Search</label><input class="form-control" id="q" name="q" value="<%= filters.q %>" placeholder="Name, email or words"></div>
+  <div><label class="form-label" for="status">Status</label>
+    <select class="form-select" id="status" name="status"><option value="">Any status</option><% statuses.forEach((s) => { %><option<%= filters.status === s ? ' selected' : '' %>><%= s %></option><% }) %></select></div>
+  <div><label class="form-label" for="type">Who’s asking</label>
+    <select class="form-select" id="type" name="type"><option value="">Anyone</option><% inquiryTypes.forEach((t) => { %><option value="<%= t.value %>"<%= filters.type === t.value ? ' selected' : '' %>><%= t.label %></option><% }) %></select></div>
+  <div><label class="form-label" for="assigned">Assigned to</label>
+    <select class="form-select" id="assigned" name="assigned">
+      <option value="">Anyone</option>
+      <option value="me"<%= filters.assigned === 'me' ? ' selected' : '' %>>Me</option>
+      <option value="none"<%= filters.assigned === 'none' ? ' selected' : '' %>>Nobody yet</option>
+      <% staff.forEach((p) => { %><option value="<%= p.id %>"<%= filters.assigned === String(p.id) ? ' selected' : '' %>><%= p.name %></option><% }) %>
+    </select></div>
+  <div><label class="form-label" for="pillar">Pillar</label>
+    <select class="form-select" id="pillar" name="pillar"><option value="">Any pillar</option><% pillars.forEach((item) => { %><option value="<%= item.slug %>"<%= filters.pillar === item.slug ? ' selected' : '' %>><%= item.title %></option><% }) %></select></div>
+  <div><label class="form-label" for="support">Type of support</label>
+    <select class="form-select" id="support" name="support"><option value="">Any support</option><% supportTypes.forEach((item) => { %><option value="<%= item.value %>"<%= filters.support === item.value ? ' selected' : '' %>><%= item.label %></option><% }) %></select></div>
+  <div class="form-check"><input class="form-check-input" type="checkbox" id="followUp" name="followUp" value="due"<%= filters.followUp ? ' checked' : '' %>><label class="form-check-label" for="followUp">Follow-up due</label></div>
+  <div class="d-flex gap-2"><button class="btn btn-primary" type="submit">Filter</button><a class="btn btn-outline-primary" href="<%= inboxUrl({ status: '', type: '', assigned: '', followUp: '', q: '', pillar: '', support: '' }) %>">Clear filters</a></div>
+</form>
+
+<p role="status"><strong><%= inquiries.length %></strong> <%= inquiries.length === 1 ? 'submission' : 'submissions' %></p>
+
+<ul class="card-list">
+  <% inquiries.forEach((item) => { %>
+    <li class="item-card<%= item.followUpState === 'overdue' ? ' item-card--attention' : '' %>">
+      <a class="item-card__link" href="/office/supporters/<%= item.id %>"><%= item.contact.name %><%= item.contact.organization && item.contact.organization !== item.contact.name ? ` · ${item.contact.organization}` : '' %></a>
+      <div class="item-card__meta">
+        <%- include('../partials/status', { tone: item.status === 'New' ? 'info' : item.status === 'Closed' ? 'neutral' : item.status === 'Partner/Donor' ? 'success' : 'warning', label: item.status }) %>
+        <span><%= item.inquiryTypeLabel %> · <%= item.supportTypeLabel %></span>
+        <span><%= item.assignee ? `Assigned to ${item.assignee.name}` : 'Not assigned' %></span>
+        <span>Received <%= fmt.day(item.createdAt) %></span>
+        <span><%= item.sourcePage === 'Added by staff' ? 'Added by staff' : `Source: ${item.sourcePage}` %></span>
+        <% if (item.followUpLabel) { %><%- include('../partials/status', { tone: item.followUpState === 'overdue' ? 'danger' : item.followUpState === 'later' ? 'neutral' : 'warning', label: `${item.followUpLabel}: ${fmt.day(item.followUpOn)}` }) %><% } %>
+      </div>
+      <p class="item-card__note"><%= item.message.length > 140 ? `${item.message.slice(0, 140)}…` : item.message %></p>
+    </li>
+  <% }) %>
+</ul>
+<% if (!inquiries.length) { %><p>No submissions match these filters. Clear the filters or choose another category.</p><% } %>
+
+<%- include('../partials/end') %>

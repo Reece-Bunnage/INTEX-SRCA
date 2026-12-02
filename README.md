@@ -27,7 +27,7 @@ The public site follows the INTEX brief. Navigation is grouped the way the home 
 | | Our Work | `/our-work`, `/our-work/:pillar` | One page per pillar: goals, projects, photos, success stories, results |
 | | Our Work › Our businesses | `/our-work#our-businesses` | One profile per SRCA business: what it does, people employed, start date, progress toward self-sustaining |
 | | Impact Map | `/impact` | Map of projects and businesses with filters, details of each, and a list view |
-| **Get Involved** | Get Involved | `/get-involved` | Paths for donors, universities and businesses (`/get-involved/donors` …), other ways in, and the inquiry form |
+| **Get Involved** | Get Involved | `/get-involved` | Current inquiry form; old donor/business URLs redirect here with prefilled choices. University inquiries remain at `/get-involved/universities`. |
 | | University Projects | `/university-projects`, `/university-projects/:slug` | Open problems, how it works, milestone funding, team application form |
 | | Accountability | `/accountability` | Where the money goes, annual reports, governance documents, how results are checked |
 | | Contact Us | `/contact` | Named contact (placeholder until confirmed) and the inquiry form |
@@ -35,9 +35,62 @@ The public site follows the INTEX brief. Navigation is grouped the way the home 
 
 **The inquiry form** (`views/partials/inquiry-form.ejs`) is shared by Get Involved, the three paths and Contact. Its fields follow the brief: inquiry type (who's asking), name, email, phone (optional), organization and role, country, pillars of interest, type of support, giving range (donors and funders), university and program (universities), message, newsletter opt-in, consent, and the source page. Each path fills in the inquiry type. Validation is server-side in `lib/validation.js`. **No payment details are ever collected.**
 
-**Results are calculated, not typed.** Headline results (977 children kept in school, 105 WASH stations, 110 local employees), business numbers and map places come from `data/impact.js`, which totals SR&C's *approved program reports* (SR&C program data, November 2026) and reports an as-of month. When the field app and PostgreSQL exist, `approvedEntries` becomes a database query, field-app entries add to the totals, and nothing else changes. Places use real coordinates for approximate areas (most program sites aren't recorded yet, so they sit at SR&C's Honiara base); markers that would overlap are spread in a ring so each stays clickable.
+**Results are calculated, not typed.** Headline results (977 children kept in school, 105 WASH stations, 110 local employees), business numbers and map places come from `data/impact.js`, which totals SR&C's *approved program reports* (SR&C program data, November 2026) and reports an as-of month. When the field app and PostgreSQL exist, `approvedEntries` becomes a database query, field-app entries add to the totals, and nothing else changes. Places use real coordinates for approximate areas (most program sites aren't recorded yet, so they sit at SR&C's Honiara base); the illustrated fallback spreads overlapping markers for readability, while the real map groups nearby locations without moving their coordinates.
 
-**Photos: no children's faces, and recorded consent.** `data/photos.js` is the photo register. A photo shows only while its consent status is `approved`, and a photo marked `includesChildren` never shows. Photos showing children belong in `photos/withheld/` (git-ignored), not the repo. Each place that takes a photo is a named **slot**; an empty slot shows a "Photo to be added" placeholder describing what fits. Originals live in `photos/originals/` (not served); `npm run photos` makes compressed web copies with metadata stripped, keeping pages under the brief's 1 MB first-load budget (home is about 260 KB).
+**Photos: recorded consent, and guardian consent for children.** `data/photos.js` is the photo register. A photo shows only while its consent status is `approved`, and a photo marked `includesChildren` shows only when its consent record has `guardianConsent: true` (SR&C confirmed the Box-folder photos of children on 2026-12-01). Children are never named. Photos without that consent belong in `photos/withheld/` (git-ignored), and raw uploads such as iPhone HEIC files in `photos/uploads/` (git-ignored). Each place that takes a photo is a named **slot**; an empty slot shows a "Photo to be added" placeholder describing what fits. Originals live in `photos/originals/` (not served); `npm run photos` makes compressed web copies with metadata stripped, keeping pages under the brief's 1 MB first-load budget (home is about 260 KB).
+
+## Staff prototype
+
+Run `npm start`, then open [the demo sign-in](http://localhost:3000/staff/sign-in). This is a frontend prototype built with Express 5, EJS, Bootstrap and plain JavaScript; it needs no database or external backend services. Staff data in `data/mock/` is **fictional** and separate from the UI.
+
+Use any nonempty password. Sign-in goes straight to your workspace; no two-factor code or setup is required. Accounts are defined in `data/mock/staff.js`:
+
+| Demo account | Role | Notes |
+| --- | --- | --- |
+| `joseph.r@example.org` | Field worker | School payments and home visits; lands at `/work` |
+| `mary.a@example.org` | Field worker | Water stations and home visits |
+| `daniel.m@example.org` | Staff editor | Checks reports, manages supporters, stories and consent at `/office` |
+| `esther.l@example.org` | Staff viewer | Read-only office access, without private record evidence |
+| `grace.t@example.org` | Administrator | Includes staff management and CSV exports |
+| `samuel.k@example.org` | Field worker | Inactive account; cannot sign in |
+
+The prototype bar outside the product screen switches roles and resets server demo data. Field-worker controls simulate **Phone has no internet** and **Next photo upload fails**, or clear phone data. Resetting the server demo and clearing phone data are separate operations. Save only fictional information and test photos.
+
+The demo supports phone drafts, queued records, receipt/photo upload, office review and change requests, supporter follow-up, story versions, consent and CSV exports. Sign-in, role checks, email, publishing and consent withdrawal are demonstrations only. Two-factor authentication is disabled for prototype login; retained MFA TODOs describe future integration work. Email appears in a demo outbox and is never sent. Publishing and withdrawal update office demo state; they do not change the public website. Unconfirmed support contact details remain placeholders.
+
+Changes are not saved permanently. Server demo state is shared by everyone on that server and resets on restart or **Reset demo data**. Phone records and photos use the browser's IndexedDB; uploaded photos are held as data URLs in server memory. The offline toggle simulates a lost connection, and real browser online/offline events are also handled. There is no service worker yet: loading pages while truly offline and syncing while the app is closed require future work. Real phones need HTTPS for secure browser features, including location and reliable UUID generation.
+
+Existing `TODO:` markers identify the future integration work. Find the full list with:
+
+```bash
+rg -n 'TODO:' routes lib data views public/js
+```
+
+- Real staff authentication, MFA enrollment/verification, secure sessions and server-enforced permissions.
+- Persistent staff accounts, access changes, contacts, inquiries, notes, filtering and audit logs.
+- Worker-specific phone storage, record validation, backend sync, private evidence storage and review notifications.
+- Persistent story drafts, version history and consent; public publishing and immediate consent/photo withdrawal enforcement.
+- Email acknowledgments, staff notifications and actual delivery status.
+- Database-backed CSV exports with audit records; confirmed support contact details.
+- A service worker for offline page loading and background sync.
+
+The staff performance budget is **under 100 KiB gzip of HTML, CSS and JavaScript on first load**, including shared work-app modules, with system fonts. `npm test` checks representative staff pages against that budget; photo payloads are separate. On Windows PowerShell, use `npm.cmd test` if script execution policy blocks `npm.ps1`.
+
+The office **Forms** section (`/office/forms`) groups inquiries into donors/funders, universities, businesses, volunteers/mentors, general inquiries and staff-added contacts. Quick queues show new, assigned, unassigned, follow-up-due and closed items. Combine these with search, status, inquiry type, pillar, owner and support filters. Category and queue counts show the whole group; filters narrow the result list. Admins can export all inquiries as CSV. Existing `/office/supporters` links still work.
+
+**Project applications** (`/office/forms/applications`) is a separate, read-only inbox for submissions from the existing University Project Board. Staff can search teams, filter by project and read applications. Scoring, approval, milestone funding and progress reports remain integration TODOs. Applications are held in the existing temporary public-project store until server restart; the office demo reset does not clear that separate store.
+
+Validation: all 55 automated tests pass (30 public-site, 19 staff and six map tests). Map failure tests use DOM/Leaflet doubles to exercise offline mode, library errors, tile errors, timeouts, retries and manual fallback; they do not verify browser layout. The real-browser walkthrough is still pending because the browser access host was unavailable.
+
+## Interactive map
+
+Home and `/impact` use Leaflet 1.9.4, served locally from the npm dependency, with standard OpenStreetMap tiles. No map API key, paid account, billing integration or database change is required. Map data remains in `data/impact.js`; only public approximate-area coordinates are sent to the page. Unconfirmed sites are represented near Honiara, not exact beneficiary locations.
+
+The map loads when it approaches the viewport. With browser data saving enabled, imagery is opt-in. Projects and businesses keep SR&C's marker styles; nearby places are grouped into a menu. Filters and the details panel work in both map modes. Mouse-wheel zoom is disabled so scrolling the home page stays predictable; use the zoom controls instead.
+
+The illustrated map is rendered first and remains usable while the real map loads. Failed tiles, unavailable library files, loading timeouts or a lost connection restore the illustration with a retry control. Visitors can also choose **Use illustrated map**. This fallback does not cache the whole website for offline page loading.
+
+OpenStreetMap's public tile service is best-effort, with no uptime guarantee. Keep visible attribution and follow its [tile usage policy](https://operations.osmfoundation.org/policies/tiles/), including ordinary browser caching and no bulk downloads or tile prefetching. Requests go directly from the visitor's browser to `tile.openstreetmap.org`; the map sends no staff records or uploaded evidence. Security headers allow that image host and send only the site origin as the cross-origin referrer. For a high-traffic production site, reassess the tile provider's capacity and terms; unlimited free availability is not promised.
 
 ## Project structure
 
@@ -69,7 +122,7 @@ test/                      node:test suite
 - **Change the look in `tokens.css`** first. Bootstrap components pick up the tokens through `--bs-*` variables.
 - **Demo content is labeled.** Anything fictional shows a "Demo data" tag: results, business profiles, stories, project-board problems and the spending breakdown. Numbers are described accurately (fee payments are not unique students; employees are a snapshot, not a running total).
 - **Placeholders are explicit.** Unconfirmed contact details, milestones, leadership, legal registration, partners, mission wording and values show as "Awaiting SRCA confirmation" or "Proposed" rather than invented content.
-- **Privacy on public pages.** No children's faces in any photo, and no children's names, beneficiary addresses, receipts or personal contact details. Photos only with recorded consent. Map markers show approximate areas only.
+- **Privacy on public pages.** Photos of children only with a parent or guardian's consent, and no children's names, beneficiary addresses, receipts or personal contact details. Photos only with recorded consent. Map markers show approximate areas only.
 - **Accessibility.** Visible labels, an error summary that receives focus, statuses never shown by color alone, keyboard-friendly menu, skip link, focus outlines.
 
 ## Next steps

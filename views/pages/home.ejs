@@ -6,8 +6,8 @@
     <div class="container">
       <div class="row align-items-center gy-5 gx-lg-5">
         <div class="col-lg-6">
-          <p class="eyebrow">Community-led. Possibility shared.</p>
-          <h1 class="hero__title" id="hero-title">Support education, clean water, and opportunities to earn.</h1>
+          <p class="eyebrow">To lead is to serve</p>
+          <h1 class="hero__title" id="hero-title">Helping families stand on their own.</h1>
           <p class="hero__lead">We are Solomon Rise &amp; Care Association. We work alongside communities in the Solomon Islands to help everyday progress take root.</p>
           <p class="hero__mission"><strong>Our mission:</strong> <%= organization.mission.replace(/^To /, 'to ') %></p>
           <div class="hero__actions">
@@ -20,7 +20,7 @@
             <div class="hero-art__frame">
               <%- include('../partials/photo', { photo: hero.photo, hint: hero.hint, eager: true, sizes: '(min-width: 1200px) 620px, (min-width: 992px) 50vw, 100vw' }) %>
             </div>
-            <p class="hero-art__stamp"><span class="eyebrow">Working together</span>More possibility.<br>Closer to home.</p>
+            <p class="hero-art__stamp"><span class="eyebrow">The Happy Isles</span>Rising together,<br>caring forever.</p>
             <figcaption class="hero-art__caption">
               <span><%= hero.photo ? hero.photo.caption : '' %></span>
               <span>Solomon Islands</span>
@@ -86,67 +86,25 @@
 
       <div class="row gy-4 gx-lg-5 align-items-center story-row">
         <div class="col-lg-6">
-          <figure class="story__art">
-            <img src="/img/scene-water.svg" width="640" height="440" alt="Illustration of a rainwater tank and handwashing station beside a community school." loading="lazy">
-          </figure>
+          <div class="before-after">
+            <figure class="before-after__item">
+              <%- include('../partials/photo', { photo: story.beforePhoto, sizes: '(min-width: 992px) 300px, 50vw' }) %>
+              <figcaption class="before-after__label">Before</figcaption>
+            </figure>
+            <figure class="before-after__item">
+              <%- include('../partials/photo', { photo: story.afterPhoto, sizes: '(min-width: 992px) 300px, 50vw' }) %>
+              <figcaption class="before-after__label before-after__label--after">After</figcaption>
+            </figure>
+          </div>
         </div>
         <div class="col-lg-6">
           <div class="story__meta">
             <p class="eyebrow mb-0">Success story</p>
-            <span class="demo-tag">Demo story · fictional</span>
           </div>
           <h3 class="section-title"><%= story.title %></h3>
-          <p class="story__body"><%= story.body %></p>
-          <p class="story__note">Stories are anonymous or shared with recorded consent. We never show children’s faces.</p>
+          <% story.body.forEach((paragraph) => { %><p class="story__body"><%= paragraph %></p><% }) %>
+          <p class="story__note"><%= story.source %></p>
           <a class="link-arrow" href="/our-work/<%= story.pillar %>">More from this pillar</a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Group 2: Get Involved and Accountability -->
-  <section class="paths" aria-labelledby="involved-group-title">
-    <div class="container">
-      <div class="paths__panel">
-        <div class="paths__head">
-          <div>
-            <p class="eyebrow">Get involved</p>
-            <h2 class="section-title" id="involved-group-title">Find the path that fits you.</h2>
-          </div>
-          <p class="paths__lead">Each path ends with a short inquiry, and our team follows up by email. No payment is taken on this site.</p>
-        </div>
-
-        <div class="row g-3 g-lg-4">
-          <% audiencePaths.forEach((path) => { %>
-            <div class="col-md-4">
-              <a class="path-card" href="/get-involved/<%= path.slug %>">
-                <span class="icon-badge"><%- include('../partials/icon', { iconName: path.icon, size: 22 }) %></span>
-                <span class="path-card__label"><%= path.label %></span>
-                <span class="path-card__title"><%= path.cardTitle %></span>
-                <span class="path-card__text"><%= path.summary %></span>
-                <span class="path-card__cta"><%= path.cta %></span>
-              </a>
-            </div>
-          <% }) %>
-        </div>
-
-        <div class="row g-3 g-lg-4 mt-1">
-          <div class="col-md-6">
-            <a class="path-card path-card--wide" href="/university-projects">
-              <span class="path-card__label">University projects</span>
-              <span class="path-card__title"><%= openProblemCount %> open problems for student teams</span>
-              <span class="path-card__text">Apply as a team. Reviewers score each application, and funding is released at milestones.</span>
-              <span class="path-card__cta">See open projects</span>
-            </a>
-          </div>
-          <div class="col-md-6">
-            <a class="path-card path-card--wide" href="/accountability">
-              <span class="path-card__label">Accountability</span>
-              <span class="path-card__title">Where the money goes</span>
-              <span class="path-card__text">Spending, annual reports, governance documents, and how every result is checked.</span>
-              <span class="path-card__cta">See how we account for support</span>
-            </a>
-          </div>
         </div>
       </div>
     </div>

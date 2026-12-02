@@ -1,0 +1,27 @@
+<%
+  // A labelled form field with hint and error. Label always visible above.
+  // Usage: include('../partials/field', { name, label, type, value, error, hint,
+  //   optional, autocomplete, inputmode, multiline, rows, options: [{value,label}], required })
+  const id = locals.id || `f-${name}`;
+  const hintId = locals.hint ? `${id}-hint` : '';
+  const errorId = locals.error ? `${id}-error` : '';
+  const describedBy = [hintId, errorId].filter(Boolean).join(' ');
+  const aria = `${describedBy ? ` aria-describedby="${describedBy}"` : ''}${locals.error ? ' aria-invalid="true"' : ''}`;
+  const val = locals.value === undefined || locals.value === null ? '' : locals.value;
+%>
+<div class="field<%= locals.error ? ' field--error' : '' %>">
+  <label class="form-label" for="<%= id %>"><%= label %><% if (locals.optional) { %> <span class="form-optional">(optional)</span><% } %></label>
+  <% if (locals.hint) { %><p class="form-hint" id="<%= hintId %>"><%= hint %></p><% } %>
+  <% if (locals.options) { %>
+    <select class="form-select" id="<%= id %>" name="<%= name %>"<%- aria %>>
+      <% options.forEach((option) => { %>
+        <option value="<%= option.value %>"<%= String(option.value) === String(val) ? ' selected' : '' %>><%= option.label %></option>
+      <% }) %>
+    </select>
+  <% } else if (locals.multiline) { %>
+    <textarea class="form-control" id="<%= id %>" name="<%= name %>" rows="<%= locals.rows || 4 %>"<%- aria %><% if (locals.maxlength) { %> maxlength="<%= maxlength %>"<% } %>><%= val %></textarea>
+  <% } else { %>
+    <input class="form-control" id="<%= id %>" name="<%= name %>" type="<%= locals.type || 'text' %>" value="<%= val %>"<%- aria %><% if (locals.autocomplete) { %> autocomplete="<%= autocomplete %>"<% } %><% if (locals.inputmode) { %> inputmode="<%= inputmode %>"<% } %><% if (locals.maxlength) { %> maxlength="<%= maxlength %>"<% } %>>
+  <% } %>
+  <% if (locals.error) { %><p class="field-error" id="<%= errorId %>"><%- include('../../partials/icon', { iconName: 'alert', size: 18 }) %><span><span class="visually-hidden">Error: </span><%= error %></span></p><% } %>
+</div>

@@ -1,0 +1,65 @@
+<%- include('../partials/start') %>
+
+<div class="page-head">
+  <div>
+    <h1>Staff accounts</h1>
+    <p class="muted">Who can sign in, what they can do, and the work field workers are assigned.</p>
+  </div>
+</div>
+
+<div class="notice notice--demo"><%- include('../../partials/icon', { iconName: 'alert', size: 22 }) %><p>Prototype: accounts are fictional. No invitations are emailed and passwords are not verified.<%# TODO: Connect staff authentication and MFA (create accounts, temporary passwords, MFA enrollment and resets on the server). %></p></div>
+
+<details class="panel"<%= locals.openForm ? ' open' : '' %>>
+  <summary><strong>Add a staff member</strong></summary>
+  <%- include('../../partials/error-summary') %>
+  <form method="post" action="/office/staff" novalidate class="mt-3 narrow">
+    <%- include('../partials/field', { name: 'name', label: 'Name', value: values.name, error: errors.name }) %>
+    <%- include('../partials/field', { name: 'email', label: 'Email', type: 'email', value: values.email, error: errors.email }) %>
+    <%- include('../partials/field', { name: 'title', label: 'Job title', optional: true, value: values.title }) %>
+    <%- include('../partials/field', { name: 'role', label: 'Role', value: values.role, error: errors.role, options: roleOptions, hint: 'Field workers use the phone app. Viewers can only read. Editors check reports and manage form submissions and stories. Administrators also manage staff and exports.' }) %>
+    <fieldset id="f-assignedKinds"<%- errors.assignedKinds ? ' class="field--error"' : '' %>><legend>Assigned work <span class="form-optional">(field workers)</span></legend>
+      <% recordKinds.forEach((kind) => { %>
+        <div class="form-check"><input class="form-check-input" type="checkbox" name="assignedKinds" id="new-kind-<%= kind.value %>" value="<%= kind.value %>"<%= (values.assignedKinds || []).includes(kind.value) ? ' checked' : '' %>><label class="form-check-label" for="new-kind-<%= kind.value %>"><%= kind.label %></label></div>
+      <% }) %>
+      <% if (errors.assignedKinds) { %><p class="field-error"><%= errors.assignedKinds %></p><% } %>
+    </fieldset>
+    <button class="btn btn-primary" type="submit">Add staff member</button>
+  </form>
+</details>
+
+<ul class="card-list">
+  <% people.forEach((person) => { %>
+    <li class="item-card">
+      <span class="item-card__title"><%= person.name %><%= person.id === staffUser.id ? ' (you)' : '' %></span>
+      <div class="item-card__meta">
+        <%- include('../partials/status', { tone: person.active ? 'success' : 'neutral', label: person.active ? 'Active' : 'Deactivated' }) %>
+        <span><%= person.roleLabel %><%= person.title ? ` · ${person.title}` : '' %></span>
+        <span><%= person.email %></span>
+        <span>Last sign-in: <%= person.lastSignIn ? fmt.when(person.lastSignIn) : 'never' %></span>
+        <% if (person.role === 'field_worker') { %><span>Phone last contacted the office: <%= person.lastPhoneContact ? fmt.when(person.lastPhoneContact) : 'never' %></span><% } %>
+      </div>
+      <details class="mt-2"><summary>Change access</summary>
+        <div class="row g-3 mt-1">
+          <form method="post" action="/office/staff/<%= person.id %>" class="col-md-6">
+            <%- include('../partials/field', { name: 'role', id: `role-${person.id}`, label: 'Role', value: person.role, options: roleOptions }) %>
+            <fieldset><legend>Assigned work</legend>
+              <input type="hidden" name="updateKinds" value="yes">
+              <% recordKinds.forEach((kind) => { %>
+                <div class="form-check"><input class="form-check-input" type="checkbox" name="assignedKinds" id="kind-<%= person.id %>-<%= kind.value %>" value="<%= kind.value %>"<%= person.assignedKinds.includes(kind.value) ? ' checked' : '' %>><label class="form-check-label" for="kind-<%= person.id %>-<%= kind.value %>"><%= kind.label %></label></div>
+              <% }) %>
+            </fieldset>
+            <button class="btn btn-sm btn-primary" type="submit">Save access</button>
+          </form>
+          <div class="col-md-6">
+            <form method="post" action="/office/staff/<%= person.id %>" class="mb-2">
+              <input type="hidden" name="active" value="<%= person.active ? 'no' : 'yes' %>">
+              <button class="btn btn-sm <%= person.active ? 'btn-outline-danger' : 'btn-outline-primary' %>" type="submit"><%= person.active ? 'Deactivate account' : 'Reactivate account' %></button>
+            </form>
+          </div>
+        </div>
+      </details>
+    </li>
+  <% }) %>
+</ul>
+
+<%- include('../partials/end') %>

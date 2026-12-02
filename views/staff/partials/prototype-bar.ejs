@@ -1,0 +1,37 @@
+<%
+  // Prototype controls. Deliberately styled unlike the product and kept
+  // outside it: they would not exist in the real app.
+  const roleOrder = ['field_worker', 'viewer', 'editor', 'admin'];
+%>
+<aside class="proto-bar" aria-label="Prototype controls">
+  <div class="proto-bar__inner">
+    <p class="proto-bar__label">
+      <strong>Prototype</strong> · fictional demo data · changes are temporary and reset when the server restarts. Nothing is emailed or published.
+    </p>
+    <div class="proto-bar__controls">
+      <% if (mode !== 'auth') { %>
+        <form method="post" action="/staff/demo/role" class="proto-bar__form">
+          <input type="hidden" name="next" value="<%= currentPath %>">
+          <label for="proto-role">View as</label>
+          <select id="proto-role" name="role">
+            <% roleOrder.forEach((role) => { %>
+              <option value="<%= role %>"<%= staffUser && staffUser.role === role ? ' selected' : '' %>><%= roles[role].label %></option>
+            <% }) %>
+          </select>
+          <button type="submit">Switch</button>
+        </form>
+        <form method="post" action="/staff/demo/reset" class="proto-bar__form" data-confirm="Reset all demo data to the starting examples?">
+          <input type="hidden" name="next" value="<%= currentPath %>">
+          <button type="submit">Reset demo data</button>
+        </form>
+      <% } %>
+      <% if (mode === 'work') { %>
+        <div class="proto-bar__form" data-sim-controls>
+          <label><input type="checkbox" data-sim="offline"> Phone has no internet</label>
+          <label><input type="checkbox" data-sim="failPhoto"> Next photo upload fails</label>
+          <button type="button" data-sim-action="clear-phone">Clear this phone</button>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</aside>

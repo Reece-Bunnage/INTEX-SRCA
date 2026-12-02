@@ -1,0 +1,9 @@
+<%- include('../partials/start') %>
+<%- include('partials/app-data') %>
+
+<a class="back-link" href="/work/records"><%- include('../../partials/icon', { iconName: 'back', size: 22 }) %> My records</a>
+<div data-record-view data-record-id="<%= recordId %>" aria-live="polite">
+  <p>Loading record…</p>
+</div>
+
+<%- include('../partials/end') %>

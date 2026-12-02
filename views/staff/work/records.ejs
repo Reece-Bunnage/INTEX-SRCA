@@ -1,0 +1,18 @@
+<%- include('../partials/start') %>
+<%- include('partials/app-data') %>
+
+<h1>My records</h1>
+<p class="muted">Records on this phone and records the office has from you.</p>
+
+<div class="connection" data-connection aria-live="polite"></div>
+
+<ul class="card-list" data-record-list aria-live="polite">
+  <% config.serverRecords.forEach((record) => { %>
+    <li><div class="item-card"><a class="item-card__link" href="/work/records/<%= record.id %>"><%= record.title %></a></div></li>
+  <% }) %>
+</ul>
+<p data-empty hidden>No records yet.</p>
+
+<a class="btn btn-primary w-100" href="/work/new"><%- include('../../partials/icon', { iconName: 'plus', size: 22 }) %> Add work record</a>
+
+<%- include('../partials/end') %>
