@@ -486,3 +486,12 @@ test('Contact links to the inquiry form, and About credits Orchard Charities', a
   const about = await html('/about');
   assert.ok(about.includes('Orchard Charities, its main funder to date'));
 });
+
+test('About describes the same three pillars as the rest of the site', async () => {
+  const about = await html('/about');
+  assert.ok(about.includes('Three pillars of support') && !about.includes('Four areas of support'));
+  for (const pillar of ['Education', 'Basic human needs', 'Job creation']) assert.ok(about.includes(`>${pillar}</h3>`), pillar);
+  const projects = await html('/university-projects');
+  const visible = projects.slice(projects.indexOf('<main'), projects.indexOf('</main>'));
+  assert.equal((visible.match(/Pitch a social impact startup/g) || []).length, 1, 'pitch summary appears once on the page');
+});

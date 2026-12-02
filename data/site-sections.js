@@ -71,27 +71,23 @@ const types = {
     "partial": "cms/about-4",
     "fields": [
       ["copy1", "Text: What we do", 3000],
-      ["copy2", "Heading: Four areas of support", 180],
+      ["copy2", "Heading: Three pillars of support", 180],
       ["copy3", "Heading: Education", 180],
-      ["copy4", "Text: Tuition support for children and youth from nursery thr", 3000],
-      ["copy5", "Heading: Safer homes", 180],
-      ["copy6", "Text: Home repairs and improvements help vulnerable families ", 3000],
-      ["copy7", "Heading: Clean water and sanitation", 180],
-      ["copy8", "Text: Water tanks, washing sinks, and sanitation support help", 3000],
-      ["copy9", "Heading: Humanitarian assistance", 180],
-      ["copy10", "Text: Emergency aid supports families during disasters and di", 3000]
+      ["copy4", "Text: Education", 3000],
+      ["copy5", "Heading: Basic human needs", 180],
+      ["copy6", "Text: Basic human needs", 3000],
+      ["copy7", "Heading: Job creation", 180],
+      ["copy8", "Text: Job creation", 3000]
     ],
     "defaults": {
       "copy1": "What we do",
-      "copy2": "Four areas of support",
+      "copy2": "Three pillars of support",
       "copy3": "Education",
       "copy4": "Tuition support for children and youth from nursery through Form 7, with school essentials for families in genuine need. SR&C also supports mentoring and, where possible, further education and vocational training.",
-      "copy5": "Safer homes",
-      "copy6": "Home repairs and improvements help vulnerable families create safer, cleaner, and more livable homes, including strengthening homes against natural disasters.",
-      "copy7": "Clean water and sanitation",
-      "copy8": "Water tanks, washing sinks, and sanitation support help families access safe water and practice healthier hygiene.",
-      "copy9": "Humanitarian assistance",
-      "copy10": "Emergency aid supports families during disasters and difficult circumstances, including widows, older adults, and families with disabilities."
+      "copy5": "Basic human needs",
+      "copy6": "Safer homes, clean water and emergency help. SR&C repairs and strengthens homes against natural disasters, provides water tanks, sinks and sanitation, and extends humanitarian aid to widows, older adults and families with disabilities.",
+      "copy7": "Job creation",
+      "copy8": "Local jobs that build self-reliance. SR&C employs 110 local people on its crews and projects, and is starting businesses of its own, so people can hold a job first and build toward a business."
     }
   },
   "about-5": {
