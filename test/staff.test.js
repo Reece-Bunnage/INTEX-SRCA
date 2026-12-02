@@ -68,6 +68,22 @@ test('demo sign-in goes directly to work without a two-factor step', async () =>
   }
 });
 
+test('office admins can return from every field-work screen without changing accounts', async () => {
+  const login = await post('/staff/sign-in', { email: 'grace.t@example.org', password: 'anything' });
+  const admin = cookieFrom(login);
+  const office = await get('/office', admin);
+  assert.match(await office.text(), /href="\/work"/);
+
+  const worker = await signInAs('field_worker');
+  for (const path of ['/work', '/work/new', '/work/records', '/work/records/example-record', '/work/help']) {
+    const page = await get(path, admin);
+    assert.equal(page.status, 200, path);
+    assert.match(await page.text(), /href="\/office"[^>]*>[^<]*<svg[\s\S]*?Back to office/, path);
+    assert.doesNotMatch(await (await get(path, worker)).text(), /Back to office/, path);
+  }
+  assert.equal((await get('/office', admin)).status, 200, 'the same admin session still opens the office');
+});
+
 test('every staff page says it is a prototype with fictional data', async () => {
   const page = await (await get('/staff/sign-in')).text();
   assert.ok(!page.includes('class="proto-bar"'), 'sign-in has no prototype banner');

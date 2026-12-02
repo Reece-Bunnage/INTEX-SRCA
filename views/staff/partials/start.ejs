@@ -85,6 +85,9 @@
     <% } %>
 
     <main id="main" class="staff-main staff-main--<%= mode %>" tabindex="-1">
+      <% if (mode === 'work' && staffUser && can('office.use')) { %>
+        <a class="back-link" href="/office"><%- include('../../partials/icon', { iconName: 'back', size: 22 }) %> Back to office</a>
+      <% } %>
       <% if (mode === 'office') { %>
         <p class="office-demo-note">Demo: fictional data. Changes are temporary and reset when the server restarts. Nothing is emailed or published.</p>
       <% } %>
