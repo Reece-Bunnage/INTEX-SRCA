@@ -136,32 +136,13 @@ router.post('/get-involved/:audience', async (req, res, next) => {
 
 // ------------------------------------------------------------------ Contact
 
-function renderContact(res, options) {
-  renderInquiryPage(res, 'pages/contact', {
-    pageTitle: 'Contact Us',
-    pageDescription: 'Get in touch with the SR&C team about our work, a donation, or a partnership.',
-    pageScripts: ['/js/inquiry-form.js'],
-    contactDetails: content.contactDetails,
-    formAction: '/contact',
-    sourcePage: '/contact',
-    ...options,
-  });
-}
-
+// Contact details only. Inquiries go through the form on Get Involved.
 router.get('/contact', (req, res) => {
-  renderContact(res, { values: defaultInquiryValues({ inquiryType: 'other', supportType: 'not-sure' }) });
-});
-
-router.post('/contact', async (req, res) => {
-  const { values, errors } = validateInquiry(req.body);
-  if (hasErrors(errors)) return renderContact(res, { values, errors, status: 422 });
-
-  await saveInquiry(toInquiryRecord(values, '/contact'));
-  res.redirect(303, '/contact/thank-you');
-});
-
-router.get('/contact/thank-you', (req, res) => {
-  res.render('pages/thank-you', { pageTitle: 'Message received', support: null });
+  res.render('pages/contact', {
+    pageTitle: 'Contact Us',
+    pageDescription: 'How to reach the SR&C team by email, phone or post.',
+    contactDetails: content.contactDetails,
+  });
 });
 
 module.exports = router;

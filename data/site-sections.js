@@ -157,7 +157,9 @@ const types = {
       ["item1title", "Transparent reporting: heading", 180],
       ["item1text", "Transparent reporting: text", 3000],
       ["item2title", "Accountability: heading", 180],
-      ["item2text", "Accountability: text", 3000]
+      ["item2text", "Accountability: text", 3000],
+      ["item3title", "Who is paid: heading", 180],
+      ["item3text", "Who is paid: text", 3000]
     ],
     "defaults": {
       "copy1": "Financial oversight",
@@ -167,7 +169,9 @@ const types = {
       "item1title": "Transparent reporting",
       "item1text": "Cash-based accounting, with monthly reports submitted to donors and authorities.",
       "item2title": "Accountability",
-      "item2text": "All expenditures are reviewed and approved to ensure responsible stewardship."
+      "item2text": "All expenditures are reviewed and approved to ensure responsible stewardship.",
+      "item3title": "Who is paid",
+      "item3text": "SR&C’s founders and its supporters in the United States volunteer their time and are not paid. SR&C’s paid staff are its 110 local employees in the Solomon Islands, because creating local jobs is part of SR&C’s mission."
     }
   },
   "accountability-2": {

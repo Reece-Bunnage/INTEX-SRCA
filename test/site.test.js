@@ -325,17 +325,15 @@ test('a valid path inquiry is stored with its fields and source page', async () 
   assert.equal(saved.status, 'New');
 });
 
-test('Contact uses the same inquiry form', async () => {
+test('Contact shows only contact details, no form', async () => {
   const page = await html('/contact');
-  assert.match(page, /name="inquiryType" value="other"/);
-  const res = await post('/contact', validInquiry({ inquiryType: 'other', supportType: 'not-sure', pillars: 'not-sure' }));
-  assert.equal(res.status, 303);
-  assert.equal(res.headers.get('location'), '/contact/thank-you');
-  assert.equal((await inquiries.listInquiries()).at(-1).sourcePage, '/contact');
+  assert.ok(page.includes('Contact details'));
+  assert.ok(!page.includes('data-inquiry-form'), 'no inquiry form');
+  assert.equal((await post('/contact', validInquiry())).status, 404, 'the page no longer accepts form posts');
 });
 
 test('user input is escaped when re-rendered', async () => {
-  const page = await (await post('/contact', { name: '<script>alert(1)</script>' })).text();
+  const page = await (await post('/get-involved', { name: '<script>alert(1)</script>' })).text();
   assert.ok(!page.includes('<script>alert(1)</script>'));
   assert.ok(page.includes('&lt;script&gt;'));
 });
@@ -462,4 +460,11 @@ test('privacy policy matches the site and marks what SR&C must review', async ()
   }
   assert.ok(!page.includes('your country'), 'no fields the form no longer has');
   assert.ok((page.match(/class="placeholder-chip review-chip"/g) || []).length >= 7, 'review items marked');
+});
+
+test('Accountability explains that US volunteers, including the founders, are not paid', async () => {
+  const page = await html('/accountability');
+  assert.ok(page.includes('Who is paid'));
+  assert.ok(page.includes('volunteer their time and are not paid'));
+  assert.ok(page.includes('paid staff are its 110 local employees in the Solomon Islands'));
 });

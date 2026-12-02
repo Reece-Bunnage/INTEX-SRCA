@@ -79,6 +79,7 @@ const organization = {
     { title: 'Funding sources', text: 'Funded mainly by Orchard Charities to date, supplemented by other donors and potential Church grants. SR&C plans to expand its donor base over time and to generate revenue of its own.' },
     { title: 'Transparent reporting', text: 'Cash-based accounting, with monthly reports submitted to donors and authorities.' },
     { title: 'Accountability', text: 'All expenditures are reviewed and approved to ensure responsible stewardship.' },
+    { title: 'Who is paid', text: 'SR&C’s founders and its supporters in the United States volunteer their time and are not paid. SR&C’s paid staff are its 110 local employees in the Solomon Islands, because creating local jobs is part of SR&C’s mission.' },
   ],
   // How SR&C is run (Company Profile and presentation)
   howItsRun: [

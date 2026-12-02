@@ -277,7 +277,7 @@ test('Forms project inbox displays public applications safely and supports filte
 });
 
 test('a public inquiry appears in the CRM with demo emails', async () => {
-  const res = await post('/contact', {
+  const res = await post('/get-involved', {
     inquiryType: 'other', name: 'Test Person', email: 'test.person@example.org', country: 'Fiji',
     pillars: 'education', supportType: 'not-sure', message: 'Hello there', consent: 'yes',
   });

@@ -2049,6 +2049,17 @@ img.place-card__image,
   margin-top: auto;
 }
 
+/* Contact page: everything centered */
+.contact-page .page-intro,
+.contact-page .contact-card {
+  text-align: center;
+}
+
+.contact-page .page-title,
+.contact-page .page-lead {
+  margin-inline: auto;
+}
+
 /* Privacy policy: statements SR&C must confirm */
 .review-chip {
   margin-left: 0.25rem;
