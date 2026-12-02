@@ -137,7 +137,7 @@ test('SR&C’s real business pilots are not labelled as demo data', async () => 
 
 test('photo slots show their photo, or a labelled placeholder when empty', async () => {
   const { slots } = require('../data/photos');
-  assert.ok((await html('/')).includes('/img/photos/boardwalk-carry-640.jpg'), 'hero photo');
+  assert.ok((await html('/')).includes('/img/photos/village-waterfront-640.jpg'), 'hero photo');
 
   const original = slots['home-hero'].photo;
   slots['home-hero'].photo = null;

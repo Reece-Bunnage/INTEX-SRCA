@@ -165,7 +165,7 @@ const photos = {
 // describing the kind of photo that fits.
 const slots = {
   'home-hero': {
-    photo: 'boardwalk-carry',
+    photo: 'village-waterfront',
     hint: 'Home page lead photo: a community scene, such as people at work, homes or a project.',
   },
   'about-founders': {
