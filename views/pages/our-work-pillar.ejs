@@ -51,7 +51,7 @@
     </div>
   </section>
 
-  <!-- Projects: programs from the Company Profile, then places on the map -->
+  <!-- Projects: programs from the Company Profile -->
   <section class="section section--tint" aria-labelledby="projects-title">
     <div class="container">
       <div class="section-head">
@@ -71,80 +71,11 @@
           </div>
         <% }) %>
       </div>
-
-      <% if (places.length) { %>
-        <div class="section-head mt-5">
-          <h3 class="subsection-title mb-0"><%= pillar.slug === 'job-creation' ? 'SR&C businesses on the impact map' : 'On the impact map' %></h3>
-          <a class="link-arrow" href="/impact">See everything on the impact map</a>
-        </div>
-        <div class="row g-4">
-          <% places.forEach((place) => { %>
-            <div class="col-md-6 col-lg-4">
-              <%- include('../partials/place-card', { place, anchor: false }) %>
-            </div>
-          <% }) %>
-        </div>
-      <% } %>
-    </div>
-  </section>
-
-  <!-- Photos (only those with recorded consent) -->
-  <section class="section pb-0" aria-labelledby="photos-title">
-    <div class="container">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">From the field</p>
-          <h2 class="section-title" id="photos-title">Photos</h2>
-        </div>
-      </div>
-      <%
-        // Approved photos first, then placeholders so there are always at least two.
-        const photoTiles = [...pillarPhotos, ...Array(Math.max(0, 2 - pillarPhotos.length)).fill(null)];
-        const photoHint = `A photo of SR&C’s ${pillar.title.toLowerCase()} work.`;
-      %>
-      <div class="row g-3 photo-gallery">
-        <% photoTiles.forEach((photo) => { %>
-          <div class="<%= photoTiles.length > 2 ? 'col-6 col-lg-3' : 'col-md-6' %>">
-            <figure class="photo-frame">
-              <%- include('../partials/photo', { photo, hint: photoHint, sizes: photoTiles.length > 2 ? '(min-width: 992px) 25vw, 50vw' : '(min-width: 768px) 50vw, 100vw' }) %>
-              <% if (photo) { %><figcaption><%= photo.caption %> Shared with consent.</figcaption><% } %>
-            </figure>
-          </div>
-        <% }) %>
-      </div>
-    </div>
-  </section>
-
-  <!-- Success stories -->
-  <section class="section" aria-labelledby="stories-title">
-    <div class="container">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">Everyday progress, told with care</p>
-          <h2 class="section-title" id="stories-title">Success stories</h2>
-        </div>
-      </div>
-      <div class="row g-4">
-        <% stories.forEach((story) => { %>
-          <div class="<%= stories.length > 1 ? 'col-md-6 col-lg-4' : 'col-lg-8' %>">
-            <article class="story-card<%= story.isPreview ? ' story-card--preview' : '' %>"<%- story.isPreview ? ' id="preview-story"' : '' %>>
-              <% if (story.photo) { %>
-                <img src="<%= story.photo.src %>" alt="<%= story.photo.alt %>" width="640" height="480" loading="lazy" class="story-card__photo">
-              <% } %>
-              <h3><%= story.title %></h3>
-              <% (Array.isArray(story.body) ? story.body : [story.body]).forEach((paragraph) => { %><p><%= paragraph %></p><% }) %>
-              <% if (story.source) { %><p class="story__note mb-0"><%= story.source %></p><% } %>
-              <% if (story.personLabel) { %><p class="story__note mb-0">— <%= story.personLabel %>, shared with recorded consent</p><% } %>
-            </article>
-          </div>
-        <% }) %>
-      </div>
-      <p class="story__note mt-4">Real stories are anonymous or shared with recorded consent. Photos of children appear only with a parent or guardian’s consent, and we never publish children’s names or home locations.</p>
     </div>
   </section>
 
   <!-- Results: calculated from approved entries, plus what SR&amp;C reports on -->
-  <section class="section section--tint" aria-labelledby="results-title">
+  <section class="section" aria-labelledby="results-title">
     <div class="container">
       <div class="section-head">
         <div>
@@ -181,6 +112,61 @@
           </div>
         <% } %>
       </div>
+    </div>
+  </section>
+
+  <!-- Photos (only those with recorded consent) -->
+  <section class="section section--tint pb-0" aria-labelledby="photos-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">From the field</p>
+          <h2 class="section-title" id="photos-title">Photos</h2>
+        </div>
+      </div>
+      <%
+        // Approved photos first, then placeholders so there are always at least two.
+        const photoTiles = [...pillarPhotos, ...Array(Math.max(0, 2 - pillarPhotos.length)).fill(null)];
+        const photoHint = `A photo of SR&C’s ${pillar.title.toLowerCase()} work.`;
+      %>
+      <div class="row g-3 photo-gallery">
+        <% photoTiles.forEach((photo) => { %>
+          <div class="<%= photoTiles.length > 2 ? 'col-6 col-lg-3' : 'col-md-6' %>">
+            <figure class="photo-frame">
+              <%- include('../partials/photo', { photo, hint: photoHint, sizes: photoTiles.length > 2 ? '(min-width: 992px) 25vw, 50vw' : '(min-width: 768px) 50vw, 100vw' }) %>
+              <% if (photo) { %><figcaption><%= photo.caption %> Shared with consent.</figcaption><% } %>
+            </figure>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </section>
+
+  <!-- Success stories -->
+  <section class="section section--tint" aria-labelledby="stories-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Everyday progress, told with care</p>
+          <h2 class="section-title" id="stories-title">Success stories</h2>
+        </div>
+      </div>
+      <div class="row g-4">
+        <% stories.forEach((story) => { %>
+          <div class="col-md-6 col-lg-4">
+            <article class="story-card<%= story.isPreview ? ' story-card--preview' : '' %>"<%- story.isPreview ? ' id="preview-story"' : '' %>>
+              <% if (story.photo) { %>
+                <img src="<%= story.photo.src %>" alt="<%= story.photo.alt %>" width="640" height="480" loading="lazy" class="story-card__photo">
+              <% } %>
+              <h3><%= story.title %></h3>
+              <% (Array.isArray(story.body) ? story.body : [story.body]).forEach((paragraph) => { %><p><%= paragraph %></p><% }) %>
+              <% if (story.source) { %><p class="story__note mb-0"><%= story.source %></p><% } %>
+              <% if (story.personLabel) { %><p class="story__note mb-0">— <%= story.personLabel %>, shared with recorded consent</p><% } %>
+            </article>
+          </div>
+        <% }) %>
+      </div>
+      <p class="story__note mt-4">Real stories are anonymous or shared with recorded consent. Photos of children appear only with a parent or guardian’s consent, and we never publish children’s names or home locations.</p>
     </div>
   </section>
 

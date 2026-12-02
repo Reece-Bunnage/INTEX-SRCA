@@ -82,7 +82,7 @@ test('home shows the interactive map, headline results and the About SR&C group'
   assert.ok(page.includes('From SR&amp;C’s approved program reports.'), 'source of the results');
   const strip = page.slice(page.indexOf('class="results-strip"'), page.indexOf('results-strip__meta'));
   assert.ok(!strip.includes('Demo data'), 'real results are not labelled as demo');
-  for (const href of ['/about', '/our-work/education', '/our-work#our-businesses', '/impact']) {
+  for (const href of ['/about', '/our-work/education', '/impact']) {
     assert.ok(page.includes(`href="${href}"`), `home links to ${href}`);
   }
   assert.ok(!page.includes('Find the path that fits you.'), 'Get Involved panel removed from home');
@@ -132,7 +132,9 @@ test('SR&C’s real business pilots are not labelled as demo data', async () => 
   const card = impactPage.slice(impactPage.indexOf('id="place-cafe-shave-ice"'));
   const cardEnd = card.indexOf('</article>');
   assert.ok(!card.slice(0, cardEnd).includes('Demo data'), 'no demo tag on the pilot card');
-  assert.ok((await html('/')).includes('SR&amp;C’s business pilots: Café / shave ice shop, Farming &amp; gardens and HER Project.'));
+  const home = await html('/');
+  assert.ok(home.includes('/our-work/education'), 'home keeps the three pillar cards');
+  assert.ok(!home.includes('class="link-tile"'), 'About / Our businesses / Impact map boxes removed from home');
 });
 
 test('photo slots show their photo, or a labelled placeholder when empty', async () => {
