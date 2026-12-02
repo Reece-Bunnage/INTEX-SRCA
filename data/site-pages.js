@@ -1,6 +1,8 @@
 // Temporary repository for the page editor. Replace this adapter with PostgreSQL
 // later; public routes deliberately continue to read the baseline content.
 const { photos, slots, getPhoto } = require('./photos');
+const { pillars } = require('./content');
+const { initialSections, validateSections, applyAction } = require('../lib/site-section-model');
 
 const definitions = {
   home: {
@@ -18,6 +20,7 @@ const definitions = {
     },
   },
   about: {
+    sectionGroup: 'about',
     title: 'About Us', path: '/about',
     fields: [
       ['heading', 'Main heading', 180], ['intro', 'Introduction', 800],
@@ -30,9 +33,31 @@ const definitions = {
       intro: 'Solomon Rise and Care Association (SR&C) supports families in the Solomon Islands through education, safer homes, clean water, and humanitarian assistance.',
       mission: 'SR&C’s mission is to help families access education, safe and dignified housing, clean water, and support during emergencies. Its work is guided by faith, humility, and a goal of lasting change, one family at a time.',
       teamPhoto: slots['about-team'].photo, foundersPhoto: slots['about-founders'].photo,
+      sections: initialSections('about'),
     },
   },
 };
+
+definitions.accountability = {
+  title: 'Accountability', path: '/accountability', view: 'accountability', sectionGroup: 'accountability',
+  fields: [['heading', 'Main heading', 180], ['intro', 'Introduction', 800]], photoFields: [],
+  defaults: {
+    pageTitle: 'Accountability', pageDescription: 'How SR&C is funded and run: funding, reporting, where support goes, governance and plans.',
+    heading: 'How SR&C is funded and run.',
+    intro: 'SR&C’s funding, reporting, programs and governance, from its Company Profile and program data, November 2026.',
+    sections: initialSections('accountability'),
+  },
+};
+for (const pillar of pillars) {
+  definitions[pillar.slug] = {
+    title: pillar.title, path: `/our-work/${pillar.slug}`, view: 'our-work-pillar', pillarSlug: pillar.slug, sectionGroup: pillar.slug,
+    fields: [['heading', 'Main heading', 180], ['intro', 'Introduction', 800]], photoFields: [['headerPhoto', 'Header photo']],
+    defaults: {
+      pageTitle: pillar.title, pageDescription: pillar.intro, heading: pillar.title, intro: pillar.intro,
+      headerPhoto: slots[`our-work-${pillar.slug}`].photo, sections: initialSections(pillar.slug),
+    },
+  };
+}
 
 let revisions;
 function reset() {
@@ -52,6 +77,7 @@ function baseline(key) {
     defaults.teamPhoto = slots['about-team'].photo;
     defaults.foundersPhoto = slots['about-founders'].photo;
   }
+  if (definitions[key].pillarSlug) defaults.headerPhoto = slots[`our-work-${key}`].photo;
   return defaults;
 }
 const history = (key) => Object.hasOwn(definitions, key) ? structuredClone(revisions[key]) : null;
@@ -77,6 +103,15 @@ function validate(key, body) {
   }
   const changeNote = typeof body.changeNote === 'string' ? body.changeNote.trim() : '';
   if (changeNote.length > 200) errors.changeNote = 'Use 200 characters or fewer.';
+  if (config.sectionGroup) {
+    const checked = validateSections(config.sectionGroup, body);
+    values.sections = checked.sections;
+    Object.assign(errors, checked.errors);
+    if (!Object.keys(errors).length) {
+      const error = applyAction(config.sectionGroup, values.sections, body.sectionAction);
+      if (error) errors.sections = error;
+    }
+  }
   return { values, errors, changeNote };
 }
 

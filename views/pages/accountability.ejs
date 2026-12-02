@@ -4,103 +4,15 @@
   <section class="page-intro">
     <div class="container">
       <p class="eyebrow">Get Involved · Accountability</p>
-      <h1 class="page-title">How SR&amp;C is funded and run.</h1>
-      <p class="page-lead">SR&amp;C’s funding, reporting, programs and governance, from its Company Profile and program data, November 2026.</p>
+      <h1 class="page-title"><%= pageContent.heading %></h1>
+      <p class="page-lead"><%= pageContent.intro %></p>
     </div>
   </section>
 
   <!-- Financial oversight (SR&amp;C Company Profile) -->
-  <section class="section pt-0" aria-labelledby="oversight-title">
-    <div class="container">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">Financial oversight</p>
-          <h2 class="section-title" id="oversight-title">How SR&amp;C manages its funds</h2>
-        </div>
-        <span class="status-chip status-chip--draft">From the SR&amp;C Company Profile and program data, November 2026</span>
-      </div>
-      <div class="row g-4">
-        <% organization.financialOversight.forEach((item) => { %>
-          <div class="col-md-4">
-            <article class="value-card">
-              <h3><%= item.title %></h3>
-              <p><%= item.text %></p>
-            </article>
-          </div>
-        <% }) %>
-      </div>
-    </div>
-  </section>
+  <%- include('../partials/cms-sections', { sections: pageContent.sections }) %>
 
-  <!-- Where support goes: real program figures (SR&amp;C program data, November 2026) -->
-  <section class="section section--tint" aria-labelledby="support-title">
-    <div class="container">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">Where support goes</p>
-          <h2 class="section-title" id="support-title">All resources go to humanitarian and educational support.</h2>
-        </div>
-        <span class="status-chip status-chip--draft">SR&amp;C program data, November 2026</span>
-      </div>
-      <div class="row g-4">
-        <% supportAreas.forEach((area) => { %>
-          <div class="col-md-6 col-lg">
-            <article class="value-card support-area">
-              <h3><%= area.title %></h3>
-              <% if (area.value) { %><p class="support-area__value"><%= area.value %></p><% } %>
-              <p><%= area.text %></p>
-            </article>
-          </div>
-        <% }) %>
-      </div>
-    </div>
-  </section>
 
-  <!-- How SR&amp;C is run (Company Profile and program data) -->
-  <section class="section" aria-labelledby="run-title">
-    <div class="container">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">Governance</p>
-          <h2 class="section-title" id="run-title">How SR&amp;C is run</h2>
-        </div>
-      </div>
-      <div class="row g-4">
-        <% organization.howItsRun.forEach((item) => { %>
-          <div class="col-md-6 col-lg-4">
-            <article class="value-card">
-              <h3><%= item.title %></h3>
-              <p><%= item.text %></p>
-            </article>
-          </div>
-        <% }) %>
-        <div class="col-md-6 col-lg-4">
-          <article class="value-card">
-            <h3>Legal status</h3>
-            <p><%= organization.legalStatus %></p>
-          </article>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Looking ahead (Company Profile and program data) -->
-  <section class="section section--tint" aria-labelledby="ahead-title">
-    <div class="container">
-      <div class="row gy-4 gx-lg-5">
-        <div class="col-lg-5">
-          <p class="eyebrow">Looking ahead</p>
-          <h2 class="section-title" id="ahead-title">What comes next</h2>
-          <p>SR&amp;C will continue to operate as a nonprofit.</p>
-        </div>
-        <div class="col-lg-7">
-          <ol class="goal-list">
-            <% organization.lookingAhead.forEach((item) => { %><li><%= item %></li><% }) %>
-          </ol>
-        </div>
-      </div>
-    </div>
-  </section>
 
 </main>
 

@@ -88,14 +88,16 @@ The office **Forms** section (`/office/forms`) groups inquiries into donors/fund
 
 Validation: all 55 automated tests pass (30 public-site, 19 staff and six map tests). Map failure tests use DOM/Leaflet doubles to exercise offline mode, library errors, tile errors, timeouts, retries and manual fallback; they do not verify browser layout. The real-browser walkthrough is still pending because the browser access host was unavailable.
 
-## Interactive map
-
-### Website editor foundation
+## Website editor
 
 Sign in as an editor or administrator and open **Website** at `/office/website`.
-The first slice edits Home's hero copy/button/photo and About Us's introduction,
-mission and photos, plus browser titles and search descriptions. Other page
-sections retain their existing content and layout. Save a draft, preview it in
+Edit Home's hero copy/button/photo, About Us, Accountability and all three pillar
+pages, including browser titles and search descriptions. About, Accountability
+and pillar pages support section copy editing, moving sections up/down,
+removing sections and re-adding original sections. Add multiple **Text and photo**
+sections with paragraphs and an approved photo. Section actions save the whole
+form as a new draft, including other edits. The controls work without JavaScript.
+Save a draft, preview it in
 the actual public template, browse earlier revisions, or restore one as a new
 draft. Viewers can inspect and preview but cannot save or restore. Stale saves
 return a conflict instead of overwriting another editor's work.
@@ -106,14 +108,24 @@ is no page publish endpoint. No database changes are required for this slice.
 The repository adapter is `data/site-pages.js`, the editor routes are
 `routes/site-editor.js`, and public/preview rendering share the page data
 builders in `routes/pages.js`. Preview responses use `no-store` and `noindex`.
+Approved section schemas and baseline copy live in `data/site-sections.js`;
+`lib/site-section-model.js` validates composition and actions. Each page has up
+to 18 sections. Original sections can appear once each; text/photo sections
+have unique IDs. Template paths are fixed by the server. Existing layouts live
+in `views/partials/cms/`, shared by public pages and draft previews. Results,
+financial figures, galleries and stories still resolve from source records;
+editing explanatory copy does not change those records. Pillar goals and
+program descriptions can be edited for that page's draft.
 Photo choices come from the approved register and approval is rechecked while
 rendering; office-demo withdrawal integration is still pending, as on the
 existing public photo paths. Production use requires verified staff sessions,
 CSRF protection, persistent revisions, and consent withdrawal enforcement.
 
-Next: reusable section schemas and ordering, remaining page types, then the
-persistent publishing adapter and production access controls. The editor does
-not yet offer page creation, section rearrangement, uploads, or live preview.
+Next: remaining page types and shared site settings, then the persistent
+publishing adapter and production access controls. Home section composition,
+page creation, uploads and live preview are not implemented yet.
+
+## Interactive map
 
 Home and `/impact` use Leaflet 1.9.4, served locally from the npm dependency, with standard OpenStreetMap tiles. No map API key, paid account, billing integration or database change is required. Map data remains in `data/impact.js`; only public approximate-area coordinates are sent to the page. Unconfirmed sites are represented near Honiara, not exact beneficiary locations.
 

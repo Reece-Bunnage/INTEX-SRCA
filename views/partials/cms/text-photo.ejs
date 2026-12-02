@@ -1,0 +1,13 @@
+<section class="section" aria-labelledby="section-<%= section.id %>">
+  <div class="container"><div class="row gy-4 gx-lg-5 align-items-center">
+    <div class="col-lg-6 about-copy">
+      <h2 id="section-<%= section.id %>"><%= section.content.heading %></h2>
+      <% section.content.body.split('\n').filter(Boolean).forEach((paragraph) => { %><p><%= paragraph %></p><% }) %>
+    </div>
+    <div class="col-lg-6"><figure class="photo-frame">
+      <% const photo = getSitePhoto(section.content.photo); %>
+      <%- include('../photo', { photo, hint: 'Choose an approved photo for this section.', sizes: '(min-width: 992px) 50vw, 100vw' }) %>
+      <% if (photo) { %><figcaption><%= photo.caption %> Shared with consent.</figcaption><% } %>
+    </figure></div>
+  </div></div>
+</section>

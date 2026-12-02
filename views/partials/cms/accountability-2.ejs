@@ -1,0 +1,22 @@
+  <section class="section section--tint" aria-labelledby="support-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow"><%= section.content.copy1 %></p>
+          <h2 class="section-title" id="support-title"><%= section.content.copy2 %></h2>
+        </div>
+        <span class="status-chip status-chip--draft">SR&amp;C program data, November 2026</span>
+      </div>
+      <div class="row g-4">
+        <% supportAreas.forEach((area) => { %>
+          <div class="col-md-6 col-lg">
+            <article class="value-card support-area">
+              <h3><%= area.title %></h3>
+              <% if (area.value) { %><p class="support-area__value"><%= area.value %></p><% } %>
+              <p><%= area.text %></p>
+            </article>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </section>

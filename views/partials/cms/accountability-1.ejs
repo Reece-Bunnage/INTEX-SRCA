@@ -1,0 +1,21 @@
+  <section class="section pt-0" aria-labelledby="oversight-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow"><%= section.content.copy1 %></p>
+          <h2 class="section-title" id="oversight-title"><%= section.content.copy2 %></h2>
+        </div>
+        <span class="status-chip status-chip--draft">From the SR&amp;C Company Profile and program data, November 2026</span>
+      </div>
+      <div class="row g-4">
+        <% organization.financialOversight.forEach((item, itemIndex) => { %>
+          <div class="col-md-4">
+            <article class="value-card">
+              <h3><%= section.content['item' + itemIndex + 'title'] %></h3>
+              <p><%= section.content['item' + itemIndex + 'text'] %></p>
+            </article>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </section>

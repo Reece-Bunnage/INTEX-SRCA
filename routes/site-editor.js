@@ -1,7 +1,9 @@
 const express = require('express');
 const pages = require('../data/site-pages');
 const { loadStaff, requireStaff } = require('../lib/demo-session');
-const { homePageData, aboutPageData } = require('./pages');
+const { homePageData, aboutPageData, accountabilityPageData, pillarPageData } = require('./pages');
+const { pillars } = require('../data/content');
+const { types, groups } = require('../data/site-sections');
 
 const router = express.Router();
 router.use('/office/website', loadStaff, (req, res, next) => {
@@ -16,7 +18,8 @@ function editor(res, key, extra = {}) {
     staffMode: 'office', pageTitle: `Edit ${pages.definition(key).title}`,
     key, config: pages.definition(key), versions: pages.history(key).reverse(),
     values: current.content, baseVersion: current.version,
-    errors: {}, conflict: null, saved: false, photoOptions: pages.photoOptions(), ...extra,
+    errors: {}, conflict: null, saved: false, photoOptions: pages.photoOptions(),
+    sectionTypes: types, availableTypes: [...(groups[pages.definition(key).sectionGroup] || []), 'text-photo'], ...extra,
   });
 }
 
@@ -33,7 +36,7 @@ router.post('/office/website/:key', requireStaff('content.edit'), (req, res, nex
   const result = pages.save(req.params.key, req.body, req.staffUser.name);
   if (result.status === 404) return next();
   if (result.status !== 200) return editor(res, req.params.key, { ...result, baseVersion: req.body.baseVersion });
-  res.redirect(303, `/office/website/${req.params.key}?saved=1`);
+  res.redirect(303, `/office/website/${req.params.key}?saved=1${req.body.sectionAction ? '#f-sections' : ''}`);
 });
 
 router.post('/office/website/:key/restore/:version', requireStaff('content.edit'), (req, res, next) => {
@@ -52,9 +55,12 @@ router.get('/office/website/:key/preview', requireStaff('content.view'), (req, r
   const config = pages.definition(key);
   const draft = req.query.version === undefined ? pages.latest(key) : pages.revision(key, req.query.version);
   if (!config || !draft) return next();
-  const build = key === 'home' ? homePageData : aboutPageData;
-  res.render(`pages/${key}`, {
-    ...build(draft.content),
+  const builders = { home: homePageData, about: aboutPageData, accountability: accountabilityPageData };
+  const data = config.pillarSlug
+    ? pillarPageData(pillars.find((pillar) => pillar.slug === config.pillarSlug), draft.content)
+    : builders[key](draft.content);
+  res.render(`pages/${config.view || key}`, {
+    ...data,
     previewBanner: {
       text: `Draft preview: ${config.title}, version ${draft.version}. Not published.`,
       backHref: `/office/website/${key}`, pagePreview: true,

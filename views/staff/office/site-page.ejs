@@ -1,6 +1,6 @@
 <%- include('../partials/start') %>
 <a class="back-link" href="/office/website">Website pages</a>
-<div class="page-head"><div><h1><%= config.title %></h1><p class="muted">Edit the introduction, metadata, and photos. Other sections retain their current layout.</p></div></div>
+<div class="page-head"><div><h1><%= config.title %></h1><p class="muted">Edit page copy, metadata and approved photos.<%= config.sectionGroup ? ' Arrange sections or add text and photo sections below.' : ' Home section editing is coming next.' %></p></div></div>
 <% if (saved) { %><div class="flash flash--success" role="status">Draft saved. Preview it below; the public page is unchanged.</div><% } %>
 <% if (conflict) { %><div class="notice notice--danger" role="alert"><p><%= conflict %> <a href="/office/website/<%= key %>">Load latest draft</a></p></div><% } %>
 <div class="layout-2col">
@@ -10,14 +10,48 @@
       <input type="hidden" name="baseVersion" value="<%= baseVersion %>">
       <fieldset <%= can('content.edit') ? '' : 'disabled' %>>
         <legend>Edit draft</legend>
+        <% if (can('content.edit')) { %><p><button class="btn btn-primary" type="submit">Save draft</button></p><% } %>
         <% config.fields.forEach(([name, label, max]) => { %>
           <%- include('../partials/field', { name, label, value: values[name], error: errors[name], maxlength: max, multiline: max > 400 }) %>
         <% }) %>
-        <h2>Photos</h2>
+        <% if (config.photoFields.length) { %><h2>Photos</h2>
         <p class="muted">Choose from the approved photo register. Consent is checked again when previewing. New uploads will be added in a later release.</p>
         <% config.photoFields.forEach(([name, label]) => { %>
           <%- include('../partials/field', { name, label, value: values[name], error: errors[name], options: [{ value: '', label: 'Show placeholder' }, ...photoOptions] }) %>
         <% }) %>
+        <% } %>
+        <% if (config.sectionGroup) { %>
+          <h2 id="f-sections">Page sections</h2>
+          <p class="muted">Section actions save a new draft, including other edits in this form. Results, financial figures, photos and stories resolve from their source records; section text does not change those records.</p>
+          <p class="muted">Use version history to recover removed content. Re-adding an original section starts with its baseline copy.</p>
+          <% if (errors.sections) { %><p class="field-error"><%= errors.sections %></p><% } %>
+          <input type="hidden" name="sections" value="<%= JSON.stringify(values.sections.map(({id, type}) => ({id, type}))) %>">
+          <% values.sections.forEach((section, index) => { const schema = sectionTypes[section.type]; %>
+            <details class="cms-editor-section" <%= index === 0 || Object.keys(errors).some((name) => name.startsWith(`section.${section.id}.`)) ? 'open' : '' %>>
+              <summary><%= index + 1 %>. <%= schema.title %><% if (section.type === 'text-photo') { %>: <%= section.content.heading %><% } %></summary>
+              <div class="cms-editor-section__body">
+                <% schema.fields.forEach(([name, label, max]) => { const field = `section.${section.id}.${name}`; %>
+                  <%- include('../partials/field', { name: field, label, value: section.content[name], error: errors[field], maxlength: max, multiline: max > 400 }) %>
+                <% }) %>
+                <% (schema.photoFields || []).forEach(([name, label]) => { const field = `section.${section.id}.${name}`; %>
+                  <%- include('../partials/field', { name: field, label, value: section.content[name], error: errors[field], options: [{value: '', label: 'Show placeholder'}, ...photoOptions] }) %>
+                <% }) %>
+                <% if (can('content.edit')) { %><div class="btn-row">
+                  <button class="btn btn-sm btn-outline-primary" type="submit" name="sectionAction" value="up:<%= section.id %>" aria-label="Move <%= schema.title %> up" <%= index === 0 ? 'disabled' : '' %>>Move up</button>
+                  <button class="btn btn-sm btn-outline-primary" type="submit" name="sectionAction" value="down:<%= section.id %>" aria-label="Move <%= schema.title %> down" <%= index === values.sections.length - 1 ? 'disabled' : '' %>>Move down</button>
+                  <button class="btn btn-sm btn-outline-danger" type="submit" name="sectionAction" value="remove:<%= section.id %>" aria-label="Remove <%= schema.title %>">Remove section</button>
+                </div><% } %>
+              </div>
+            </details>
+          <% }) %>
+          <% if (can('content.edit')) { %>
+            <div class="cms-editor-add"><h3>Add a section</h3><div class="btn-row">
+              <% availableTypes.filter((type) => type === 'text-photo' || !values.sections.some((section) => section.type === type)).forEach((type) => { %>
+                <button class="btn btn-sm btn-outline-primary" type="submit" name="sectionAction" value="add:<%= type %>">Add <%= sectionTypes[type].title %></button>
+              <% }) %>
+            </div></div>
+          <% } %>
+        <% } %>
         <h2>Search appearance</h2>
         <%- include('../partials/field', { name: 'pageTitle', label: 'Browser title', value: values.pageTitle, error: errors.pageTitle, maxlength: 150, optional: true, hint: 'Leave blank to use the site title.' }) %>
         <%- include('../partials/field', { name: 'pageDescription', label: 'Search description', value: values.pageDescription, error: errors.pageDescription, maxlength: 400, multiline: true }) %>

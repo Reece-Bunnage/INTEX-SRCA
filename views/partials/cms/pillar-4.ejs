@@ -1,0 +1,25 @@
+  <section class="section section--tint pb-0" aria-labelledby="photos-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow"><%= section.content.copy1 %></p>
+          <h2 class="section-title" id="photos-title"><%= section.content.copy2 %></h2>
+        </div>
+      </div>
+      <%
+        // Approved photos first, then placeholders so there are always at least two.
+        const photoTiles = [...pillarPhotos, ...Array(Math.max(0, 2 - pillarPhotos.length)).fill(null)];
+        const photoHint = `A photo of SR&C’s ${pillar.title.toLowerCase()} work.`;
+      %>
+      <div class="row g-3 photo-gallery">
+        <% photoTiles.forEach((photo) => { %>
+          <div class="<%= photoTiles.length > 2 ? 'col-6 col-lg-3' : 'col-md-6' %>">
+            <figure class="photo-frame">
+              <%- include('../photo', { photo, hint: photoHint, sizes: photoTiles.length > 2 ? '(min-width: 992px) 25vw, 50vw' : '(min-width: 768px) 50vw, 100vw' }) %>
+              <% if (photo) { %><figcaption><%= photo.caption %> Shared with consent.</figcaption><% } %>
+            </figure>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </section>

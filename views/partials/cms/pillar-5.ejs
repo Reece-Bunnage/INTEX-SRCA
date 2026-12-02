@@ -1,0 +1,26 @@
+  <section class="section section--tint" aria-labelledby="stories-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow"><%= section.content.copy1 %></p>
+          <h2 class="section-title" id="stories-title"><%= section.content.copy2 %></h2>
+        </div>
+      </div>
+      <div class="row g-4">
+        <% stories.forEach((story) => { %>
+          <div class="col-md-6 col-lg-4">
+            <article class="story-card<%= story.isPreview ? ' story-card--preview' : '' %>"<%- story.isPreview ? ' id="preview-story"' : '' %>>
+              <% if (story.photo) { %>
+                <img src="<%= story.photo.src %>" alt="<%= story.photo.alt %>" width="640" height="480" loading="lazy" class="story-card__photo">
+              <% } %>
+              <h3><%= story.title %></h3>
+              <% (Array.isArray(story.body) ? story.body : [story.body]).forEach((paragraph) => { %><p><%= paragraph %></p><% }) %>
+              <% if (story.source) { %><p class="story__note mb-0"><%= story.source %></p><% } %>
+              <% if (story.personLabel) { %><p class="story__note mb-0">— <%= story.personLabel %>, shared with recorded consent</p><% } %>
+            </article>
+          </div>
+        <% }) %>
+      </div>
+      <p class="story__note mt-4"><%= section.content.copy3 %></p>
+    </div>
+  </section>

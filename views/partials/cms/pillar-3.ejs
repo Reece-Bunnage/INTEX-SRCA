@@ -1,0 +1,39 @@
+  <section class="section" aria-labelledby="results-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow"><%= section.content.copy1 %></p>
+          <h2 class="section-title" id="results-title"><%= section.content.copy2 %></h2>
+        </div>
+      </div>
+      <div class="row g-4">
+        <% if (stat) { %>
+          <div class="col-lg-6">
+            <div class="pillar-result h-100">
+              <p class="pillar-result__value"><%= stat.value %></p>
+              <div>
+                <p class="pillar-result__label"><%= stat.label %></p>
+                <p class="pillar-result__note"><%= stat.note %> <%= results.source %>, as of <%= results.asOf %>.</p>
+              </div>
+            </div>
+          </div>
+        <% } %>
+        <% if (pillar.reportedResults.length) { %>
+          <div class="col-lg-6">
+            <div class="reported-results h-100">
+              <h3 class="subsection-title">What SR&amp;C reports on <span class="status-chip status-chip--draft ms-1">Company Profile</span></h3>
+              <ul>
+                <% pillar.reportedResults.forEach((result) => { %>
+                  <li>
+                    <% if (result.value) { %><strong class="reported-results__value"><%= result.value %></strong><% } %>
+                    <span class="reported-results__label"><%= result.label %></span>
+                    <% if (result.note) { %><span class="reported-results__note"><%= result.note %></span><% } %>
+                  </li>
+                <% }) %>
+              </ul>
+            </div>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </section>

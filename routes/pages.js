@@ -77,18 +77,18 @@ router.get('/our-work', (req, res) => {
 });
 
 /** Everything a pillar page shows. Also used by the office story preview. */
-function pillarPageData(pillar) {
+function pillarPageData(pillar, pageContent = sitePages.baseline(pillar.slug)) {
   const results = impact.getHeadlineResults();
   return {
-    pageTitle: pillar.title,
-    pageDescription: pillar.intro,
+    pageContent, pageTitle: pageContent.pageTitle,
+    pageDescription: pageContent.pageDescription,
     pillar,
     otherPillars: content.pillars.filter((other) => other.slug !== pillar.slug),
     stories: content.stories
       .filter((story) => story.pillar === pillar.slug)
       .map((story) => ({ ...story, photo: story.photoKey ? getPhoto(story.photoKey) : story.photo || null })),
     pillarPhotos: getPillarPhotos(pillar.slug),
-    headerPhoto: getSlot(`our-work-${pillar.slug}`).photo,
+    headerPhoto: getPhoto(pageContent.headerPhoto),
     stat: results.stats.find((s) => s.pillar === pillar.slug),
     results,
   };
@@ -124,13 +124,16 @@ router.get('/impact/:pillar', (req, res, next) => {
 
 // ------------------------------------------------------- Accountability
 
-router.get('/accountability', (req, res) => {
-  res.render('pages/accountability', {
-    pageTitle: 'Accountability',
-    pageDescription: 'How SR&C is funded and run: funding, reporting, where support goes, governance and plans.',
+function accountabilityPageData(pageContent = sitePages.baseline('accountability')) {
+  return {
+    pageContent, pageTitle: pageContent.pageTitle,
+    pageDescription: pageContent.pageDescription,
     organization: content.organization,
     supportAreas: content.supportAreas,
-  });
+  };
+}
+router.get('/accountability', (req, res) => {
+  res.render('pages/accountability', accountabilityPageData());
 });
 
 router.get('/privacy', (req, res) => {
@@ -144,3 +147,4 @@ module.exports = router;
 module.exports.pillarPageData = pillarPageData;
 module.exports.homePageData = homePageData;
 module.exports.aboutPageData = aboutPageData;
+module.exports.accountabilityPageData = accountabilityPageData;

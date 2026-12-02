@@ -1,0 +1,20 @@
+  <section class="section pt-0" aria-labelledby="founders-title">
+    <div class="container">
+      <div class="row gy-5 gx-lg-5 align-items-start">
+        <div class="col-lg-5">
+          <figure class="photo-frame photo-frame--portrait">
+            <%- include('../photo', { photo: founders.photo, hint: founders.hint, sizes: '(min-width: 992px) 40vw, 100vw' }) %>
+            <% if (founders.photo) { %><figcaption><%= founders.photo.caption %> Shared with consent.</figcaption><% } %>
+          </figure>
+        </div>
+        <div class="col-lg-7 about-copy">
+          <p class="eyebrow"><%= section.content.copy1 %></p>
+          <h2 id="founders-title"><%= section.content.copy2 %></h2>
+          <p class="about-lead"><%= section.content.copy3 %></p>
+          <% section.content.biography.split('\n').filter(Boolean).forEach((paragraph) => { %>
+            <p><%= paragraph %></p>
+          <% }) %>
+        </div>
+      </div>
+    </div>
+  </section>

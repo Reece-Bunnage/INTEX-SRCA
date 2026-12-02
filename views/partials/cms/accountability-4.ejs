@@ -1,0 +1,16 @@
+  <section class="section section--tint" aria-labelledby="ahead-title">
+    <div class="container">
+      <div class="row gy-4 gx-lg-5">
+        <div class="col-lg-5">
+          <p class="eyebrow"><%= section.content.copy1 %></p>
+          <h2 class="section-title" id="ahead-title"><%= section.content.copy2 %></h2>
+          <p><%= section.content.copy3 %></p>
+        </div>
+        <div class="col-lg-7">
+          <ol class="goal-list">
+            <% section.content.plans.split('\n').filter(Boolean).forEach((item) => { %><li><%= item %></li><% }) %>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>

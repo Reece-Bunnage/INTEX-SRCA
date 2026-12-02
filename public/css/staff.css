@@ -24,6 +24,12 @@
   --bs-body-line-height: 1.5;
 }
 
+.cms-editor-section { border: 1px solid var(--srca-sage, #b8c8b9); border-radius: 0.5rem; margin: 1rem 0; }
+.cms-editor-section > summary { padding: 1rem; font-weight: 700; cursor: pointer; overflow-wrap: anywhere; }
+.cms-editor-section__body { padding: 0 1rem 1rem; }
+.cms-editor-add { margin: 1.5rem 0; }
+.cms-editor-section .btn-row, .cms-editor-add .btn-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
 body.staff {
   font-family: var(--staff-font);
   font-size: 1.125rem;

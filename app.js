@@ -15,6 +15,8 @@ const app = express();
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
+app.locals.cmsSectionTypes = require('./data/site-sections').types;
+app.locals.getSitePhoto = require('./data/photos').getPhoto;
 
 // Security headers. upgrade-insecure-requests is turned off so the site still
 // loads its CSS/JS when served over plain HTTP (local network, or a host
@@ -43,6 +45,7 @@ app.use((req, res, next) => {
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/vendor/bootstrap', express.static(path.join(__dirname, 'node_modules', 'bootstrap', 'dist')));
 app.use('/vendor/leaflet', express.static(path.join(__dirname, 'node_modules', 'leaflet', 'dist')));
+app.use('/office/website', express.urlencoded({ extended: false, limit: '192kb', parameterLimit: 2000 }));
 app.use(express.urlencoded({ extended: false, limit: '20kb' }));
 
 app.use(pageRoutes);

@@ -1,0 +1,16 @@
+  <section class="section" aria-labelledby="more-title">
+    <div class="container">
+      <h2 class="subsection-title" id="more-title"><%= section.content.copy1 %></h2>
+      <div class="row g-4">
+        <% otherPillars.forEach((other) => { %>
+          <div class="col-md-6">
+            <a class="link-tile" href="/our-work/<%= other.slug %>">
+              <span class="icon-badge"><%- include('../icon', { iconName: other.icon, size: 22 }) %></span>
+              <span class="link-tile__title"><%= other.title %></span>
+              <span class="link-tile__text"><%= other.summary %></span>
+            </a>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </section>

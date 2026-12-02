@@ -1,0 +1,21 @@
+  <section class="section section--tint" aria-labelledby="projects-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow"><%= section.content.copy1 %></p>
+          <h2 class="section-title" id="projects-title"><%= section.content.copy2 %></h2>
+        </div>
+        <span class="status-chip status-chip--draft">From the SR&amp;C Company Profile</span>
+      </div>
+      <div class="row g-4">
+        <% pillar.programs.forEach((program, programIndex) => { %>
+          <div class="col-md-6 col-lg-4">
+            <article class="story-card">
+              <h3><%= section.content['program' + programIndex + 'name'] %></h3>
+              <p><%= section.content['program' + programIndex + 'summary'] %></p>
+            </article>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </section>
