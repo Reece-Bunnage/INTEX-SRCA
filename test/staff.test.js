@@ -232,9 +232,9 @@ test('Forms groups submissions and combines category, queue, pillar and support 
     assert.equal(res.status, 200);
     return res.text();
   };
-  const ids = (html) => [...html.matchAll(/class="item-card__link" href="\/office\/supporters\/(\d+)"/g)].map((match) => Number(match[1]));
+  const ids = (html) => [...html.matchAll(/href="\/office\/supporters\/(\d+)"/g)].map((match) => Number(match[1]));
   const all = await formList();
-  assert.match(all, /<h1>Forms<\/h1>/);
+  assert.match(all, /<h1>Inquiries<\/h1>/);
   assert.match(all, /Project applications/);
   assert.ok(!all.includes('Export all inquiries (CSV)'), 'editors cannot export');
   assert.deepEqual(ids(await formList('?category=universities')), [103]);
@@ -404,7 +404,7 @@ test('staff pages stay light: under 100 KB gzip of HTML, CSS and JS on first loa
   for (const path of ['/work', '/work/new', '/office', '/office/forms', '/office/forms/applications', '/office/supporters', '/office/checks']) {
     const html = await (await get(path, admin)).text();
     assert.ok(!html.includes('fonts.googleapis.com'), `${path} uses system fonts`);
-    const assets = [...html.matchAll(/(?:href|src)="(\/(?:css|js|vendor)\/[^"]+\.(?:css|js))"/g)].map((m) => m[1]);
+    const assets = [...html.matchAll(/(?:href|src)="(\/(?:css|js|vendor)\/[^"]+\.(?:css|js)(?:\?[^"]*)?)"/g)].map((m) => m[1]);
     let total = gzipSync(html).length;
     for (const asset of new Set(assets)) total += gzipSync(await (await get(asset)).text()).length;
     // Imported JS modules (work app) are counted too.

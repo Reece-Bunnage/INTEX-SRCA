@@ -41,6 +41,12 @@ The public site follows the INTEX brief. Navigation is grouped the way the home 
 
 ## Staff prototype
 
+The office uses the selected **Warm Professional** direction: the main site's fish logo and forest/cream/sage/terracotta tokens, a full-height pale sidebar with the serif brand, a slim breadcrumb header, compact task summaries and responsive inquiry tables. Dashboard tasks appear directly below the priority cards, with activity alongside and secondary counts below. Inquiry categories use compact chips; less common filters expand under **More filters**. Office controls use a 44px minimum; the field workspace retains its larger phone controls. Staff pages keep system body fonts and make no web-font requests.
+
+### Office design options
+
+Run `npm start` and open [Office design studio](http://localhost:3000/admin-designs.html) to compare three independent visual prototypes: **A — Warm professional**, **B — Compact operational**, and **C — Community-focused**. Each offers dashboard and inquiry views, fictional record details, search/status/queue filters, and a phone preview. The design switcher preserves the current view so you can compare the same task. Direct links use `?style=warm`, `?style=minimal`, or `?style=community`. These previews do not modify office records or save data; report, story and consent pages are layout samples.
+
 Run `npm start`, then open [the demo sign-in](http://localhost:3000/staff/sign-in). This is a frontend prototype built with Express 5, EJS, Bootstrap and plain JavaScript; it needs no database or external backend services. Staff data in `data/mock/` is **fictional** and separate from the UI.
 
 Use any nonempty password. Sign-in goes straight to your workspace; no two-factor code or setup is required. Accounts are defined in `data/mock/staff.js`:

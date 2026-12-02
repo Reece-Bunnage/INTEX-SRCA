@@ -2,28 +2,22 @@
 
 <section class="office-welcome" aria-labelledby="office-welcome-title">
   <div class="office-welcome__copy">
-    <p class="office-eyebrow">Solomon Rise &amp; Care <span> / </span> Office</p>
-    <h1 id="office-welcome-title">Hello, <%= staffUser.name.split(' ')[0] %>.</h1>
-    <p>Supporting communities, one task at a time.</p>
-    <span class="office-welcome__role"><%- include('../../partials/icon', { iconName: 'user', size: 16 }) %> <%= roles[staffUser.role].label %></span>
+    <p class="office-eyebrow">YOUR COMMUNITY WORKSPACE</p>
+    <h1 id="office-welcome-title">Welcome back, <%= staffUser.name.split(' ')[0] %>.</h1>
+    <p>Here is where your attention can make a difference today.</p>
   </div>
-  <div class="office-welcome__purpose">
-    <span class="office-welcome__mark"><%- include('../../partials/icon', { iconName: 'heart', size: 32 }) %></span>
-    <p>Small actions.<br><strong>Lasting possibilities.</strong></p>
-    <span>Education. Basic needs. Livelihoods.</span>
+  <div class="office-quick-actions" aria-label="Quick actions">
+    <% if (can('supporters.edit')) { %><a class="btn btn-primary" href="/office/supporters/new"><%- include('../../partials/icon', { iconName: 'plus', size: 18 }) %> Add a contact</a><% } %>
+    <% if (can('content.edit')) { %><a href="/office/stories/new"><%- include('../../partials/icon', { iconName: 'edit', size: 18 }) %> New story</a><% } %>
   </div>
 </section>
 
-<section class="office-priorities" aria-labelledby="office-priorities-title">
-  <div class="office-section-head">
-    <div><h2 id="office-priorities-title">Your attention makes a difference</h2><p class="muted">The work ready for its next step.</p></div>
-  </div>
+<section class="office-priorities" aria-label="Needs attention">
   <div class="office-priority-grid">
     <% if (can('records.view')) { %>
       <article class="office-priority">
         <div class="office-priority__top"><span class="office-feature-icon"><%- include('../../partials/icon', { iconName: 'review', size: 24 }) %></span><span class="office-priority__count"><%= summary.toCheck %></span></div>
         <h3>Reports to check</h3>
-        <p>Help turn field updates into a clear picture of the work.</p>
         <a class="btn btn-primary" href="/office/checks"><%= can('records.review') ? 'Start checking' : 'View reports' %></a>
       </article>
     <% } %>
@@ -31,7 +25,6 @@
       <article class="office-priority office-priority--clay">
         <div class="office-priority__top"><span class="office-feature-icon"><%- include('../../partials/icon', { iconName: 'people', size: 24 }) %></span><span class="office-priority__count"><%= summary.followUpsDue %></span></div>
         <h3>Follow-ups due or overdue</h3>
-        <p>Keep the conversation going with people supporting SR&amp;C.</p>
         <a class="btn btn-outline-primary" href="/office/forms?followUp=due">View follow-ups</a>
       </article>
     <% } %>
@@ -39,37 +32,17 @@
       <article class="office-priority office-priority--sand">
         <div class="office-priority__top"><span class="office-feature-icon"><%- include('../../partials/icon', { iconName: 'shield', size: 24 }) %></span><span class="office-priority__count"><%= summary.openWithdrawals %></span></div>
         <h3>Withdrawal requests</h3>
-        <p>Care for the trust people place in us and their stories.</p>
         <a class="btn btn-outline-primary" href="/office/consent#requests">View requests</a>
       </article>
     <% } %>
   </div>
 </section>
 
-<section aria-labelledby="office-overview-title" class="office-overview">
-  <div class="office-section-head">
-    <h2 id="office-overview-title">Around the office</h2>
-    <% if (can('supporters.edit') || can('content.edit')) { %>
-      <div class="office-quick-actions" aria-label="Quick actions">
-        <% if (can('supporters.edit')) { %><a href="/office/supporters/new"><%- include('../../partials/icon', { iconName: 'plus', size: 18 }) %> Add a contact</a><% } %>
-        <% if (can('content.edit')) { %><a href="/office/stories/new"><%- include('../../partials/icon', { iconName: 'edit', size: 18 }) %> New story</a><% } %>
-      </div>
-    <% } %>
-  </div>
-  <div class="stat-grid office-overview__grid">
-    <% if (can('records.view')) { %>
-      <a class="stat-card" href="/office/checks?tab=changes"><span class="office-stat-icon"><%- include('../../partials/icon', { iconName: 'clock', size: 22 }) %></span><span class="stat-card__value"><%= summary.needingChanges %></span><span class="stat-card__label">Waiting for a worker's change</span></a>
-      <% if (summary.openConflicts) { %><a class="stat-card stat-card--attention" href="/office/checks"><span class="office-stat-icon"><%- include('../../partials/icon', { iconName: 'file', size: 22 }) %></span><span class="stat-card__value"><%= summary.openConflicts %></span><span class="stat-card__label">Records with two copies to compare</span></a><% } %>
-    <% } %>
-    <% if (can('supporters.view')) { %><a class="stat-card" href="/office/forms?status=New"><span class="office-stat-icon"><%- include('../../partials/icon', { iconName: 'mail', size: 22 }) %></span><span class="stat-card__value"><%= summary.newInquiries %></span><span class="stat-card__label">New form submissions</span></a><% } %>
-    <% if (can('content.view')) { %><a class="stat-card" href="/office/stories"><span class="office-stat-icon"><%- include('../../partials/icon', { iconName: 'book', size: 22 }) %></span><span class="stat-card__value"><%= summary.unpublishedChanges %></span><span class="stat-card__label">Stories with drafts</span></a><% } %>
-  </div>
-</section>
-
 <div class="layout-2col office-detail-grid">
-  <div>
+  <div class="office-task-column">
     <% if (can('supporters.view')) { %>
-      <h2>Assigned to you</h2>
+<div class="office-section-head"><h2>Your next steps</h2><a href="/office/forms?assigned=me">View assigned inquiries</a></div>
+      <p class="office-list-label">Assigned to you</p>
       <% if (myInquiries.length) { %>
         <ul class="card-list">
           <% myInquiries.forEach((item) => { %>
@@ -82,7 +55,7 @@
         </ul>
       <% } else { %><p>Nothing assigned to you right now.</p><% } %>
 
-      <h2>Follow-ups due</h2>
+<div class="office-section-head office-section-head--spaced"><h2>Follow-ups due</h2><a href="/office/forms?followUp=due">View all</a></div>
       <% if (dueFollowUps.length) { %>
         <ul class="card-list">
           <% dueFollowUps.forEach((item) => { %>
@@ -97,15 +70,30 @@
     <% } %>
   </div>
   <div>
-    <h2>Recent activity</h2>
+<div class="office-section-head"><h2>Recent activity</h2></div>
     <% if (activity.length) { %>
       <ul class="timeline panel">
         <% activity.forEach((entry) => { %><li><%= entry.authorName %>: <%= entry.summary %><time datetime="<%= entry.createdAt %>"><%= fmt.when(entry.createdAt) %></time></li><% }) %>
       </ul>
     <% } else { %>
-      <p class="muted">Changes made during this demo will appear here.</p>
+<div class="panel office-empty"><span class="office-feature-icon"><%- include('../../partials/icon', { iconName: 'clock', size: 22 }) %></span><h3>A clear start to the day</h3><p class="muted">No activity yet. Updates made during this demo will appear here.</p></div>
     <% } %>
+    <div class="office-care-note"><h3>Good work starts with clear records.</h3><p>Check supporting evidence and consent before approving a report or sharing a community story.</p></div>
   </div>
 </div>
+
+<section aria-labelledby="office-overview-title" class="office-overview">
+  <div class="office-section-head">
+    <h2 id="office-overview-title">Around the office</h2>
+  </div>
+  <div class="stat-grid office-overview__grid">
+    <% if (can('records.view')) { %>
+      <a class="stat-card" href="/office/checks?tab=changes"><span class="office-stat-icon"><%- include('../../partials/icon', { iconName: 'clock', size: 22 }) %></span><span class="stat-card__value"><%= summary.needingChanges %></span><span class="stat-card__label">Waiting for a worker's change</span></a>
+      <% if (summary.openConflicts) { %><a class="stat-card stat-card--attention" href="/office/checks"><span class="office-stat-icon"><%- include('../../partials/icon', { iconName: 'file', size: 22 }) %></span><span class="stat-card__value"><%= summary.openConflicts %></span><span class="stat-card__label">Records with two copies to compare</span></a><% } %>
+    <% } %>
+    <% if (can('supporters.view')) { %><a class="stat-card" href="/office/forms?status=New"><span class="office-stat-icon"><%- include('../../partials/icon', { iconName: 'mail', size: 22 }) %></span><span class="stat-card__value"><%= summary.newInquiries %></span><span class="stat-card__label">New form submissions</span></a><% } %>
+    <% if (can('content.view')) { %><a class="stat-card" href="/office/stories"><span class="office-stat-icon"><%- include('../../partials/icon', { iconName: 'book', size: 22 }) %></span><span class="stat-card__value"><%= summary.unpublishedChanges %></span><span class="stat-card__label">Stories with drafts</span></a><% } %>
+  </div>
+</section>
 
 <%- include('../partials/end') %>

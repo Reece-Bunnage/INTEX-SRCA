@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Office design studio · SRCA</title>
+  <link rel="stylesheet" href="/css/admin-designs.css">
+  <script defer src="/js/admin-designs.js"></script>
+</head>
+<body>
+  <a class="skip" href="#workspace">Skip to prototype</a>
+  <header class="studio">
+    <div class="studio-title"><span class="studio-mark">S</span><div><strong>Office design studio</strong><span>SRCA · Interactive concepts · Fictional data</span></div></div>
+    <nav class="concepts" aria-label="Design direction">
+      <button data-theme="warm" aria-pressed="true">A <span>Warm professional</span></button>
+      <button data-theme="minimal" aria-pressed="false">B <span>Compact operational</span></button>
+      <button data-theme="community" aria-pressed="false">C <span>Community-focused</span></button>
+    </nav>
+    <button class="phone-toggle" aria-pressed="false">Phone preview</button>
+  </header>
+  <section class="design-note" aria-label="About this design"><div><strong id="concept-name"></strong><p id="concept-description"></p></div><span id="concept-tradeoff"></span></section>
+  <div class="preview" id="preview">
+    <div class="app" data-theme="warm">
+      <aside class="sidebar">
+        <a class="brand" href="#dashboard"><span class="brand-mark">S<span>✦</span></span><div>SR&amp;C<small>THE OFFICE</small></div></a>
+        <div class="workspace-label">Solomon Rise &amp; Care Association</div>
+        <nav aria-label="Prototype office navigation">
+          <span class="nav-caption">WORKSPACE</span>
+          <a href="#dashboard" data-page="dashboard"><span aria-hidden="true">◫</span> Overview</a>
+          <a href="#inquiries" data-page="inquiries"><span aria-hidden="true">▤</span> Inquiries <b>6</b></a>
+          <a href="#reports" data-page="reports"><span aria-hidden="true">✓</span> Report reviews <b>8</b></a>
+          <a href="#stories" data-page="stories"><span aria-hidden="true">▧</span> Stories</a>
+          <a href="#consent" data-page="consent"><span aria-hidden="true">◇</span> Consent <b>1</b></a>
+        </nav>
+        <div class="sidebar-bottom"><p>Small actions.<br><strong>Lasting possibilities.</strong></p><div class="profile"><span class="avatar">DM</span><div>Daniel M.<small>Staff editor · Demo</small></div></div></div>
+      </aside>
+      <div class="main-shell">
+        <header class="topbar"><span>Office <span class="breadcrumb">/ <span id="breadcrumb">Overview</span></span></span><span class="top-meta">Fictional preview <span class="avatar">DM</span></span></header>
+        <main id="workspace" tabindex="-1"></main>
+        <footer class="app-footer">Design prototype · No live records or messages · SRCA</footer>
+      </div>
+    </div>
+  </div>
+  <p class="studio-footer">Compare the same tasks in each direction. Try the navigation, filters, record details and phone preview. Choose A, B or C in chat.</p>
+  <dialog id="record-dialog" aria-labelledby="dialog-title"><div class="dialog-top"><span class="eyebrow">FICTIONAL INQUIRY</span><button id="close-dialog" aria-label="Close record">✕</button></div><div id="record-content"></div><form method="dialog"><button class="primary">Done</button></form></dialog>
+</body>
+</html>

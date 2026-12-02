@@ -3,9 +3,9 @@
   //   include('../staff/partials/start')   with locals: pageTitle, staffMode ('work' | 'office' | 'auth'), flash
   const mode = locals.staffMode || 'office';
   const officeNav = [
-    { href: '/office', label: 'Home', icon: 'home', permission: 'office.use', exact: true },
+    { href: '/office', label: 'Overview', icon: 'home', permission: 'office.use', exact: true },
     { href: '/office/checks', label: 'Reports to check', icon: 'review', permission: 'records.view' },
-    { href: '/office/forms', label: 'Forms', icon: 'inbox', permission: 'supporters.view' },
+    { href: '/office/forms', label: 'Inquiries', icon: 'inbox', permission: 'supporters.view' },
     { href: '/office/stories', label: 'Stories', icon: 'book', permission: 'content.view' },
     { href: '/office/consent', label: 'Consent', icon: 'shield', permission: 'consent.view' },
     { href: '/office/emails', label: 'Emails', icon: 'mail', permission: 'emails.view' },
@@ -28,7 +28,7 @@
   <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="/css/tokens.css">
-  <link rel="stylesheet" href="/css/staff.css">
+  <link rel="stylesheet" href="/css/staff.css?v=warm-office-2">
 </head>
 <body class="staff staff--<%= mode %>">
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -36,10 +36,13 @@
   <div class="staff-app">
     <header class="staff-header">
       <div class="staff-header__inner">
+        <% if (mode === 'office') { %>
+          <div class="office-breadcrumb"><span>Office</span><span aria-hidden="true">/</span><strong><%= (officeNav.find(isHere) || {}).label || pageTitle || 'Overview' %></strong></div>
+        <% } %>
         <a class="staff-brand" href="<%= mode === 'work' ? '/work' : staffUser ? '/office' : '/staff/sign-in' %>">
           <%- include('../../partials/logo-mark') %>
           <span>
-            <span class="staff-brand__name">SR&amp;C</span>
+            <span class="staff-brand__name"><%= mode === 'office' ? 'Solomon Rise & Care' : 'SR&C' %></span>
             <span class="staff-brand__space"><%= mode === 'work' ? 'Field work' : mode === 'auth' ? 'Staff sign-in' : 'Office' %></span>
           </span>
         </a>
@@ -55,6 +58,11 @@
     </header>
     <% if (mode === 'office' && staffUser) { %>
       <aside class="office-sidebar">
+        <a class="office-brand" href="/office">
+          <%- include('../../partials/logo-mark') %>
+          <span><strong>SR&amp;C</strong><small>THE OFFICE</small></span>
+        </a>
+        <p class="office-brand__full">Solomon Rise &amp; Care Association</p>
         <details class="office-menu" open>
           <summary><%- include('../../partials/icon', { iconName: 'menu', size: 20 }) %> Office menu</summary>
           <nav class="office-nav" aria-label="Office">
@@ -71,13 +79,17 @@
             </ul>
             <div class="office-sidebar__mission">
               <%- include('../../partials/icon', { iconName: 'heart', size: 24 }) %>
-              <p>Solomon Rise &amp; Care</p>
+              <p>Small actions.<br>Lasting possibilities.</p>
               <span>Working alongside communities in the Solomon Islands.</span>
               <div class="office-sidebar__pillars" aria-label="Education, basic needs and livelihoods">
                 <%- include('../../partials/icon', { iconName: 'cap', size: 20 }) %>
                 <%- include('../../partials/icon', { iconName: 'water', size: 20 }) %>
                 <%- include('../../partials/icon', { iconName: 'briefcase', size: 20 }) %>
               </div>
+            </div>
+            <div class="office-sidebar__profile">
+              <%- include('../../partials/icon', { iconName: 'user', size: 20 }) %>
+              <div><strong><%= staffUser.name %></strong><span><%= roles[staffUser.role].label %></span></div>
             </div>
           </nav>
         </details>
