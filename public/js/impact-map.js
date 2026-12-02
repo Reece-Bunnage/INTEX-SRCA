@@ -6,6 +6,8 @@
  * is an enhancement only.
  */
 
+import { enhanceMap } from './real-map.js';
+
 const escapeText = (value) => document.createTextNode(String(value ?? ''));
 
 function element(tag, className, children = []) {
@@ -62,6 +64,7 @@ document.querySelectorAll('[data-impact-map]').forEach((map) => {
     panel.querySelector('.place-card')?.remove();
     panel.append(placeCard(place));
     if (hint) hint.hidden = true;
+    map.dispatchEvent(new CustomEvent('map-place-selected', { detail: { slug } }));
   };
 
   markers.forEach((marker) => {
@@ -87,6 +90,7 @@ document.querySelectorAll('[data-impact-map]').forEach((map) => {
     buttons.forEach((button) => {
       button.addEventListener('click', () => {
         const kind = button.dataset.filter;
+        map.dispatchEvent(new CustomEvent('map-kind-selected', { detail: { kind } }));
         buttons.forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
         markers.forEach((marker) => {
           marker.hidden = kind !== 'all' && marker.dataset.kind !== kind;
@@ -97,6 +101,8 @@ document.querySelectorAll('[data-impact-map]').forEach((map) => {
       });
     });
   }
+
+  enhanceMap(map, places, select);
 
   // Open the place named in the URL, e.g. /impact#place-water-access.
   const fromHash = window.location.hash.replace('#place-', '');

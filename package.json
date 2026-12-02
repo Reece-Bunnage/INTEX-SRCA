@@ -18,7 +18,8 @@
     "compression": "^1.8.2",
     "ejs": "^7.0.2",
     "express": "^5.3.0",
-    "helmet": "^8.3.0"
+    "helmet": "^8.3.0",
+    "leaflet": "1.9.4"
   },
   "devDependencies": {
     "sharp": "^0.35.6"

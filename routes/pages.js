@@ -12,8 +12,8 @@ const findPillar = (slug) => content.pillars.find((pillar) => pillar.slug === sl
 
 // The place data the interactive map script reads (no internal fields).
 const mapData = (places) =>
-  places.map(({ slug, kind, number, name, location, pillarTitle, result, summary, image, imageAlt, link, isDemo }) => ({
-    slug, kind, number, name, location, pillarTitle, result, summary, image, imageAlt, link, isDemo,
+  places.map(({ slug, kind, number, name, location, coords, pillarTitle, result, summary, image, imageAlt, link, isDemo }) => ({
+    slug, kind, number, name, location, coords, pillarTitle, result, summary, image, imageAlt, link, isDemo,
   }));
 
 // ---------------------------------------------------------------- Home

@@ -11,6 +11,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Source+Sans+3:wght@400;600;700&display=swap">
   <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
+  <% if (pageScripts.includes('/js/impact-map.js')) { %>
+    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <% } %>
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/site.css">
 </head>
