@@ -468,3 +468,10 @@ test('Accountability explains that US volunteers, including the founders, are no
   assert.ok(page.includes('volunteer their time and are not paid'));
   assert.ok(page.includes('paid staff are its 110 local employees in the Solomon Islands'));
 });
+
+test('Basic human needs uses the wheelchair photo as its main picture', async () => {
+  const page = await html('/our-work/basic-needs');
+  const header = page.slice(page.indexOf('class="story__art'), page.indexOf('</figure>', page.indexOf('class="story__art')));
+  assert.ok(header.includes('wheelchair-support-640.jpg'), 'main picture');
+  assert.ok(page.includes('home-repair-after-640.jpg'), 'blue house stays in the gallery and story');
+});

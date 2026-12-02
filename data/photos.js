@@ -101,21 +101,6 @@ const photos = {
   'business-class': photo('business-class', 1280, 960,
     'Women sit around a table with notebooks and phones during a small business class.',
     'A small business class.', { pillar: 'job-creation' }),
-  // Farming & gardens. A stock photo from the internet, NOT an SR&C photo: it
-  // illustrates the farming pilot, which has not started. Cropped to leave out
-  // the people in it (the full photo shows children and is not on the site).
-  // Before launch, confirm the licence allows this use, or replace it with a
-  // photo of SR&C's own farm or gardens.
-  'farming-garden': photo('farming-garden', 1190, 892,
-    'A hillside garden with pineapple plants, papaya and banana palms beside a dirt path, with forested hills behind.',
-    'A hillside garden (illustrative photo).', {
-      consent: {
-        status: 'approved',
-        confirmedBy: 'Project team (internet photo, cropped so no people are shown)',
-        confirmedOn: '2026-12-01',
-        note: 'Internet photo, not taken by SR&C. Check the licence before launch, or replace it.',
-      },
-    }),
   'construction-crew': photo('construction-crew', 960, 1280,
     'A crew lays a concrete-block foundation on a steep, rocky building site.',
     'A crew at work on an SR&C project.', { pillar: 'job-creation' }),
@@ -156,6 +141,10 @@ const photos = {
   'foundation-blocks': photo('foundation-blocks', 960, 1280,
     'A crew lays concrete blocks for a foundation on a hillside building site.',
     'An SR&C crew laying a foundation.', { pillar: 'job-creation', consent: childrenApproved }),
+  // Added by the project team (2026-12-02). Seen from behind; no face shown.
+  'wheelchair-support': photo('wheelchair-support', 1280, 853,
+    'A man in a hat, seen from behind, sits in a wheelchair with The Church of Jesus Christ of Latter-day Saints printed on its back.',
+    'A man in a wheelchair.', { consent: childrenApproved }),
   'concrete-crew': photo('concrete-crew', 960, 1280,
     'Workers mix and spread concrete for a foundation on a rocky hillside building site.',
     'Laying a concrete foundation.', { pillar: 'job-creation', consent: childrenApproved }),
@@ -188,7 +177,7 @@ const slots = {
     hint: 'Education: students, a school, or books and supplies. Photos of children need a parent or guardian’s consent.',
   },
   'our-work-basic-needs': {
-    photo: 'home-repair-after',
+    photo: 'wheelchair-support',
     hint: 'Basic human needs: a repaired home, a water tank or a WASH station.',
   },
   'our-work-job-creation': {
@@ -200,7 +189,7 @@ const slots = {
     hint: 'The café / shave ice shop, its site, or the SR&C women’s team who lead it.',
   },
   'business-farming-gardens': {
-    photo: 'farming-garden',
+    photo: 'boardwalk-carry',
     hint: 'Chickens, pigs, crops or gardens from the farming pilot.',
   },
   'business-her-project': {
