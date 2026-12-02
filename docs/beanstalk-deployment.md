@@ -22,7 +22,10 @@ access to Aurora, and the app's database settings; never place the admin
 database credentials in the application environment or GitHub repository.
 Store the app's database password in an AWS-managed secret and configure the
 Beanstalk environment to inject it. The local `127.0.0.1` tunnel and local CA
-file path do not work on Beanstalk instances.
+file path do not work on Beanstalk instances. For Aurora in us-east-1, set
+`DB_HOST` to the cluster endpoint, `DB_SSL=true`, and
+`DB_SSL_CA_FILE=certs/rds-us-east-1-bundle.pem`. The bundle is AWS's public
+regional RDS trust bundle; it contains public CA certificates, not credentials.
 
 Configure HTTPS before staff sign-in is available publicly. Verify the app can
 connect to Aurora and that inquiry submissions and staff access work after
