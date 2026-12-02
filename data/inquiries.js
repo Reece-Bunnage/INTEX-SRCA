@@ -108,20 +108,24 @@ async function createInDatabase(data) {
       })
       .returning(['inquiry_id', 'created_at']);
 
-    const pillarIds = await lookupIds(
-      trx,
-      'pillar',
-      'pillar_id',
-      'name',
-      pillarLabels,
-    );
+    // Pillars are optional on the form. Knex refuses an empty insert ("The
+    // query is empty"), which used to roll back the whole inquiry.
+    if (pillarLabels.length) {
+      const pillarIds = await lookupIds(
+        trx,
+        'pillar',
+        'pillar_id',
+        'name',
+        pillarLabels,
+      );
 
-    await trx('inquiry_pillar').insert(
-      pillarLabels.map((label) => ({
-        inquiry_id: inquiry.inquiry_id,
-        pillar_id: pillarIds.get(label),
-      })),
-    );
+      await trx('inquiry_pillar').insert(
+        pillarLabels.map((label) => ({
+          inquiry_id: inquiry.inquiry_id,
+          pillar_id: pillarIds.get(label),
+        })),
+      );
+    }
 
     const supportIds = await lookupIds(
       trx,
