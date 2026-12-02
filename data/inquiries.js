@@ -51,6 +51,56 @@ async function lookupIds(trx, table, idColumn, nameColumn, labels) {
   return ids;
 }
 
+/**
+ * Finds the contact for this email (ignoring letter case) or adds a new one.
+ *
+ * The public form doesn't prove who owns an email address, so it never
+ * changes details already on file: it only fills in ones that are blank.
+ * Otherwise anyone could rewrite a supporter's name or phone number, and a
+ * supporter who left optional fields empty would erase what staff had.
+ * Staff correct contact details in the office.
+ */
+async function saveContact(trx, data, organizationId) {
+  // The contact table requires a country, but it's optional on the form; ''
+  // stands for "not given".
+  const fillBlanks = {
+    organization_id: trx.raw('coalesce(??, ?)', ['organization_id', organizationId]),
+    phone: trx.raw('coalesce(??, ?)', ['phone', data.phone]),
+    country_region: trx.raw("coalesce(nullif(??, ''), ?, '')", ['country_region', data.country]),
+    role_title: trx.raw('coalesce(??, ?)', ['role_title', data.role]),
+  };
+
+  const existing = await trx('contact')
+    .whereRaw('lower(email) = lower(?)', [data.email])
+    .orderBy('contact_id')
+    .first('contact_id');
+  if (existing) {
+    await trx('contact').where({ contact_id: existing.contact_id }).update(fillBlanks);
+    return existing.contact_id;
+  }
+
+  // New contact. ON CONFLICT covers two submissions with the same email
+  // arriving at the same moment: the second fills blanks, like above.
+  const [contact] = await trx('contact')
+    .insert({
+      organization_id: organizationId,
+      name: data.name,
+      email: data.email,
+      phone: data.phone,
+      country_region: data.country || '',
+      role_title: data.role,
+    })
+    .onConflict('email')
+    .merge({
+      organization_id: trx.raw('coalesce(contact.organization_id, excluded.organization_id)'),
+      phone: trx.raw('coalesce(contact.phone, excluded.phone)'),
+      country_region: trx.raw("coalesce(nullif(contact.country_region, ''), excluded.country_region)"),
+      role_title: trx.raw('coalesce(contact.role_title, excluded.role_title)'),
+    })
+    .returning('contact_id');
+  return contact.contact_id;
+}
+
 async function createInDatabase(data) {
   const knex = database();
   const pillarLabels = [
@@ -76,24 +126,11 @@ async function createInDatabase(data) {
       organizationId = organization.organization_id;
     }
 
-    const [contact] = await trx('contact')
-      .insert({
-        organization_id: organizationId,
-        name: data.name,
-        email: data.email,
-        phone: data.phone,
-        // The Aurora contact table requires a value, while country is optional
-        // on the public inquiry form. Store an empty string when it is omitted.
-        country_region: data.country || '',
-        role_title: data.role,
-      })
-      .onConflict('email')
-      .merge()
-      .returning('contact_id');
+    const contactId = await saveContact(trx, data, organizationId);
 
     const [inquiry] = await trx('inquiry')
       .insert({
-        contact_id: contact.contact_id,
+        contact_id: contactId,
         inquiry_type: data.inquiryType,
         status: 'New',
         giving_range: data.givingRange,
