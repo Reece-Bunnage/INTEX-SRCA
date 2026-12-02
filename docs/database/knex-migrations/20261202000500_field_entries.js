@@ -1,0 +1,190 @@
+/**
+ * 05 Field records from phones, office review, conflicts and private evidence
+ * (routes/work.js, public/js/work/sync.js, data/office-demo.js "Work records").
+ *
+ *   field_entry           phone UUID (retry-safe), version (conflict check), last
+ *                         applied client revision, kind-specific details (jsonb),
+ *                         GPS accuracy, photos expected, review note, times;
+ *                         work item / community optional where the app allows it
+ *   field_entry_conflict  both copies when a phone edited an older version
+ *   entry_media           phone photo UUID, receipt|photo, people/child flags, size,
+ *                         removed_at (photo dropped or retaken on the phone)
+ *   entry_metric          cascades with its entry; no negative values
+ *
+ * Rollback limits: refuses if any entry has no work item or no location text
+ * (both were NOT NULL); details, versions, conflicts and photo flags are lost.
+ */
+const { run, assertNone } = require('../migration-helpers');
+
+exports.up = async (knex) => {
+  await assertNone(knex, `
+    SELECT DISTINCT entry_type FROM public.field_entry
+     WHERE entry_type NOT IN ('school_payment', 'water_station', 'home_visit', 'business_update', 'program_report')`,
+  'field_entry.entry_type values the app does not use');
+  await assertNone(knex, `
+    SELECT DISTINCT review_status FROM public.field_entry
+     WHERE review_status NOT IN ('submitted', 'accepted', 'changes_requested')`,
+  'field_entry.review_status values the app does not use');
+  await assertNone(knex, "SELECT DISTINCT mime_type FROM public.entry_media WHERE mime_type <> 'image/jpeg'",
+    'entry_media types the upload route does not accept');
+
+  await run(knex,
+    `ALTER TABLE public.field_entry
+       ADD COLUMN client_uuid uuid NOT NULL DEFAULT gen_random_uuid(),
+       ADD COLUMN version integer NOT NULL DEFAULT 1,
+       ADD COLUMN client_revision uuid,
+       ADD COLUMN details jsonb NOT NULL DEFAULT '{}'::jsonb,
+       ADD COLUMN location_accuracy_m numeric(8,1),
+       ADD COLUMN photos_expected smallint NOT NULL DEFAULT 0,
+       ADD COLUMN review_note text,
+       ADD COLUMN sent_at timestamptz,
+       ADD COLUMN updated_at timestamptz NOT NULL DEFAULT now(),
+       ALTER COLUMN work_item_id DROP NOT NULL,
+       ALTER COLUMN location_description DROP NOT NULL`,
+    'UPDATE public.field_entry SET sent_at = created_at, updated_at = coalesce(reviewed_at, created_at)',
+    `ALTER TABLE public.field_entry
+       ADD CONSTRAINT field_entry_client_uuid_key UNIQUE (client_uuid),
+       ADD CONSTRAINT field_entry_entry_type_fkey FOREIGN KEY (entry_type) REFERENCES public.entry_type (code),
+       ADD CONSTRAINT field_entry_review_status_check
+         CHECK (review_status IN ('submitted', 'accepted', 'changes_requested')),
+       ADD CONSTRAINT field_entry_reviewed_check
+         CHECK (review_status = 'submitted' OR (reviewed_by IS NOT NULL AND reviewed_at IS NOT NULL)),
+       ADD CONSTRAINT field_entry_review_note_check
+         CHECK (review_status <> 'changes_requested' OR nullif(btrim(review_note), '') IS NOT NULL),
+       ADD CONSTRAINT field_entry_work_item_check
+         CHECK (work_item_id IS NOT NULL OR entry_type IN ('home_visit', 'program_report')),
+       ADD CONSTRAINT field_entry_coordinates_pair CHECK ((latitude IS NULL) = (longitude IS NULL)),
+       ADD CONSTRAINT field_entry_latitude_range CHECK (latitude BETWEEN -90 AND 90),
+       ADD CONSTRAINT field_entry_longitude_range CHECK (longitude BETWEEN -180 AND 180),
+       ADD CONSTRAINT field_entry_place_check
+         CHECK (latitude IS NOT NULL OR nullif(btrim(location_description), '') IS NOT NULL
+                OR entry_type = 'program_report'),
+       ADD CONSTRAINT field_entry_accuracy_check
+         CHECK (location_accuracy_m IS NULL OR (location_accuracy_m >= 0 AND latitude IS NOT NULL)),
+       ADD CONSTRAINT field_entry_version_check CHECK (version >= 1),
+       ADD CONSTRAINT field_entry_photos_expected_check CHECK (photos_expected BETWEEN 0 AND 20),
+       ADD CONSTRAINT field_entry_details_object CHECK (jsonb_typeof(details) = 'object'),
+       ADD CONSTRAINT field_entry_details_size CHECK (octet_length(details::text) <= 5000),
+       ADD CONSTRAINT field_entry_school_amount_check CHECK (
+         entry_type <> 'school_payment'
+         OR CASE WHEN jsonb_typeof(details -> 'amount') = 'number'
+                 THEN (details ->> 'amount')::numeric > 0 ELSE false END)`,
+    "CREATE INDEX field_entry_review_queue_idx ON public.field_entry (sent_at) WHERE review_status = 'submitted'",
+    'CREATE INDEX field_entry_recorded_by_idx ON public.field_entry (recorded_by, updated_at DESC)',
+    "CREATE INDEX field_entry_accepted_idx ON public.field_entry (work_item_id, entry_date) WHERE review_status = 'accepted'",
+  );
+
+  await knex.schema.withSchema('public').createTable('field_entry_conflict', (t) => {
+    t.specificType('conflict_id', 'bigint GENERATED BY DEFAULT AS IDENTITY').primary();
+    t.bigInteger('entry_id').notNullable()
+      .references('entry_id').inTable('public.field_entry').onDelete('CASCADE')
+      .withKeyName('field_entry_conflict_entry_id_fkey');
+    t.integer('base_version').notNullable();
+    t.integer('server_version').notNullable();
+    t.uuid('client_revision').notNullable();
+    t.jsonb('office_copy').notNullable();
+    t.jsonb('phone_copy').notNullable();
+    t.timestamp('created_at', { useTz: true }).notNullable().defaultTo(knex.raw('now()'));
+    t.string('resolution', 20);
+    t.bigInteger('resolved_by')
+      .references('staff_id').inTable('public.staff_user')
+      .withKeyName('field_entry_conflict_resolved_by_fkey');
+    t.timestamp('resolved_at', { useTz: true });
+    t.unique(['entry_id', 'client_revision'], { indexName: 'field_entry_conflict_revision_key' });
+    t.check('base_version >= 0 AND base_version < server_version', [], 'field_entry_conflict_versions');
+    t.check("resolution IN ('kept_office', 'used_phone')", [], 'field_entry_conflict_resolution_check');
+    t.check('(resolution IS NULL) = (resolved_by IS NULL) AND (resolution IS NULL) = (resolved_at IS NULL)', [],
+      'field_entry_conflict_resolved_check');
+  });
+
+  await run(knex,
+    'CREATE INDEX field_entry_conflict_open_idx ON public.field_entry_conflict (entry_id) WHERE resolved_at IS NULL',
+
+    `ALTER TABLE public.entry_media
+       ADD COLUMN client_uuid uuid NOT NULL DEFAULT gen_random_uuid(),
+       ADD COLUMN kind varchar(10) NOT NULL DEFAULT 'photo',
+       ADD COLUMN shows_person boolean,
+       ADD COLUMN subject_is_child boolean,
+       ADD COLUMN byte_size integer,
+       ADD COLUMN removed_at timestamptz`,
+    `ALTER TABLE public.entry_media
+       ADD CONSTRAINT entry_media_client_uuid_key UNIQUE (client_uuid),
+       ADD CONSTRAINT entry_media_file_path_key UNIQUE (file_path),
+       ADD CONSTRAINT entry_media_media_entry_key UNIQUE (media_id, entry_id),
+       ADD CONSTRAINT entry_media_kind_check CHECK (kind IN ('receipt', 'photo')),
+       ADD CONSTRAINT entry_media_receipt_check
+         CHECK (kind = 'photo' OR (shows_person IS NOT TRUE AND subject_is_child IS NOT TRUE)),
+       ADD CONSTRAINT entry_media_child_check CHECK (subject_is_child IS NOT TRUE OR shows_person IS TRUE),
+       ADD CONSTRAINT entry_media_mime_check CHECK (mime_type = 'image/jpeg'),
+       ADD CONSTRAINT entry_media_size_check CHECK (byte_size BETWEEN 1 AND 1200000)`,
+    'CREATE INDEX entry_media_entry_id_idx ON public.entry_media (entry_id) WHERE removed_at IS NULL',
+
+    `ALTER TABLE public.entry_metric
+       DROP CONSTRAINT entry_metric_entry_id_fkey,
+       ADD CONSTRAINT entry_metric_entry_id_fkey FOREIGN KEY (entry_id)
+         REFERENCES public.field_entry (entry_id) ON DELETE CASCADE,
+       ADD CONSTRAINT entry_metric_value_check CHECK (metric_value >= 0)`,
+    'CREATE INDEX entry_metric_metric_type_id_idx ON public.entry_metric (metric_type_id)',
+  );
+};
+
+exports.down = async (knex) => {
+  await assertNone(knex, `
+    SELECT client_uuid FROM public.field_entry WHERE work_item_id IS NULL OR location_description IS NULL`,
+  'Cannot restore NOT NULL work_item_id / location_description for these entries');
+  await run(knex,
+    'DROP INDEX public.entry_metric_metric_type_id_idx',
+    `ALTER TABLE public.entry_metric
+       DROP CONSTRAINT entry_metric_value_check,
+       DROP CONSTRAINT entry_metric_entry_id_fkey,
+       ADD CONSTRAINT entry_metric_entry_id_fkey FOREIGN KEY (entry_id) REFERENCES public.field_entry (entry_id)`,
+    'DROP INDEX public.entry_media_entry_id_idx',
+    `ALTER TABLE public.entry_media
+       DROP CONSTRAINT entry_media_size_check,
+       DROP CONSTRAINT entry_media_mime_check,
+       DROP CONSTRAINT entry_media_child_check,
+       DROP CONSTRAINT entry_media_receipt_check,
+       DROP CONSTRAINT entry_media_kind_check,
+       DROP CONSTRAINT entry_media_media_entry_key,
+       DROP CONSTRAINT entry_media_file_path_key,
+       DROP CONSTRAINT entry_media_client_uuid_key,
+       DROP COLUMN removed_at,
+       DROP COLUMN byte_size,
+       DROP COLUMN subject_is_child,
+       DROP COLUMN shows_person,
+       DROP COLUMN kind,
+       DROP COLUMN client_uuid`,
+    'DROP TABLE public.field_entry_conflict',
+    'DROP INDEX public.field_entry_accepted_idx',
+    'DROP INDEX public.field_entry_recorded_by_idx',
+    'DROP INDEX public.field_entry_review_queue_idx',
+    `ALTER TABLE public.field_entry
+       DROP CONSTRAINT field_entry_school_amount_check,
+       DROP CONSTRAINT field_entry_details_size,
+       DROP CONSTRAINT field_entry_details_object,
+       DROP CONSTRAINT field_entry_photos_expected_check,
+       DROP CONSTRAINT field_entry_version_check,
+       DROP CONSTRAINT field_entry_accuracy_check,
+       DROP CONSTRAINT field_entry_place_check,
+       DROP CONSTRAINT field_entry_longitude_range,
+       DROP CONSTRAINT field_entry_latitude_range,
+       DROP CONSTRAINT field_entry_coordinates_pair,
+       DROP CONSTRAINT field_entry_work_item_check,
+       DROP CONSTRAINT field_entry_review_note_check,
+       DROP CONSTRAINT field_entry_reviewed_check,
+       DROP CONSTRAINT field_entry_review_status_check,
+       DROP CONSTRAINT field_entry_entry_type_fkey,
+       DROP CONSTRAINT field_entry_client_uuid_key,
+       DROP COLUMN updated_at,
+       DROP COLUMN sent_at,
+       DROP COLUMN review_note,
+       DROP COLUMN photos_expected,
+       DROP COLUMN location_accuracy_m,
+       DROP COLUMN details,
+       DROP COLUMN client_revision,
+       DROP COLUMN version,
+       DROP COLUMN client_uuid,
+       ALTER COLUMN work_item_id SET NOT NULL,
+       ALTER COLUMN location_description SET NOT NULL`,
+  );
+};
