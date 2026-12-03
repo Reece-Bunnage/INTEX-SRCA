@@ -1,11 +1,18 @@
 <%- include('../partials/start') %>
+<%
+  // One story: edit on the left; on the right, putting it on the website and
+  // its permission (consent). History and Delete are under More options.
+  const needsConsent = story.publishProblem && /consent/i.test(story.publishProblem);
+  const cv = consentValues || {};
+  const ce = consentErrors || {};
+%>
 
 <a class="back-link" href="/office/stories"><%- include('../../partials/icon', { iconName: 'back', size: 22 }) %> Stories</a>
 
 <div class="page-head">
   <div>
     <h1><%= story.latest.title %></h1>
-    <p class="muted"><%= story.pillarLabel %> · version <%= story.latest.versionNo %><%= story.published ? ` · version ${story.published.versionNo} is published` : '' %></p>
+    <p class="muted"><%= story.pillarLabel %> · version <%= story.latest.versionNo %><%= story.published ? ` · version ${story.published.versionNo} is on the website` : '' %></p>
   </div>
   <%- include('../partials/status', { tone: story.status.tone, label: story.status.label }) %>
 </div>
@@ -19,15 +26,16 @@
     <% if (can('content.edit')) { %>
       <%- include('../../partials/error-summary') %>
       <form method="post" action="/office/stories/<%= story.id %>" class="panel" novalidate>
-        <h2 class="mt-0">Edit draft</h2>
+        <h2 class="mt-0">Edit the story</h2>
         <%- include('partials/story-fields') %>
         <button class="btn btn-primary" type="submit">Save draft</button>
-        <p class="muted mt-2 mb-0">Saving makes a new version. The published version doesn’t change until you publish.</p>
+        <p class="muted mt-2 mb-0">Saving keeps the old version. The website doesn’t change until you publish.</p>
       </form>
     <% } else { %>
       <section class="panel">
         <h2 class="mt-0">Latest version</h2>
-        <p><%= story.latest.body %></p>
+        <% if (story.latest.photo) { %><img class="story-photo__preview" src="<%= story.latest.photo.src %>" alt="<%= story.latest.photo.alt %>"><% } %>
+        <p class="crm-preserve-lines"><%= story.latest.body %></p>
         <% if (story.latest.personLabel) { %><p class="muted">Shown with: <%= story.latest.personLabel %></p><% } %>
       </section>
     <% } %>
@@ -35,58 +43,100 @@
 
   <div>
     <section class="panel">
-      <h2 class="mt-0">Publishing</h2>
+      <h2 class="mt-0">Put it on the website</h2>
       <p><a class="btn btn-outline-primary w-100" href="/office/stories/<%= story.id %>/preview" target="_blank" rel="noopener"><%- include('../../partials/icon', { iconName: 'eye', size: 22 }) %> Preview on the website</a></p>
       <% if (can('content.publish')) { %>
         <% if (story.publishProblem) { %>
-          <div class="notice notice--warning"><%- include('../../partials/icon', { iconName: 'lock', size: 22 }) %><div><p class="notice__title">Can’t publish yet</p><p><%= story.publishProblem %></p></div></div>
+          <div class="notice notice--warning"><%- include('../../partials/icon', { iconName: 'lock', size: 22 }) %><div><p class="notice__title">Can’t publish yet</p><p><%= story.publishProblem %></p><% if (needsConsent && can('consent.edit')) { %><p class="mb-0"><a href="#story-consent">Add permission below</a></p><% } %></div></div>
         <% } else if (!story.published || story.published.versionNo !== story.latest.versionNo) { %>
           <form method="post" action="/office/stories/<%= story.id %>/publish"><button class="btn btn-primary w-100" type="submit"><%- include('../../partials/icon', { iconName: 'globe', size: 22 }) %> Publish version <%= story.latest.versionNo %></button></form>
+        <% } else { %>
+          <p class="mb-0"><%- include('../../partials/icon', { iconName: 'checkCircle', size: 20 }) %> This version is on the website.</p>
         <% } %>
         <% if (story.published) { %>
           <form method="post" action="/office/stories/<%= story.id %>/unpublish" class="mt-2" data-confirm="Take this story off the website?"><button class="btn btn-outline-danger w-100" type="submit">Take off the website</button></form>
         <% } %>
       <% } %>
-      <p class="muted mt-3 mb-0">Publishing puts this version on its Our Work page. The website checks consent on every visit, so withdrawn consent takes the story down at once.</p>
     </section>
 
-    <section class="panel">
-      <h2 class="mt-0">Consent</h2>
+    <section class="panel" id="story-consent" aria-labelledby="consent-title">
+      <h2 class="mt-0" id="consent-title">Permission (consent)</h2>
       <% if (story.consent) { %>
-        <p><%- include('../partials/status', { tone: story.consent.status === 'active' ? 'success' : 'danger', label: story.consent.status === 'active' ? 'Consent active' : 'Consent withdrawn' }) %></p>
+        <p><%- include('../partials/status', { tone: story.consent.status === 'active' ? 'success' : 'danger', label: story.consent.status === 'active' ? 'Permission given' : 'Permission withdrawn' }) %></p>
         <dl class="facts">
           <dt>Person</dt><dd><%= story.consent.subjectName %><%= story.consent.subjectIsChild ? ' (child)' : '' %></dd>
           <dt>Given by</dt><dd><%= story.consent.givenBy %></dd>
-          <dt>Covers</dt><dd><%= [story.consent.covers.story && 'Story', story.consent.covers.name && 'Name', story.consent.covers.photo && 'Photo'].filter(Boolean).join(', ') %></dd>
+          <dt>Covers</dt><dd><%= [story.consent.covers.story && 'Their story', story.consent.covers.name && 'Their name', story.consent.covers.photo && 'Photos of them'].filter(Boolean).join(', ') %></dd>
           <dt>Date</dt><dd><%= fmt.day(story.consent.givenOn) %></dd>
         </dl>
-        <p class="mt-2 mb-0"><a href="/office/consent">Consent register</a></p>
+        <p class="muted mb-0">To change it, add new permission below, or choose another record in “Permission (consent)” on the left.</p>
       <% } else { %>
-        <p class="mb-0">No consent linked: this story must stay anonymous, with no names or photos of people.</p>
+        <p>No permission linked. That’s fine for a story that doesn’t name or show anyone. To name someone or tell a specific family’s story, add their permission here.</p>
       <% } %>
-    </section>
 
-    <section class="panel">
-      <h2 class="mt-0">Version history</h2>
-      <ol class="list-unstyled mb-0">
-        <% story.versions.forEach((version) => { %>
-          <li class="mb-3">
-            <strong>Version <%= version.versionNo %></strong>
-            <% if (story.published && story.published.versionNo === version.versionNo) { %> <%- include('../partials/status', { tone: 'success', label: 'Published' }) %><% } %>
-            <br><span class="muted"><%= version.authorName %> · <%= fmt.when(version.createdAt) %></span>
-            <% if (version.changeNote) { %><br><%= version.changeNote %><% } %>
-            <br><span class="muted">“<%= version.title %>”</span>
-            <div class="btn-row mt-1">
-              <a class="btn btn-sm btn-outline-primary" href="/office/stories/<%= story.id %>/preview?version=<%= version.versionNo %>" target="_blank" rel="noopener">Preview</a>
-              <% if (can('content.edit') && version.versionNo !== story.latest.versionNo) { %>
-                <form method="post" action="/office/stories/<%= story.id %>/restore/<%= version.versionNo %>"><button class="btn btn-sm btn-outline-primary" type="submit">Restore as new draft</button></form>
-              <% } %>
-            </div>
-          </li>
-        <% }) %>
-      </ol>
+      <% if (can('consent.edit')) { %>
+        <details class="story-consent-form"<%= locals.openConsent || (needsConsent && !story.consent) ? ' open' : '' %>>
+          <summary class="check-footer-btn"><%- include('../../partials/icon', { iconName: 'shield', size: 20 }) %> <%= story.consent ? 'Add new permission' : 'Add permission for this story' %></summary>
+          <form method="post" action="/office/stories/<%= story.id %>/consent" novalidate class="mt-3">
+            <%- include('../partials/field', { name: 'subjectName', id: 'c-subjectName', label: 'Who is the story about?', value: cv.subjectName, error: ce.subjectName, maxlength: 120 }) %>
+            <fieldset id="c-subjectIsChild"><legend>Is this person under 18?</legend>
+              <div class="pill-options">
+                <span class="pill-option"><input type="radio" name="subjectIsChild" id="sc-child-no" value="no"<%= !cv.subjectIsChild ? ' checked' : '' %>><label for="sc-child-no">No</label></span>
+                <span class="pill-option"><input type="radio" name="subjectIsChild" id="sc-child-yes" value="yes"<%= cv.subjectIsChild ? ' checked' : '' %>><label for="sc-child-yes">Yes</label></span>
+              </div></fieldset>
+            <%- include('../partials/field', { name: 'guardianName', id: 'c-guardianName', label: 'Parent or guardian’s name (for a child)', optional: true, value: cv.guardianName, error: ce.guardianName, hint: 'A child needs a parent or guardian’s permission.' }) %>
+            <%- include('../partials/field', { name: 'givenBy', id: 'c-givenBy', label: 'Who gave permission?', value: cv.givenBy, error: ce.givenBy, hint: 'The person themselves, or their parent or guardian.' }) %>
+            <%- include('../partials/field', { name: 'method', id: 'c-method', label: 'How was it given?', value: cv.method, error: ce.method, options: methods.map((m) => ({ value: m, label: m })) }) %>
+            <fieldset id="c-covers"<%- ce.covers ? ' class="field--error"' : '' %>><legend>What can we use?</legend>
+              <% [['story', 'Their story'], ['name', 'Their name'], ['photo', 'Photos of them']].forEach(([value, label]) => { %>
+                <div class="form-check"><input class="form-check-input" type="checkbox" name="covers" id="sc-covers-<%= value %>" value="<%= value %>"<%= cv.covers && cv.covers[value] ? ' checked' : '' %>><label class="form-check-label" for="sc-covers-<%= value %>"><%= label %></label></div>
+              <% }) %>
+              <% if (ce.covers) { %><p class="field-error"><%= ce.covers %></p><% } %>
+            </fieldset>
+            <%- include('../partials/field', { name: 'givenOn', id: 'c-givenOn', label: 'Date given', type: 'date', value: cv.givenOn, error: ce.givenOn }) %>
+            <%- include('../partials/field', { name: 'notes', id: 'c-notes', label: 'Notes', optional: true, multiline: true, rows: 2, value: cv.notes, maxlength: 500 }) %>
+            <button class="btn btn-primary w-100" type="submit">Save permission and link it</button>
+            <p class="muted mt-2 mb-0">It is also added to the Photo permission page, where it can be withdrawn later.</p>
+          </form>
+        </details>
+      <% } %>
     </section>
   </div>
 </div>
+
+<details class="check-more">
+  <summary>More options</summary>
+
+  <section class="check-more__part">
+    <h2>Version history</h2>
+    <ol class="list-unstyled mb-0">
+      <% story.versions.forEach((version) => { %>
+        <li class="mb-3">
+          <strong>Version <%= version.versionNo %></strong>
+          <% if (story.published && story.published.versionNo === version.versionNo) { %> <%- include('../partials/status', { tone: 'success', label: 'On the website' }) %><% } %>
+          <br><span class="muted"><%= version.authorName %> · <%= fmt.when(version.createdAt) %></span>
+          <% if (version.changeNote) { %><br><%= version.changeNote %><% } %>
+          <br><span class="muted">“<%= version.title %>”</span>
+          <div class="btn-row mt-1">
+            <a class="btn btn-sm btn-outline-primary" href="/office/stories/<%= story.id %>/preview?version=<%= version.versionNo %>" target="_blank" rel="noopener">Preview</a>
+            <% if (can('content.edit') && version.versionNo !== story.latest.versionNo) { %>
+              <form method="post" action="/office/stories/<%= story.id %>/restore/<%= version.versionNo %>"><button class="btn btn-sm btn-outline-primary" type="submit">Restore as new draft</button></form>
+            <% } %>
+          </div>
+        </li>
+      <% }) %>
+    </ol>
+  </section>
+
+  <% if (can('content.delete')) { %>
+    <section class="check-more__part">
+      <h2>Delete this story</h2>
+      <p>Takes it off the website and out of the Stories list. A copy is kept in the records.</p>
+      <form method="post" action="/office/stories/<%= story.id %>/delete" data-confirm="Delete “<%= story.latest.title %>”? It will come off the website and out of the Stories list.">
+        <button class="btn btn-outline-danger" type="submit">Delete story</button>
+      </form>
+    </section>
+  <% } %>
+</details>
 
 <%- include('../partials/end') %>

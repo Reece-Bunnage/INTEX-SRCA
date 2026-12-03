@@ -2,6 +2,38 @@
 <%- include('../../partials/field', { name: 'pillar', label: 'Pillar', value: values.pillar, error: errors.pillar, options: pillars }) %>
 <%- include('../../partials/field', { name: 'body', label: 'Story', multiline: true, rows: 7, maxlength: 3000, value: values.body, error: errors.body, hint: 'Never include children’s names, home addresses, or details from receipts.' }) %>
 <%- include('../../partials/field', { name: 'personLabel', label: 'Name shown with the story', optional: true, value: values.personLabel, maxlength: 80, hint: 'Leave empty for an anonymous story. A name needs consent that covers names.' }) %>
-<%- include('../../partials/field', { name: 'consentId', label: 'Consent record', value: values.consentId || '', error: errors.consentId, hint: 'Needed if the story names or pictures someone, or is about a specific family.',
+<%- include('../../partials/field', { name: 'consentId', label: 'Permission (consent)', value: values.consentId || '', error: errors.consentId, hint: 'Needed if the story names or pictures someone, or is about a specific family. No record yet? Add one in the Permission box after saving.',
   options: [{ value: '', label: 'None: anonymous story' }, ...consents.map((c) => ({ value: c.id, label: `${c.subjectName} · ${[c.covers.story && 'story', c.covers.name && 'name', c.covers.photo && 'photo'].filter(Boolean).join(', ')}${c.status === 'withdrawn' ? ' · WITHDRAWN' : ''}` }))] }) %>
+<%
+  // Photo picker: SR&C's approved website photos. Inside a closed <details>,
+  // so the thumbnails only download when someone opens it.
+  const chosenKey = values.photoKey === undefined ? '' : (values.photoKey || '');
+  const chosen = photoLibrary.find((photo) => photo.key === chosenKey);
+%>
+<fieldset class="story-photo field<%= errors.photoKey ? ' field--error' : '' %>" id="f-photoKey">
+  <legend class="form-label">Photo <span class="form-optional">(optional)</span></legend>
+  <p class="form-hint">Choose one of SR&amp;C’s website photos. Only choose a photo of the person in the story if their consent covers photos. Otherwise pick a photo with no one you could recognise.</p>
+  <div class="story-photo__current">
+    <% if (chosen) { %><img src="<%= chosen.src %>" alt="<%= chosen.alt %>" loading="lazy"><span><strong>Chosen photo</strong><br><%= chosen.alt %></span>
+    <% } else { %><span class="story-photo__none"><%- include('../../../partials/icon', { iconName: 'image', size: 28 }) %></span><span>No photo chosen.</span><% } %>
+  </div>
+  <details class="story-photo__picker"<%= errors.photoKey ? ' open' : '' %>>
+    <summary class="check-footer-btn"><%- include('../../../partials/icon', { iconName: 'image', size: 20 }) %> <%= chosen ? 'Change photo' : 'Choose a photo' %></summary>
+    <div class="story-photo__grid">
+      <label class="story-photo__option story-photo__option--none">
+        <input type="radio" name="photoKey" value=""<%= !chosen ? ' checked' : '' %>>
+        <span class="story-photo__blank"><%- include('../../../partials/icon', { iconName: 'x', size: 28 }) %></span>
+        <span class="story-photo__label">No photo</span>
+      </label>
+      <% photoLibrary.forEach((photo) => { %>
+        <label class="story-photo__option">
+          <input type="radio" name="photoKey" value="<%= photo.key %>"<%= chosenKey === photo.key ? ' checked' : '' %>>
+          <img src="<%= photo.src %>" alt="" loading="lazy">
+          <span class="story-photo__label"><%= photo.alt %></span>
+        </label>
+      <% }) %>
+    </div>
+  </details>
+  <% if (errors.photoKey) { %><p class="field-error"><%= errors.photoKey %></p><% } %>
+</fieldset>
 <%- include('../../partials/field', { name: 'changeNote', label: 'What changed?', optional: true, value: '', maxlength: 200, hint: 'A short note for the version history.' }) %>

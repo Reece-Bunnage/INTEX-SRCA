@@ -12,7 +12,11 @@
 const db = require('../db/knex');
 const content = require('./content');
 const audit = require('./audit');
-const { getPhoto } = require('./photos');
+const { getPhoto, photos: photoRegister } = require('./photos');
+
+// "Deleted" stories are hidden, not erased: the website's database account
+// can't delete story rows, and the record is kept for history.
+const DELETED = 'Deleted by staff';
 
 const pillarLabel = (slug) => content.pillars.find((pillar) => pillar.slug === slug)?.title || slug;
 const byNewest = (a, b) => b.createdAt.localeCompare(a.createdAt);
@@ -25,6 +29,11 @@ const paragraphs = (body) => String(body || '').split(/\n\s*\n/).map((part) => p
 function storyPhoto(key) {
   const photo = key ? getPhoto(key) : null;
   return photo ? { key, src: photo.src, alt: photo.alt } : null;
+}
+
+/** Photos staff can choose for a story: the site's register, approved ones only. */
+function photoLibrary() {
+  return Object.keys(photoRegister).map(storyPhoto).filter(Boolean);
 }
 
 // ----------------------------------------------------------------- Consent
@@ -190,12 +199,13 @@ async function loadStories(where, knex = db) {
 }
 
 async function listStories() {
-  return (await loadStories()).sort((a, b) => b.latest.createdAt.localeCompare(a.latest.createdAt));
+  return (await loadStories((query) => query.where((q) => q.whereNull('hidden_reason').orWhereNot('hidden_reason', DELETED)))).sort((a, b) => b.latest.createdAt.localeCompare(a.latest.createdAt));
 }
 
 async function getStory(id) {
   if (!validId(id)) return null;
   const [story] = await loadStories((query) => query.where('story_id', Number(id)));
+  if (story?.hiddenReason === DELETED) return null;
   return story ? { ...story, history: await audit.historyFor('story', story.id) } : null;
 }
 
@@ -286,7 +296,34 @@ async function restoreStoryVersion(actorId, id, versionNo) {
 /** Pauses (or un-pauses) a story while a withdrawal request is handled. */
 async function setHidden(actorId, id, reason, trx = db) {
   if (!validId(id)) return false;
-  return Boolean(await trx('story').where({ story_id: Number(id) }).update({ hidden_reason: reason || null }));
+  return Boolean(await trx('story').where({ story_id: Number(id) })
+    .where((q) => q.whereNull('hidden_reason').orWhereNot('hidden_reason', DELETED))
+    .update({ hidden_reason: reason || null }));
+}
+
+/** Takes a story off the website and out of the Stories list (kept for records). */
+async function deleteStory(actorId, id) {
+  if (!validId(id)) return null;
+  return db.transaction(async (trx) => {
+    const updated = await trx('story').where({ story_id: Number(id) })
+      .update({ published_version: null, published_at: null, published_by: null, hidden_reason: DELETED });
+    if (!updated) return null;
+    await audit.log(trx, actorId, 'story', Number(id), 'deleted', 'Deleted the story (hidden, kept for records)');
+    return true;
+  });
+}
+
+/** Records new consent and links it to the story as a new draft version. */
+async function addConsentToStory(actorId, id, fields) {
+  const story = await getStory(id);
+  if (!story) return null;
+  const consent = await addConsent(actorId, fields);
+  const { latest } = story;
+  await saveStoryDraft(actorId, story.id, {
+    title: latest.title, pillar: latest.pillar, body: latest.body, personLabel: latest.personLabel,
+    consentId: consent.id, changeNote: `Linked consent from ${consent.givenBy}`,
+  });
+  return consent;
 }
 
 /** What a draft would look like as a public story card. */
@@ -322,5 +359,6 @@ async function importPublicStories() {
 
 module.exports = {
   listStories, getStory, publishedStories, saveStoryDraft, publishStory, unpublishStory, restoreStoryVersion, setHidden, previewStory,
+  deleteStory, addConsentToStory, photoLibrary,
   importPublicStories, listConsents, getConsent, addConsent, withdrawConsent, paragraphs,
 };

@@ -467,16 +467,22 @@ async function storyFields(body) {
   const values = {
     title: text(body.title, 150), pillar: text(body.pillar, 30), body: text(body.body, 3000),
     personLabel: text(body.personLabel, 80), consentId: body.consentId ? Number(body.consentId) : null, changeNote: text(body.changeNote, 200),
+    // Only sent when the photo picker is on the form; '' means "no photo".
+    photoKey: body.photoKey === undefined ? undefined : text(body.photoKey, 80) || null,
   };
   const errors = {};
   if (!values.title) errors.title = 'Enter a headline.';
   if (!PILLARS.some((pillar) => pillar.value === values.pillar)) errors.pillar = 'Choose a pillar.';
   if (!values.body) errors.body = 'Write the story.';
   if (values.consentId && !(await stories.getConsent(values.consentId))) errors.consentId = 'Choose a consent record from the list.';
+  if (values.photoKey && !stories.photoLibrary().some((photo) => photo.key === values.photoKey)) errors.photoKey = 'Choose a photo from the list.';
   return { values, errors };
 }
 
-const storyFormData = async () => ({ pillars: PILLARS, consents: await stories.listConsents() });
+const storyFormData = async () => ({
+  pillars: PILLARS, consents: await stories.listConsents(), photoLibrary: stories.photoLibrary(),
+  methods: METHODS, consentValues: { method: 'Signed form', givenOn: new Date().toISOString().slice(0, 10), covers: { story: true } }, consentErrors: {},
+});
 
 router.get('/office/stories', requireStaff('content.view'), async (req, res) => {
   page(res, 'stories', { pageTitle: 'Stories', stories: await stories.listStories() });
@@ -526,6 +532,23 @@ router.post('/office/stories/:id/restore/:versionNo', requireStaff('content.edit
   done(res, `/office/stories/${req.params.id}`, 'restored');
 });
 
+router.post('/office/stories/:id/consent', requireStaff('consent.edit'), async (req, res, next) => {
+  const story = await stories.getStory(req.params.id);
+  if (!story) return next();
+  const { values, errors } = consentFields(req.body);
+  if (hasErrors(errors)) {
+    return page(res, 'story', { status: 422, pageTitle: story.latest.title, story, ...(await storyFormData()), values: story.latest,
+      consentValues: values, consentErrors: errors, openConsent: true });
+  }
+  await stories.addConsentToStory(req.staffUser.id, story.id, { ...values, guardianName: values.subjectIsChild ? values.guardianName : null });
+  done(res, `/office/stories/${story.id}`, 'consent-linked');
+});
+
+router.post('/office/stories/:id/delete', requireStaff('content.delete'), async (req, res, next) => {
+  if (!(await stories.deleteStory(req.staffUser.id, req.params.id))) return next();
+  done(res, '/office/stories', 'story-deleted');
+});
+
 /** The real public pillar page, with this draft added, behind a preview banner. */
 router.get('/office/stories/:id/preview', requireStaff('content.view'), async (req, res, next) => {
   const story = await stories.getStory(req.params.id);
@@ -567,16 +590,17 @@ async function renderConsent(req, res, extra = {}) {
 
 router.get('/office/consent', requireStaff('consent.view'), (req, res) => renderConsent(req, res));
 
-router.post('/office/consent', requireStaff('consent.edit'), async (req, res) => {
+/** Checks the "record consent" form (Photo permission page and story page). */
+function consentFields(body) {
   const values = {
-    subjectName: text(req.body.subjectName, 120),
-    subjectIsChild: req.body.subjectIsChild === 'yes',
-    guardianName: text(req.body.guardianName, 120),
-    givenBy: text(req.body.givenBy, 120),
-    method: METHODS.includes(req.body.method) ? req.body.method : '',
-    covers: { photo: toList(req.body.covers).includes('photo'), story: toList(req.body.covers).includes('story'), name: toList(req.body.covers).includes('name') },
-    givenOn: text(req.body.givenOn, 10),
-    notes: text(req.body.notes, 500),
+    subjectName: text(body.subjectName, 120),
+    subjectIsChild: body.subjectIsChild === 'yes',
+    guardianName: text(body.guardianName, 120),
+    givenBy: text(body.givenBy, 120),
+    method: METHODS.includes(body.method) ? body.method : '',
+    covers: { photo: toList(body.covers).includes('photo'), story: toList(body.covers).includes('story'), name: toList(body.covers).includes('name') },
+    givenOn: text(body.givenOn, 10),
+    notes: text(body.notes, 500),
   };
   const errors = {};
   if (!values.subjectName) errors.subjectName = 'Enter the name of the person the photo or story is about.';
@@ -586,6 +610,11 @@ router.post('/office/consent', requireStaff('consent.edit'), async (req, res) =>
   if (!values.covers.photo && !values.covers.story && !values.covers.name) errors.covers = 'Tick at least one thing the consent covers.';
   if (!ISO_DATE.test(values.givenOn)) errors.givenOn = 'Enter the date consent was given.';
   else if (values.givenOn > new Date().toISOString().slice(0, 10)) errors.givenOn = 'This date is in the future. Check the date.';
+  return { values, errors };
+}
+
+router.post('/office/consent', requireStaff('consent.edit'), async (req, res) => {
+  const { values, errors } = consentFields(req.body);
   if (hasErrors(errors)) return renderConsent(req, res, { status: 422, values, errors, openForm: true });
   await stories.addConsent(req.staffUser.id, { ...values, guardianName: values.subjectIsChild ? values.guardianName : null });
   done(res, '/office/consent', 'consent-added');
