@@ -904,6 +904,26 @@ test('the Messages download is admin-only, follows the filters, and is safe from
   assert.equal(toCsv([{ a: '=HYPERLINK("x")' }], [{ header: 'A', value: (r) => r.a }]).split('\r\n')[1], `"'=HYPERLINK(""x"")"`);
 });
 
+test('University projects: scores are saved, listed and deleted; viewers cannot save', async () => {
+  const editor = await signInAs('editor');
+  const full = { person: '4', problem: '3', solution: '3', fit: '2', sustain: '4', srcRole: '3' };
+  let res = await post('/office/university/scores', { team: '', ...full }, editor);
+  assert.equal(res.status, 422, 'a team name is needed');
+  res = await post('/office/university/scores', { team: 'Team Kokonut', person: '4' }, editor);
+  assert.equal(res.status, 422, 'every part needs a score');
+
+  res = await post('/office/university/scores', { team: 'Team Kokonut', school: 'Example State University', notes: 'Strong idea.', ...full }, editor);
+  assert.equal(res.status, 303);
+  const list = await (await get('/office/university?view=scored', editor)).text();
+  assert.match(list, /Team Kokonut/);
+  assert.match(list, /19 \/ 24/);
+  const [{ id }] = await query("SELECT score_id::int AS id FROM project_score WHERE team_name = 'Team Kokonut'");
+
+  assert.equal((await post('/office/university/scores', { team: 'Viewer team', ...full }, await signInAs('viewer'))).status, 403);
+  await post(`/office/university/scores/${id}/delete`, {}, editor);
+  assert.equal((await query('SELECT count(*)::int AS n FROM project_score'))[0].n, 0);
+});
+
 // ----------------------------------------------------------- Performance
 
 test('staff pages stay light: under 100 KB gzip of HTML, CSS and JS on first load, no web fonts', async () => {

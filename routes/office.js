@@ -27,6 +27,7 @@ const { ROLES, can } = require('../lib/permissions');
 const { toCsv } = require('../lib/csv');
 const { pillarPageData } = require('./pages');
 const projectBoard = require('../data/university-projects');
+const projectScores = require('../data/project-scores');
 const { CATEGORIES, QUEUES, categoryFor, inQueue } = require('../lib/form-inbox');
 
 const router = express.Router();
@@ -450,14 +451,42 @@ router.post('/office/messages/:id/notes', requireStaff('supporters.edit'), async
   done(res, `/office/messages/${inquiry.id}#notes`, 'note-added');
 });
 
-// University projects: how to find the emailed PDF pitches, and a rubric
-// to score each one. Scores are not saved yet (a printable score sheet).
-router.get('/office/university', requireStaff('supporters.view'), (req, res) => {
+// University projects: how to find the emailed PDF pitches, a rubric to
+// score each one (Save score), and the list of teams already scored.
+async function renderUniversity(req, res, extra = {}) {
+  const { scores, missing } = await projectScores.listScores();
   page(res, 'university', {
     pageTitle: 'University projects',
+    view: req.query.view === 'scored' ? 'scored' : 'score',
     challenge: projectBoard.challenge,
+    scores,
+    savingOff: Boolean(missing),
+    canSave: can(req.staffUser, 'supporters.edit'),
+    values: {},
     pageScripts: ['/js/staff/rubric.js'],
+    ...extra,
   });
+}
+
+router.get('/office/university', requireStaff('supporters.view'), (req, res) => renderUniversity(req, res));
+
+router.post('/office/university/scores', requireStaff('supporters.edit'), async (req, res) => {
+  const { rubric } = projectBoard.challenge;
+  const scores = Object.fromEntries(rubric.map((row) => [row.key, Number(req.body[row.key])]));
+  const values = { team: text(req.body.team, 120), school: text(req.body.school, 120), notes: text(req.body.notes, 1000), scores };
+  const errors = {};
+  if (!values.team) errors.team = 'Write the team’s name.';
+  if (rubric.some((row) => ![1, 2, 3, 4].includes(scores[row.key]))) errors.scores = 'Choose a score for every part.';
+  if (hasErrors(errors)) return renderUniversity(req, res, { status: 422, view: 'score', values, errors });
+  const total = Object.values(scores).reduce((sum, value) => sum + value, 0);
+  const result = await projectScores.addScore(req.staffUser.id, { teamName: values.team, university: values.school, scores, total, notes: values.notes });
+  if (result.error) return renderUniversity(req, res, { status: 503, view: 'score', values, errors: { scores: 'Saving isn’t switched on yet. Write the score down for now.' } });
+  done(res, '/office/university?view=scored', 'score-saved');
+});
+
+router.post('/office/university/scores/:id/delete', requireStaff('supporters.edit'), async (req, res, next) => {
+  if (!(await projectScores.removeScore(req.staffUser.id, req.params.id))) return next();
+  done(res, '/office/university?view=scored', 'score-deleted');
 });
 
 router.get('/office/forms/applications', requireStaff('supporters.view'), async (req, res) => {

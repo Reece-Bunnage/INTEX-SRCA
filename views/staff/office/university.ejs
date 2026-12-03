@@ -1,65 +1,114 @@
 <%- include('../partials/start') %>
 <%
-  // University projects: where to find the emailed PDF pitches, then the
-  // rubric as a score sheet (1-4 per row, total out of 24). Not saved yet.
+  // University projects: two buttons (Score a pitch / Scored teams). Scoring
+  // uses the rubric (1-4 per part, total out of 24) and Save score.
   const max = challenge.rubric.length * challenge.scoreLevels.at(-1).score;
+  const v = values || {};
+  const picked = v.scores || {};
+  const levelLabel = (score) => (challenge.scoreLevels.find((level) => level.score === score) || {}).label || '';
 %>
 
 <h1 class="msg-title">University projects</h1>
 <p class="muted">Score the one-page pitches that university teams send for <strong><%= challenge.title %></strong>.</p>
 
-<section class="uni-steps" aria-labelledby="steps-title">
-  <h2 id="steps-title">How to score a pitch</h2>
-  <ol class="msg-steps">
-    <li><span class="msg-steps__num" aria-hidden="true">1</span><div>
-      <p class="msg-steps__text">Open the SR&amp;C email inbox. Teams send their pitch as a <strong>PDF</strong> to <strong><%= challenge.submitEmail %></strong>.</p>
-    </div></li>
-    <li><span class="msg-steps__num" aria-hidden="true">2</span><div>
-      <p class="msg-steps__text">Open the team’s PDF and read the whole page once.</p>
-    </div></li>
-    <li><span class="msg-steps__num" aria-hidden="true">3</span><div>
-      <p class="msg-steps__text">Below, type the team’s name, then choose a score from 1 to 4 for each part. The total adds up for you.</p>
-    </div></li>
-    <li><span class="msg-steps__num" aria-hidden="true">4</span><div>
-      <p class="msg-steps__text">Write down the total and your notes, then reply to the team’s email to thank them.</p>
-    </div></li>
-  </ol>
-</section>
+<nav class="msg-views uni-views" aria-label="Which part">
+  <a class="msg-view" href="/office/university"<%- view === 'score' ? ' aria-current="page"' : '' %>><%- include('../../partials/icon', { iconName: 'edit', size: 24 }) %><span>Score a pitch</span></a>
+  <a class="msg-view" href="/office/university?view=scored"<%- view === 'scored' ? ' aria-current="page"' : '' %>><%- include('../../partials/icon', { iconName: 'list', size: 24 }) %><span>Scored teams</span><% if (scores.length) { %><span class="msg-view__count uni-count"><%= scores.length %></span><% } %></a>
+</nav>
 
-<form class="uni-sheet" data-rubric aria-labelledby="sheet-title">
-  <h2 id="sheet-title" class="uni-sheet__title">Score sheet</h2>
-  <div class="uni-sheet__team">
-    <%- include('../partials/field', { name: 'team', label: 'Team name', maxlength: 120 }) %>
-    <%- include('../partials/field', { name: 'school', label: 'University', optional: true, maxlength: 120 }) %>
-  </div>
+<% if (savingOff) { %>
+  <p class="site-note"><%- include('../../partials/icon', { iconName: 'alert', size: 18 }) %> Saving isn’t switched on yet (the database needs one update). You can still score; write the total down for now.</p>
+<% } %>
 
-  <ol class="uni-rubric">
-    <% challenge.rubric.forEach((row, index) => { %>
-      <li class="uni-row">
-        <fieldset>
-          <legend><span class="uni-row__num"><%= index + 1 %></span> <%= row.title %> <span class="uni-row__q"><%= row.question %></span></legend>
-          <div class="uni-levels">
-            <% challenge.scoreLevels.forEach((level, i) => { %>
-              <label class="uni-level">
-                <input type="radio" name="<%= row.key %>" value="<%= level.score %>">
-                <span class="uni-level__score"><%= level.score %> · <%= level.label %></span>
-                <span class="uni-level__text"><%= row.levels[i] %></span>
-              </label>
-            <% }) %>
-          </div>
-        </fieldset>
-      </li>
-    <% }) %>
-  </ol>
+<% if (view === 'score') { %>
+  <section class="uni-steps" aria-labelledby="steps-title">
+    <h2 id="steps-title">How to score a pitch</h2>
+    <ol class="msg-steps">
+      <li><span class="msg-steps__num" aria-hidden="true">1</span><div>
+        <p class="msg-steps__text">Open the SR&amp;C email inbox. Teams send their pitch as a <strong>PDF</strong> to <strong><%= challenge.submitEmail %></strong>.</p>
+      </div></li>
+      <li><span class="msg-steps__num" aria-hidden="true">2</span><div>
+        <p class="msg-steps__text">Open the team’s PDF and read the whole page once.</p>
+      </div></li>
+      <li><span class="msg-steps__num" aria-hidden="true">3</span><div>
+        <p class="msg-steps__text">Below, type the team’s name, then choose a score from 1 to 4 for each part. The total adds up for you.</p>
+      </div></li>
+      <li><span class="msg-steps__num" aria-hidden="true">4</span><div>
+        <p class="msg-steps__text">Press <strong>Save score</strong>, then reply to the team’s email to thank them.</p>
+      </div></li>
+    </ol>
+  </section>
 
-  <p class="uni-total" aria-live="polite">Total: <strong data-rubric-total>0</strong> out of <%= max %></p>
+  <form class="uni-sheet" method="post" action="/office/university/scores" data-rubric aria-labelledby="sheet-title" novalidate>
+    <h2 id="sheet-title" class="uni-sheet__title">Score sheet</h2>
+    <%- include('../../partials/error-summary') %>
+    <div class="uni-sheet__team">
+      <%- include('../partials/field', { name: 'team', label: 'Team name', value: v.team, error: errors.team, maxlength: 120 }) %>
+      <%- include('../partials/field', { name: 'school', label: 'University', optional: true, value: v.school, maxlength: 120 }) %>
+    </div>
 
-  <%- include('../partials/field', { name: 'notes', label: 'Notes for the team', optional: true, multiline: true, rows: 3, maxlength: 1000, hint: 'What was strong, and what could be better.' }) %>
+    <ol class="uni-rubric" id="f-scores">
+      <% challenge.rubric.forEach((row, index) => { %>
+        <li class="uni-row">
+          <fieldset>
+            <legend><span class="uni-row__num"><%= index + 1 %></span> <%= row.title %> <span class="uni-row__q"><%= row.question %></span></legend>
+            <div class="uni-levels">
+              <% challenge.scoreLevels.forEach((level, i) => { %>
+                <label class="uni-level">
+                  <input type="radio" name="<%= row.key %>" value="<%= level.score %>"<%= picked[row.key] === level.score ? ' checked' : '' %>>
+                  <span class="uni-level__score"><%= level.score %> · <%= level.label %></span>
+                  <span class="uni-level__text"><%= row.levels[i] %></span>
+                </label>
+              <% }) %>
+            </div>
+          </fieldset>
+        </li>
+      <% }) %>
+    </ol>
+    <% if (errors.scores) { %><p class="field-error" role="alert"><%- include('../../partials/icon', { iconName: 'alert', size: 18 }) %><span><%= errors.scores %></span></p><% } %>
 
-  <div class="uni-sheet__actions">
-    <button class="btn btn-outline-primary" type="reset">Clear the sheet</button>
-  </div>
-  <p class="site-note mt-3"><%- include('../../partials/icon', { iconName: 'alert', size: 18 }) %> Scores are not saved in the website yet. Write down the total before closing this page.</p>
-</form>
+    <p class="uni-total" aria-live="polite">Total: <strong data-rubric-total>0</strong> out of <%= max %></p>
+
+    <%- include('../partials/field', { name: 'notes', label: 'Notes for the team', optional: true, multiline: true, rows: 3, maxlength: 1000, value: v.notes, hint: 'What was strong, and what could be better.' }) %>
+
+    <div class="uni-sheet__actions">
+      <% if (canSave) { %><button class="btn btn-primary" type="submit"><%- include('../../partials/icon', { iconName: 'checkCircle', size: 20 }) %> Save score</button><% } %>
+      <button class="btn btn-outline-primary" type="reset">Clear the sheet</button>
+    </div>
+    <% if (!canSave) { %><p class="muted mt-2 mb-0">Only editors and admins can save scores.</p><% } %>
+  </form>
+
+<% } else { %>
+  <% if (scores.length) { %>
+    <ul class="msg-list">
+      <% scores.forEach((item) => { %>
+        <li class="msg-card perm-card story-card--live uni-scored">
+          <span class="msg-card__top">
+            <strong class="msg-card__name"><%= item.teamName %></strong>
+            <span class="uni-scored__total"><%= item.total %> / <%= max %></span>
+          </span>
+          <span class="msg-card__type"><%= item.university || 'University not given' %></span>
+          <span class="msg-card__who">Scored by <%= item.scoredByName %> · <%= fmt.day(item.scoredAt) %></span>
+          <% if (item.notes) { %><span class="msg-card__text">“<%= item.notes %>”</span><% } %>
+          <details class="story-consent__more perm-more">
+            <summary>See the scores</summary>
+            <dl class="uni-breakdown">
+              <% challenge.rubric.forEach((row) => { %>
+                <div><dt><%= row.title %></dt><dd><%= item.scores[row.key] || '—' %> · <%= levelLabel(item.scores[row.key]) %></dd></div>
+              <% }) %>
+            </dl>
+            <% if (canSave) { %>
+              <form method="post" action="/office/university/scores/<%= item.id %>/delete" data-confirm="Delete the score for <%= item.teamName %>?">
+                <button class="btn btn-sm btn-outline-danger" type="submit">Delete this score</button>
+              </form>
+            <% } %>
+          </details>
+        </li>
+      <% }) %>
+    </ul>
+  <% } else { %>
+    <div class="msg-empty"><%- include('../../partials/icon', { iconName: 'list', size: 36 }) %><p>No teams scored yet. Press “Score a pitch” to score one.</p></div>
+  <% } %>
+<% } %>
 
 <%- include('../partials/end') %>
