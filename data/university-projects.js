@@ -102,6 +102,28 @@ const challenge = {
   ],
   // Teams send their one-page pitch as a PDF by email.
   submitEmail: 'solomonriseandcare@gmail.com',
+  // DRAFT rubric for staff (admin site, University projects). One row per
+  // part of the pitch; each is scored 1-4. Wording kept simple on purpose.
+  scoreLevels: [
+    { score: 1, label: 'Missing' },
+    { score: 2, label: 'Weak' },
+    { score: 3, label: 'Good' },
+    { score: 4, label: 'Excellent' },
+  ],
+  rubric: [
+    { key: 'person', title: 'The person', question: 'Do they clearly say who they are helping?',
+      levels: ['Does not say who it helps.', 'Says “people” or “youth” but not who exactly.', 'Names a clear group, like rural mothers or school leavers.', 'Describes a real person or family and their daily life, so you can picture them.'] },
+    { key: 'problem', title: 'The problem', question: 'Do they explain what holds this person back?',
+      levels: ['No problem is explained.', 'The problem is vague or does not fit the Solomon Islands.', 'A clear, real problem that people there face.', 'A clear problem backed by facts or examples from the Solomon Islands.'] },
+    { key: 'solution', title: 'The solution', question: 'Is it clear what they would build or start?',
+      levels: ['No clear idea.', 'An idea, but hard to understand how it works.', 'A clear idea that fits the problem.', 'A clear, simple idea with a first step SR&C could actually take.'] },
+    { key: 'fit', title: 'Why it works there', question: 'Would it work with little power, internet and money?',
+      levels: ['Ignores power, internet, cost or language.', 'Mentions them, but the idea still needs things most people do not have.', 'Works with low power, poor internet and low cost.', 'Works offline or without power, is cheap, and fits local language and culture.'] },
+    { key: 'sustain', title: 'Sustainability and jobs', question: 'Can it pay its own way and create local jobs?',
+      levels: ['No plan for money or jobs.', 'Needs donations forever, or creates very few jobs.', 'A sensible way to pay its way and some local jobs.', 'Clearly pays its own way and creates real local jobs that can grow.'] },
+    { key: 'srcRole', title: 'SR&C’s role', question: 'Do they say how SR&C could help launch it?',
+      levels: ['SR&C is not mentioned.', 'SR&C is mentioned, but the role is unclear.', 'A clear role that fits what SR&C does.', 'A clear, realistic role that uses SR&C’s strengths (local crews, members, businesses).'] },
+  ],
 };
 
 const applications = [];

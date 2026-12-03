@@ -433,6 +433,16 @@ router.post('/office/messages/:id/notes', requireStaff('supporters.edit'), async
   done(res, `/office/messages/${inquiry.id}#notes`, 'note-added');
 });
 
+// University projects: how to find the emailed PDF pitches, and a rubric
+// to score each one. Scores are not saved yet (a printable score sheet).
+router.get('/office/university', requireStaff('supporters.view'), (req, res) => {
+  page(res, 'university', {
+    pageTitle: 'University projects',
+    challenge: projectBoard.challenge,
+    pageScripts: ['/js/staff/rubric.js'],
+  });
+});
+
 router.get('/office/forms/applications', requireStaff('supporters.view'), async (req, res) => {
   // TODO: Load project applications and review decisions from the backend API.
   const applications = await projectBoard.listApplications();
