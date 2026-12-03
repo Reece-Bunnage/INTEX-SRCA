@@ -654,7 +654,8 @@ function shortConsentBody(body) {
 router.post('/office/consent', requireStaff('consent.edit'), async (req, res) => {
   const { values, errors } = consentFields(shortConsentBody(req.body));
   if (req.body.subjectIsChild === 'yes' && !text(req.body.guardianName, 120)) delete errors.givenBy;
-  if (hasErrors(errors)) { req.query.view = 'people'; return renderConsent(req, res, { status: 422, values, errors, openForm: true }); }
+  // Show the form again, with its errors, on the "People who said yes" view.
+  if (hasErrors(errors)) return renderConsent(req, res, { status: 422, view: 'people', values, errors, openForm: true });
   await stories.addConsent(req.staffUser.id, { ...values, guardianName: values.subjectIsChild ? values.guardianName : null });
   done(res, '/office/consent?view=people', 'consent-added');
 });
