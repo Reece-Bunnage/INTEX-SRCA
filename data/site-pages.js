@@ -11,7 +11,7 @@ const definitions = {
   home: {
     title: 'Home', path: '/',
     fields: [
-      ['eyebrow', 'Eyebrow', 100], ['heading', 'Main heading', 180],
+      ['eyebrow', 'Above main heading', 100], ['heading', 'Main heading', 180],
       ['intro', 'Introduction', 800], ['buttonLabel', 'Main button label', 60],
     ],
     photoFields: [['heroPhoto', 'Hero photo']],

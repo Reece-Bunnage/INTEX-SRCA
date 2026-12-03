@@ -1,12 +1,42 @@
 <%- include('../partials/start') %>
-<div class="page-head"><div><h1>Website</h1><p class="muted">Edit page content, choose approved photos, and preview saved drafts.</p></div></div>
-<div class="notice notice--demo"><p>Home, About Us, Accountability and all three pillar pages. Every saved draft is kept as a version. Publishing isn’t connected yet, so the public pages don’t change.</p></div>
-<ul class="card-list">
+<%
+  // Same look as Messages and Stories: one card per website page.
+  const icons = { home: 'home', about: 'people', accountability: 'shield', education: 'cap', 'basic-needs': 'water', 'job-creation': 'briefcase' };
+  const blurbs = {
+    home: 'The first page people see: big photo, impact map and success story.',
+    about: 'Who SR&C is, the founders, values and how it is run.',
+    accountability: 'How money is used, who oversees it and the reports.',
+    education: 'The Education pillar page under Our Work.',
+    'basic-needs': 'The Basic human needs pillar page under Our Work.',
+    'job-creation': 'The Job creation pillar page under Our Work.',
+  };
+%>
+
+<div class="page-head">
+  <div>
+    <h1>Website</h1>
+    <p class="muted">Change the words and photos on the public website. Open a page to edit it and preview your changes.</p>
+  </div>
+</div>
+
+<p class="site-note"><%- include('../../partials/icon', { iconName: 'alert', size: 18 }) %> Saving keeps every version, but publishing isn’t connected yet, so the public website doesn’t change.</p>
+
+<ul class="msg-list">
   <% pages.forEach((page) => { %>
-    <li class="item-card">
-      <a class="item-card__link" href="/office/website/<%= page.key %>"><%= page.title %></a>
-      <div class="item-card__meta"><span><%= page.path %></span><span>Draft version <%= page.latest.version %></span><span>Public website unchanged</span></div>
+    <li>
+      <a class="msg-card story-card site-card" href="/office/website/<%= page.key %>">
+        <span class="site-card__icon" aria-hidden="true"><%- include('../../partials/icon', { iconName: icons[page.key] || 'globe', size: 24 }) %></span>
+        <span class="site-card__body">
+          <span class="msg-card__top">
+            <strong class="msg-card__name"><%= page.title %></strong>
+            <span class="msg-card__when">Version <%= page.latest.version %></span>
+          </span>
+          <% if (blurbs[page.key]) { %><span class="msg-card__text"><%= blurbs[page.key] %></span><% } %>
+          <span class="msg-card__who"><%- include('../../partials/icon', { iconName: 'globe', size: 16 }) %> On the website at <%= page.path %></span>
+        </span>
+      </a>
     </li>
   <% }) %>
 </ul>
+
 <%- include('../partials/end') %>
