@@ -104,7 +104,7 @@ document.querySelectorAll('[data-impact-map]').forEach((map) => {
 
   enhanceMap(map, places, select);
 
-  // Open the place named in the URL, e.g. /impact#place-water-access.
+  // Open the place named in the URL, e.g. /#place-water-access.
   const fromHash = window.location.hash.replace('#place-', '');
   if (places.has(fromHash)) select(fromHash);
 });

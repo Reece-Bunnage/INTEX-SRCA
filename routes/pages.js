@@ -1,5 +1,5 @@
-// Content pages: Home, About SRCA group (About, Our Work, Our Businesses,
-// Impact Map), Accountability and Privacy.
+// Content pages: Home (with the impact map), About SR&C group (About, Our
+// Work), Accountability and Privacy.
 
 const express = require('express');
 const content = require('../data/content');
@@ -105,18 +105,8 @@ router.get('/our-work/:pillar', async (req, res, next) => {
 // Our Businesses is a section of Our Work; keep the old address working.
 router.get('/our-businesses', (req, res) => res.redirect(301, '/our-work#our-businesses'));
 
-router.get('/impact', (req, res) => {
-  const places = impact.getPlaces();
-  res.render('pages/impact', {
-    pageTitle: 'Impact Map',
-    pageDescription: 'A map of SR&C’s projects and businesses across the Solomon Islands, with approved results.',
-    pageScripts: ['/js/impact-map.js'],
-    pillars: content.pillars,
-    results: impact.getHeadlineResults(),
-    places,
-    mapPlaces: mapData(places),
-  });
-});
+// The impact map lives on the home page; keep the old Impact Map address working.
+router.get('/impact', (req, res) => res.redirect(301, '/#impact-map'));
 
 // Pillar pages used to live at /impact/<pillar>; keep those links working.
 router.get('/impact/:pillar', (req, res, next) => {

@@ -32,7 +32,7 @@
   </section>
 
   <!-- Interactive impact map with headline results -->
-  <section class="section section--tint" aria-labelledby="map-title">
+  <section class="section section--tint" id="impact-map" aria-labelledby="map-title">
     <div class="container">
       <div class="section-head">
         <div>
@@ -42,7 +42,7 @@
         <p class="section-head__lead">Projects and SR&amp;C businesses across the Solomon Islands. Choose a marker to learn more.</p>
       </div>
       <%- include('../partials/impact-map', { variant: 'home' }) %>
-      <%- include('../partials/results-strip', { showLink: true }) %>
+      <%- include('../partials/results-strip') %>
     </div>
   </section>
 

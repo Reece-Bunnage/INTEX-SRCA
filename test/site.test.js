@@ -77,7 +77,7 @@ test('fingerprinted CSS and JS are cached for a year; other files are re-checked
 test('every public page renders with the shared header and grouped menu', async () => {
   const pages = [
     '/', '/about', '/our-work', '/our-work/education', '/our-work/basic-needs', '/our-work/job-creation',
-    '/impact', '/get-involved', '/get-involved?type=donor&support=financial', '/get-involved/universities',
+    '/get-involved', '/get-involved?type=donor&support=financial', '/get-involved/universities',
     '/get-involved?type=business&support=partnership', '/university-projects',
     '/accountability', '/contact', '/privacy',
   ];
@@ -107,7 +107,7 @@ test('home shows the interactive map, headline results and the About SR&C group'
   assert.ok(page.includes('From SR&amp;C’s approved program reports.'), 'source of the results');
   const strip = page.slice(page.indexOf('class="results-strip"'), page.indexOf('results-strip__meta'));
   assert.ok(!strip.includes('Demo data'), 'real results are not labelled as demo');
-  for (const href of ['/about', '/our-work/education', '/impact']) {
+  for (const href of ['/about', '/our-work/education']) {
     assert.ok(page.includes(`href="${href}"`), `home links to ${href}`);
   }
   assert.ok(!page.includes('Find the path that fits you.'), 'Get Involved panel removed from home');
@@ -153,11 +153,10 @@ test('SR&C’s real business pilots are not labelled as demo data', async () => 
   assert.equal(pilot.isDemo, false);
   assert.equal(pilot.result, 'Not yet open · planned 6-month pilot', 'status instead of 0 employees');
 
-  const impactPage = await html('/impact');
-  const card = impactPage.slice(impactPage.indexOf('id="place-cafe-shave-ice"'));
-  const cardEnd = card.indexOf('</article>');
-  assert.ok(!card.slice(0, cardEnd).includes('Demo data'), 'no demo tag on the pilot card');
   const home = await html('/');
+  const mapData = JSON.parse(home.match(/data-map-places>([\s\S]*?)<\/script>/)[1]);
+  assert.equal(mapData.find((place) => place.slug === 'cafe-shave-ice')?.isDemo, false, 'no demo tag on the pilot');
+  assert.equal((await get('/impact')).headers.get('location'), '/#impact-map', 'old Impact Map address goes to the home map');
   assert.ok(home.includes('/our-work/education'), 'home keeps the three pillar cards');
   assert.ok(!home.includes('class="link-tile"'), 'About / Our businesses / Impact map boxes removed from home');
 });

@@ -1,6 +1,6 @@
 <%
   // Headline results, calculated from approved field entries (data/impact.js).
-  // include('results-strip', { showLink: true })
+  // include('results-strip')
 %>
 <div class="results-strip">
   <h3 class="visually-hidden">Headline results</h3>
@@ -14,8 +14,5 @@
   <div class="results-strip__meta">
     <p class="results-strip__period">As of <%= results.asOf %></p>
     <p class="results-strip__asof"><%= results.source %>.</p>
-    <% if (locals.showLink) { %>
-      <a class="link-arrow" href="/impact">Explore the impact map</a>
-    <% } %>
   </div>
 </div>

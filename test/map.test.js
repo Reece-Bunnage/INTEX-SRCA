@@ -119,7 +119,7 @@ test('map pages serve local Leaflet assets and only allow the required tile imag
   const server = app.listen(0); await new Promise((resolve) => server.once('listening', resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
   try {
-    for (const path of ['/', '/impact']) {
+    for (const path of ['/']) {
       const res = await fetch(origin + path);
       assert.equal(res.status, 200);
       const csp = res.headers.get('content-security-policy');

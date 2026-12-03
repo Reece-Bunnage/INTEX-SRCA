@@ -3,7 +3,7 @@
   // showing the chosen place. Reads `places` and `mapPlaces` from the page.
   // include('impact-map', { variant: 'home' | 'full' })
   //
-  // Without JavaScript, markers are links to the list on /impact.
+  // Without JavaScript, markers are plain links back to the map on the home page.
   // public/js/impact-map.js turns them into buttons that update the panel.
   const featured = places[0];
   const isFull = locals.variant === 'full';
@@ -24,7 +24,7 @@
         <%- include('map-islands') %>
         <% places.forEach((place) => { const isFeatured = place.slug === featured.slug; %>
           <a class="map-marker map-marker--<%= place.kind %><%= isFeatured ? ' is-active' : '' %>"
-             href="/impact#place-<%= place.slug %>"
+             href="/#place-<%= place.slug %>"
              data-place="<%= place.slug %>"
              data-kind="<%= place.kind %>"
              style="--x: <%= place.position.x %>%; --y: <%= place.position.y %>%"
