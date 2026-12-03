@@ -44,7 +44,7 @@ const projects = [
     name: 'WASH stations',
     location: 'Members’ homes · sites to be added',
     coords: { lat: -9.45, lon: 160.0 },
-    photo: 'handwashing-at-tank',
+    photo: 'donated-water-tanks',
     image: '/img/scene-water.svg',
     imageAlt: 'Illustration of a rainwater tank and handwashing station.',
     summary: 'A water tank, toilet, shower and sink at each family’s home, built by local SR&C crews.',
