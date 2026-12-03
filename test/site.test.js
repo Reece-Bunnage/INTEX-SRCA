@@ -242,7 +242,7 @@ test('pillar pages show approved pillar photos, including ones shared with anoth
 
   const education = await html('/our-work/education');
   assert.ok(education.includes('/img/photos/children-boat-beach-640.jpg'), 'education gallery photo');
-  assert.ok(education.includes('/img/photos/children-hammock-640.jpg'), 'header uses the Our Work card photo');
+  assert.ok(education.includes('/img/photos/classroom-blocks-640.jpg'), 'header uses the Our Work card photo');
   assert.equal((education.match(/>Photo to be added</g) || []).length, 0, 'no empty photo slots');
 });
 

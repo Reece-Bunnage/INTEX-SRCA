@@ -119,6 +119,9 @@ const photos = {
   'donated-water-tanks': photo('donated-water-tanks', 1280, 853,
     'A row of new blue water tanks, each stencilled "Donated by The Church of Jesus Christ of Latter-day Saints", with palm trees behind.',
     'New water tanks ready for WASH stations.'),
+  'classroom-blocks': photo('classroom-blocks', 1280, 853,
+    'A young girl in a white dress plays with large coloured blocks on a classroom floor while a woman helps other children draw.',
+    'Young children learning through play in a classroom.', { includesChildren: true, consent: childrenApproved }),
   'children-hammock': photo('children-hammock', 960, 1280,
     'Three smiling children sit together on a blue hammock in a garden under banana plants.',
     'Children at home in a village garden.', { includesChildren: true, consent: childrenApproved }),
@@ -181,7 +184,7 @@ const slots = {
   // Our Work cards. A pillar with no photo keeps its illustration; a business
   // with no photo shows the labelled placeholder.
   'our-work-education': {
-    photo: 'children-hammock',
+    photo: 'classroom-blocks',
     hint: 'Education: students, a school, or books and supplies. Photos of children need a parent or guardian’s consent.',
   },
   'our-work-basic-needs': {
