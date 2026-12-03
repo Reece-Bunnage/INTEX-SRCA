@@ -18,7 +18,7 @@ function title(record) {
 async function describe(row, knex = db) {
   if (!row) return null;
   // A transaction uses one PG connection; do not run concurrent queries on it.
-  const photos = await knex('entry_media').where({ entry_id: row.entry_id }).whereNull('removed_at').select('client_uuid', 'metadata');
+  const photos = await knex('entry_media').where({ entry_id: row.entry_id }).whereNull('removed_at').select('client_uuid', 'metadata', knex.raw('octet_length(jpeg_bytes) AS bytes'));
   const worker = await knex('staff_user').where({ staff_id: row.recorded_by }).first('name', 'last_phone_contact_at');
   const reviewer = row.reviewed_by ? await knex('staff_user').where({ staff_id: row.reviewed_by }).first('name') : null;
   const record = {
@@ -28,7 +28,7 @@ async function describe(row, knex = db) {
     status: row.review_status, version: row.version, reviewNote: row.review_note,
     reviewedAt: iso(row.reviewed_at), sentAt: iso(row.sent_at), updatedAt: iso(row.updated_at),
     photosExpected: row.photos_expected, expectedPhotoIds: row.expected_photo_ids,
-    photos: photos.map((photo) => ({ ...photo.metadata, id: photo.client_uuid, src: `/office/evidence/${photo.client_uuid}`, uploaded: true })),
+    photos: photos.map((photo) => ({ ...photo.metadata, id: photo.client_uuid, src: `/office/evidence/${photo.client_uuid}`, bytes: photo.bytes || 0, uploaded: true })),
     conflicts: row.conflicts, openConflicts: row.conflicts.filter((item) => !item.resolvedAt),
     worker: worker ? { name: worker.name, lastPhoneContact: worker.last_phone_contact_at } : null,
     reviewer, statusLabel: statuses[row.review_status]?.[0] || row.review_status, statusTone: statuses[row.review_status]?.[1] || 'neutral',

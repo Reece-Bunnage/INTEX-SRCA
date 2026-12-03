@@ -25,16 +25,16 @@
     <% } %>
   </div>
 
-  <script src="/js/site.js" type="module"></script>
-  <script src="/js/staff/prototype-bar.js" type="module"></script>
+  <script src="<%= asset('/js/site.js') %>" type="module"></script>
+  <script src="<%= asset('/js/staff/prototype-bar.js') %>" type="module"></script>
   <% if (mode === 'office') { %>
-    <script src="/js/staff/office.js" type="module"></script>
+    <script src="<%= asset('/js/staff/office.js') %>" type="module"></script>
   <% } %>
   <% if (mode === 'work' && staffUser) { %>
-    <script src="/js/work/app.js" type="module"></script>
+    <script src="<%= asset('/js/work/app.js') %>" type="module"></script>
   <% } %>
   <% (locals.pageScripts || []).forEach((src) => { %>
-    <script src="<%= src %>" type="module"></script>
+    <script src="<%= asset(src) %>" type="module"></script>
   <% }) %>
 </body>
 </html>

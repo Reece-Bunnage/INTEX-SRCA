@@ -683,6 +683,12 @@ a.check-nav__arrow:hover, a.check-nav__arrow:focus-visible { background: var(--s
 .check-layout { display: grid; gap: 1.25rem; align-items: start; }
 @media (min-width: 900px) { .check-layout { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
 
+.check-photos__reveal > summary { list-style: none; }
+.check-photos__reveal > summary::-webkit-details-marker { display: none; }
+.check-photos__button { display: flex; align-items: center; justify-content: center; gap: 0.6rem; min-height: 64px; padding: 0.75rem 1rem; border: 2px dashed var(--srca-forest); border-radius: 16px; background: #fff; color: var(--srca-forest); font-weight: 700; font-size: 1.1rem; cursor: pointer; }
+.check-photos__button:hover { background: var(--srca-sage); }
+.check-photos__size { font-weight: 400; color: var(--srca-muted); }
+.check-photos__reveal[open] > .check-photos__button { display: none; }
 .check-photos__grid { display: grid; gap: 0.9rem; }
 .check-photos__grid figure { margin: 0; padding: 0.6rem; border: 2px solid var(--srca-line); border-radius: 16px; background: #fff; }
 .check-photos__grid img { display: block; width: 100%; max-height: 520px; object-fit: contain; border-radius: 10px; background: var(--srca-sage); }

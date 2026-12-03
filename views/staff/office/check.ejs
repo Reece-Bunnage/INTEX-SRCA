@@ -17,6 +17,10 @@
   }[record.kind];
   const summaryText = summary ? summary().replace(/\s+\./g, '.').replace(/\s{2,}/g, ' ').replace(/\.{2,}/g, '.') : record.title;
   const missingPhotos = Math.max(0, (record.photosExpected || 0) - (record.photosReceived || 0));
+  // Photos download only when someone asks: they can be about 2 MB a report.
+  const photoBytes = record.photos.reduce((total, photo) => total + (photo.bytes || 0), 0);
+  const photoSize = photoBytes >= 1024 * 1024 ? `${(photoBytes / 1024 / 1024).toFixed(1)} MB` : photoBytes ? `${Math.max(1, Math.round(photoBytes / 1024))} KB` : '';
+  const photoCount = record.photos.length === 1 ? '1 photo' : `${record.photos.length} photos`;
   const hasConflict = record.openConflicts.length > 0;
 %>
 
@@ -50,10 +54,14 @@
       <p class="check-locked"><%- include('../../partials/icon', { iconName: 'lock', size: 20 }) %> Receipts and photos are only shown to staff who check reports.</p>
     <% } else { %>
       <% if (record.photos.length) { %>
+        <%# A closed <details> doesn't display its images, and loading="lazy" images that
+            aren't displayed aren't downloaded, so nothing loads until the button is pressed. %>
+        <details class="check-photos__reveal">
+          <summary class="check-photos__button"><%- include('../../partials/icon', { iconName: 'image', size: 22 }) %> Show <%= photoCount %><% if (photoSize) { %> <span class="check-photos__size">(<%= photoSize %>)</span><% } %></summary>
         <div class="check-photos__grid">
           <% record.photos.forEach((photo, i) => { %>
             <figure>
-              <img src="<%= photo.src %>" alt="<%= photo.kind === 'receipt' ? 'Receipt photo' : `Photo ${i + 1}` %> sent by <%= workerName %>">
+              <img src="<%= photo.src %>" loading="lazy" alt="<%= photo.kind === 'receipt' ? 'Receipt photo' : `Photo ${i + 1}` %> sent by <%= workerName %>">
               <figcaption>
                 <strong><%= photo.kind === 'receipt' ? 'Receipt (private)' : `Photo ${i + 1}` %></strong>
                 <% if (photo.kind === 'photo') { %>
@@ -65,6 +73,7 @@
             </figure>
           <% }) %>
         </div>
+        </details>
       <% } else if (!record.photosExpected) { %>
         <p class="check-locked">No photos with this report.</p>
       <% } %>

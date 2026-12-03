@@ -11,6 +11,7 @@ const workRoutes = require('./routes/work');
 const officeRoutes = require('./routes/office');
 const siteEditorRoutes = require('./routes/site-editor');
 const crmRoutes = require('./routes/crm');
+const { asset, cacheHeaders } = require('./lib/assets');
 
 const app = express();
 
@@ -18,6 +19,7 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 app.locals.cmsSectionTypes = require('./data/site-sections').types;
 app.locals.getSitePhoto = require('./data/photos').getPhoto;
+app.locals.asset = asset;
 
 // Beanstalk can check the web process without querying Aurora.
 app.get('/health', (_req, res) => res.status(200).type('text/plain').send('ok'));
@@ -46,9 +48,12 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.static(path.join(__dirname, 'public')));
-app.use('/vendor/bootstrap', express.static(path.join(__dirname, 'node_modules', 'bootstrap', 'dist')));
-app.use('/vendor/leaflet', express.static(path.join(__dirname, 'node_modules', 'leaflet', 'dist')));
+// Static files: see lib/assets.js for how long browsers keep them.
+const staticFiles = { cacheControl: false };
+app.use(['/css', '/js', '/img', '/vendor'], cacheHeaders);
+app.use(express.static(path.join(__dirname, 'public'), staticFiles));
+app.use('/vendor/bootstrap', express.static(path.join(__dirname, 'node_modules', 'bootstrap', 'dist'), staticFiles));
+app.use('/vendor/leaflet', express.static(path.join(__dirname, 'node_modules', 'leaflet', 'dist'), staticFiles));
 app.use('/office/website', express.urlencoded({ extended: false, limit: '192kb', parameterLimit: 2000 }));
 app.use(express.urlencoded({ extended: false, limit: '20kb' }));
 

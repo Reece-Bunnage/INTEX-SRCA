@@ -236,6 +236,19 @@ test('a phone sends a record once, even when it retries', async () => {
   assert.equal(evidence.headers.get('cache-control'), 'private, no-store');
 });
 
+test('Check reports downloads photos only when someone presses Show photos', async () => {
+  const worker = await signInAs('field_worker');
+  await postJson('/work/api/records', newRecord(), worker);
+  await putPhoto(newRecord().id, 'bbbbbbbb-2222-4333-8444-555555555555', worker);
+  const page = await (await get(`/office/checks/${newRecord().id}`, await signInAs('editor'))).text();
+  const reveal = page.match(/<details class="check-photos__reveal">[\s\S]*?<\/details>/);
+  assert.ok(reveal, 'photos sit inside a closed details box');
+  assert.match(reveal[0], /Show 1 photo <span class="check-photos__size">\(1 KB\)<\/span>/, 'the button says how much will download');
+  const images = [...page.matchAll(/<img [^>]*src="\/office\/evidence\/[^"]+"[^>]*>/g)].map((m) => m[0]);
+  assert.equal(images.length, 1);
+  assert.ok(images.every((img) => img.includes('loading="lazy"') && reveal[0].includes(img)), 'every photo is lazy and inside the box');
+});
+
 test('photos are checked: JPEG only, size-limited, the worker’s own record only', async () => {
   const worker = await signInAs('field_worker'); // Joseph R.
   await postJson('/work/api/records', newRecord(), worker);
@@ -279,7 +292,7 @@ test('the field app installs: manifest, icons and a service worker limited to /w
   const home = await (await get('/work', worker)).text();
   assert.match(home, /<link rel="manifest" href="\/work\/manifest.webmanifest">/);
   assert.match(home, /data-worker-id="4"/);
-  assert.match(home, /src="\/js\/work\/app.js"/);
+  assert.match(home, /src="\/js\/work\/app.js\?v=[\w-]+"/);
   const office = await (await get('/office', await signInAs('admin'))).text();
   assert.doesNotMatch(office, /rel="manifest"|\/js\/work\/app.js/, 'the office is not part of the app');
 });

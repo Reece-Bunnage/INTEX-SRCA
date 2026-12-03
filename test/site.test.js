@@ -61,6 +61,19 @@ const validInquiry = (overrides = {}) => ({
 
 // ------------------------------------------------------------------ Pages
 
+test('fingerprinted CSS and JS are cached for a year; other files are re-checked; images for a day', async () => {
+  const page = await html('/');
+  const links = [...page.matchAll(/(?:href|src)="(\/(?:css|js|vendor)\/[^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, '&'));
+  assert.ok(links.length >= 4);
+  for (const link of links) {
+    assert.match(link, /\?v=[\w-]{10}$/, `${link} carries the fingerprint`);
+    assert.equal((await get(link)).headers.get('cache-control'), 'public, max-age=31536000, immutable', link);
+  }
+  assert.equal((await get('/js/work/store.js')).headers.get('cache-control'), 'public, max-age=0', 'imported modules are re-checked');
+  assert.equal((await get('/css/site.css?v=old-version')).headers.get('cache-control'), 'public, max-age=0', 'an old fingerprint is not kept');
+  assert.equal((await get('/img/favicon.svg')).headers.get('cache-control'), 'public, max-age=86400');
+});
+
 test('every public page renders with the shared header and grouped menu', async () => {
   const pages = [
     '/', '/about', '/our-work', '/our-work/education', '/our-work/basic-needs', '/our-work/job-creation',
