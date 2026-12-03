@@ -1,0 +1,94 @@
+<%- include('../partials/start') %>
+
+<a class="back-link" href="/office/updates"><%- include('../../partials/icon', { iconName: 'back', size: 22 }) %> Donor updates</a>
+
+<div class="page-head">
+  <div>
+    <h1><%= update.title %></h1>
+    <p class="muted">Draft for <%= update.periodLabel %> · from field reports approved for that period and stories published in it · created <%= fmt.when(update.createdAt) %><%= update.createdBy ? ` by ${update.createdBy}` : '' %></p>
+  </div>
+</div>
+
+<% if (untraced.length) { %>
+  <div class="notice notice--warning" role="status"><%- include('../../partials/icon', { iconName: 'alert', size: 22 }) %>
+    <p>These numbers were typed into the text and aren’t linked to a field report: <strong><%= untraced.join(', ') %></strong>. Use a figure from the list below, such as <code>{{<%= update.figures[0] ? update.figures[0].key : 'people-served' %>}}</code>, or check the number yourself before sending.</p>
+  </div>
+<% } %>
+
+<div class="update-layout">
+  <section class="panel update-preview" aria-labelledby="preview-title">
+    <h2 id="preview-title" class="h5">Preview</h2>
+    <p class="muted small">Each underlined number opens the field reports it was calculated from.</p>
+    <div class="update-preview__body">
+      <h2 class="h3"><%= update.title %></h2>
+      <%- html %>
+      <p class="muted small mb-0">Figures from field reports approved by SR&amp;C staff for <%= update.periodLabel %>, as of <%= fmt.day(update.createdAt) %>.</p>
+    </div>
+  </section>
+
+  <aside>
+    <section class="panel" aria-labelledby="figures-title">
+      <h2 id="figures-title" class="h5">Figures</h2>
+      <% if (update.figures.length) { %>
+        <p class="muted small">Write <code>{{key}}</code> in the text to use a figure. <code>{{period}}</code> writes the period.</p>
+        <table class="update-figures">
+          <caption class="visually-hidden">Figures in this update and their sources</caption>
+          <thead><tr><th scope="col">Figure</th><th scope="col">Value</th><th scope="col">Sources</th></tr></thead>
+          <tbody>
+            <% update.figures.forEach((figure) => { %>
+              <tr>
+                <td><%= figure.label %><br><code>{{<%= figure.key %>}}</code></td>
+                <td><strong><%= figure.display %></strong></td>
+                <td><a href="/office/updates/<%= update.id %>/figures/<%= figure.key %>"><%= figure.sources %> <%= figure.sources === 1 ? 'report' : 'reports' %></a></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      <% } else { %>
+        <p class="muted mb-0">No approved field reports in this period.</p>
+      <% } %>
+    </section>
+
+    <% if (update.stories.length) { %>
+      <section class="panel mt-3" aria-labelledby="stories-title">
+        <h2 id="stories-title" class="h5">Stories</h2>
+        <ul class="mb-0"><% update.stories.forEach((story) => { %><li><a href="/office/stories/<%= story.id %>"><%= story.title %></a> <code>{{story:<%= story.id %>}}</code></li><% }) %></ul>
+      </section>
+    <% } %>
+  </aside>
+</div>
+
+<% if (canEdit) { %>
+  <section class="panel mt-4" aria-labelledby="edit-title">
+    <h2 id="edit-title" class="h5">Edit the wording</h2>
+    <p class="muted small">Change any words. Keep numbers as <code>{{key}}</code> so they stay linked to their reports. Start a line with <code>## </code> for a heading; leave a blank line between paragraphs.</p>
+    <%- include('../../partials/error-summary') %>
+    <form method="post" action="/office/updates/<%= update.id %>" novalidate>
+      <%- include('../partials/field', { name: 'title', label: 'Title', value: values.title, error: errors.title }) %>
+      <%- include('../partials/field', { name: 'body', label: 'Text', multiline: true, rows: 16, value: values.body, error: errors.body }) %>
+      <button class="btn btn-primary" type="submit">Save</button>
+    </form>
+  </section>
+<% } %>
+
+<section class="panel mt-4" aria-labelledby="export-title">
+  <h2 id="export-title" class="h5">Copy for an email or newsletter</h2>
+  <p class="muted small">Plain text with the numbers filled in. Office links are left out; stories link to the public website. Check it reads well before you send it.</p>
+  <label class="visually-hidden" for="update-text">Text to copy</label>
+  <textarea class="form-control update-export" id="update-text" rows="14" readonly><%= plainText %></textarea>
+</section>
+
+<details class="panel mt-4">
+  <summary>More options</summary>
+  <% if (update.history.length) { %>
+    <h3 class="h6 mt-3">History</h3>
+    <ul><% update.history.forEach((entry) => { %><li><%= entry.summary %> · <%= entry.authorName %>, <%= fmt.when(entry.createdAt) %></li><% }) %></ul>
+  <% } %>
+  <% if (canDelete) { %>
+    <form method="post" action="/office/updates/<%= update.id %>/delete" class="mt-3">
+      <button class="btn btn-sm btn-outline-danger" type="submit">Delete this draft</button>
+    </form>
+  <% } %>
+</details>
+
+<%- include('../partials/end') %>

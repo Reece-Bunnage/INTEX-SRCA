@@ -822,6 +822,18 @@ a.check-nav__arrow:hover, a.check-nav__arrow:focus-visible { background: var(--s
 .msg-tag--new { background: var(--srca-sage); color: var(--srca-forest); }
 .msg-tag--open { background: var(--staff-info-bg); color: var(--staff-info); }
 .msg-tag--partner { background: var(--staff-ok-bg); color: var(--staff-ok); }
+/* Donor updates: preview with linked figures, figure list and export. */
+.update-layout { display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; }
+.update-preview__body { background: #fff; border: 1px solid #e4dfd3; border-radius: 8px; padding: 1.25rem 1.5rem; }
+.update-preview__body h3 { font-size: 1.15rem; margin-top: 1.25rem; }
+.update-figure { font-weight: 700; color: var(--srca-forest); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+.update-story { border-left: 4px solid var(--srca-sage); padding-left: 1rem; margin: 1rem 0; }
+.update-story p { margin-bottom: .35rem; }
+.update-figures { width: 100%; font-size: .95rem; }
+.update-figures th, .update-figures td { padding: .4rem .5rem; border-bottom: 1px solid #e4dfd3; vertical-align: top; text-align: left; }
+.update-figures code, .update-layout code { font-size: .8rem; }
+.update-export { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9rem; }
+@media (max-width: 991px) { .update-layout { grid-template-columns: 1fr; } }
 /* Triage: likely value tags and the suggestion panel on a message. */
 .triage-value--high { background: var(--staff-ok-bg); color: var(--staff-ok); }
 .triage-value--medium { background: var(--staff-info-bg); color: var(--staff-info); }

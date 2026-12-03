@@ -68,6 +68,24 @@ the client secret in AWS Secrets Manager like the database password. While
 the consent screen is in *Testing*, only the test users listed there can
 sign in with Google.
 
+### Donor updates
+
+**Donor updates** in the office turns a period's field reports and stories
+into a draft update for donors or a newsletter. Staff pick a period; the code
+(no AI) calculates figures from field entries staff **accepted** for that
+period: students and schools supported and amounts paid, water stations and
+people served (each household counted once, at its latest report), home visits
+and the needs followed up, and businesses' latest headcount and sales. Stories
+published in the period are added with a link to the public site.
+
+The draft's text refers to figures as `{{key}}`, so staff can reword it while
+every number stays linked to the reports it came from: in the preview each
+number opens a list of its source reports (`donor_update_source`), which warns
+if a report is no longer accepted. Numbers typed by hand are flagged as not
+linked. Only totals reach the text, never names, notes or receipts. A plain
+text version is ready to copy into an email or newsletter. Needs
+`sql/migrations/012_donor_updates.sql`.
+
 ### Inquiry triage (Google Gemini)
 
 Each new inquiry is triaged in the background after it is saved, so the
@@ -124,6 +142,7 @@ is a snapshot of its tables and of what `srca_app` may do.
 | Staff accounts and sign-in | `staff_user`, `staff_role`, `staff_work_assignment`, `staff_session`, `staff_mfa` (migration 009) | `data/staff.js`, `data/mfa.js`, `lib/staff-session.js` |
 | Forms inbox and contacts | the inquiry tables plus `inquiry_note`, `inquiry_journey_event` | `data/supporters.js` |
 | Office history lines | `audit_event` | `data/audit.js` |
+| Donor updates (migration 012) | `donor_update`, `donor_update_source` | `data/donor-updates.js` |
 | Inquiry triage (migration 011) | `inquiry_triage`, `inquiry_triage_review` | `data/triage.js`, `lib/gemini.js` |
 | Website editor drafts | `site_page_revision` | `data/site-pages.js` |
 | Stories and consent | `story`, `story_revision`, `consent_record` | `data/stories.js` |
@@ -151,7 +170,7 @@ transaction and is safe to run twice. After it runs:
 `university_application` (migration 003) is no longer used: University Projects
 now asks teams to email their pitch.
 
-All migrations through `011_inquiry_triage.sql` have been applied to AWS
+All migrations through `012_donor_updates.sql` have been applied to AWS
 (checked December 3, 2026). Deployment never runs them; run each new one on
 AWS before deploying code that needs it.
 

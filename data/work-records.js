@@ -222,4 +222,4 @@ async function summary() {
 
 module.exports = { listRecords, checkedRecordsPage, waitingQueue, waitingCount, getRecord, recordsForWorker,
   receiveRecordFromPhone, receivePhotoFromPhone, getEvidence, getEvidenceThumbnail,
-  acceptRecord, requestChange, correctRecord, resolveConflict, summary, kindLabel };
+  acceptRecord, requestChange, correctRecord, resolveConflict, summary, kindLabel, title };

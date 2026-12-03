@@ -1,0 +1,32 @@
+<%- include('../partials/start') %>
+
+<a class="back-link" href="/office/updates/<%= update.id %>"><%- include('../../partials/icon', { iconName: 'back', size: 22 }) %> <%= update.title %></a>
+
+<div class="page-head">
+  <div>
+    <h1><%= figure.display %></h1>
+    <p class="lead mb-1"><%= figure.label %></p>
+    <p class="muted">Calculated from <%= entries.length %> approved field <%= entries.length === 1 ? 'report' : 'reports' %> dated in <%= update.periodLabel %>, when this draft was created.</p>
+  </div>
+</div>
+
+<% if (entries.some((entry) => !entry.stillAccepted)) { %>
+  <div class="notice notice--warning" role="status"><%- include('../../partials/icon', { iconName: 'alert', size: 22 }) %>
+    <p>Some of these reports are no longer accepted. Check them, then create a new draft for this period so the figure is up to date.</p>
+  </div>
+<% } %>
+
+<ul class="card-list">
+  <% entries.forEach((entry) => { %>
+    <li class="item-card">
+      <% if (canOpenReports) { %><a class="item-card__title" href="/office/checks/<%= entry.id %>"><%= entry.title %></a><% } else { %><span class="item-card__title"><%= entry.title %></span><% } %>
+      <div class="item-card__meta">
+        <span><%= fmt.day(entry.occurredOn) %></span>
+        <% if (entry.community) { %><span><%= entry.community %></span><% } %>
+        <%- include('../partials/status', { tone: entry.stillAccepted ? 'success' : 'warning', label: entry.stillAccepted ? 'Accepted' : 'No longer accepted' }) %>
+      </div>
+    </li>
+  <% }) %>
+</ul>
+
+<%- include('../partials/end') %>

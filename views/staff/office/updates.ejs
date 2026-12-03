@@ -1,0 +1,46 @@
+<%- include('../partials/start') %>
+
+<div class="page-head">
+  <div>
+    <h1>Donor updates</h1>
+    <p class="muted">Turn the field reports you approved, and the stories you published, into a draft update for donors or a newsletter. Every number in the draft links to the reports it came from.</p>
+  </div>
+</div>
+
+<% if (canEdit) { %>
+  <section class="panel" aria-labelledby="new-update-title">
+    <h2 id="new-update-title" class="h5">New draft</h2>
+    <p class="mb-2">Pick a period:
+      <% presets.forEach((preset, index) => { %><%= index ? ' · ' : '' %><a href="/office/updates?start=<%= preset.start %>&end=<%= preset.end %>"><%= preset.label %></a><% }) %>
+    </p>
+    <%- include('../../partials/error-summary', { errorAnchors: { start: '#f-start' } }) %>
+    <form method="post" action="/office/updates" novalidate class="narrow">
+      <div class="row g-3">
+        <div class="col-sm-6"><%- include('../partials/field', { name: 'start', label: 'From', type: 'date', value: values.start, error: errors.start }) %></div>
+        <div class="col-sm-6"><%- include('../partials/field', { name: 'end', label: 'To', type: 'date', value: values.end }) %></div>
+      </div>
+      <%- include('../partials/field', { name: 'title', label: 'Title', optional: true, value: values.title, hint: 'Leave empty for “SR&C update:” and the period.' }) %>
+      <button class="btn btn-primary" type="submit">Create draft</button>
+    </form>
+  </section>
+<% } %>
+
+<h2 class="mt-4">Drafts</h2>
+<% if (list.length) { %>
+  <ul class="card-list">
+    <% list.forEach((item) => { %>
+      <li class="item-card">
+        <a class="item-card__title" href="/office/updates/<%= item.id %>"><%= item.title %></a>
+        <div class="item-card__meta">
+          <span><%= item.periodLabel %></span>
+          <span><%= item.figures.length %> <%= item.figures.length === 1 ? 'figure' : 'figures' %> · <%= item.stories.length %> <%= item.stories.length === 1 ? 'story' : 'stories' %></span>
+          <span>Last saved <%= fmt.when(item.updatedAt) %><%= item.updatedBy ? ` by ${item.updatedBy}` : '' %></span>
+        </div>
+      </li>
+    <% }) %>
+  </ul>
+<% } else { %>
+  <p class="muted">No drafts yet.</p>
+<% } %>
+
+<%- include('../partials/end') %>

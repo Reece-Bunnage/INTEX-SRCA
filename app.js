@@ -11,6 +11,7 @@ const workRoutes = require('./routes/work');
 const officeRoutes = require('./routes/office');
 const siteEditorRoutes = require('./routes/site-editor');
 const crmRoutes = require('./routes/crm');
+const donorUpdateRoutes = require('./routes/donor-updates');
 const { asset, cacheHeaders } = require('./lib/assets');
 
 const app = express();
@@ -67,6 +68,7 @@ app.use(workRoutes);
 app.use(officeRoutes);
 app.use(siteEditorRoutes);
 app.use(crmRoutes);
+app.use(donorUpdateRoutes);
 
 app.use((req, res) => {
   res.status(404).render('pages/not-found', { pageTitle: 'Page not found' });
