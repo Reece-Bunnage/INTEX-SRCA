@@ -115,10 +115,10 @@ const photos = {
   // Web copies are cropped square around the girls and the tap.
   'handwashing-at-tank': photo('handwashing-at-tank', 1273, 1273,
     'Two girls wash their hands at the tap of a large blue water tank donated by The Church of Jesus Christ of Latter-day Saints.',
-    'Washing hands at a WASH station water tank.', { pillar: 'basic-needs', includesChildren: true, consent: childrenApproved }),
+    'Washing hands at a WASH station water tank.', { includesChildren: true, consent: childrenApproved }),
   'donated-water-tanks': photo('donated-water-tanks', 1280, 853,
     'A row of new blue water tanks, each stencilled "Donated by The Church of Jesus Christ of Latter-day Saints", with palm trees behind.',
-    'New water tanks ready for WASH stations.', { pillar: 'basic-needs' }),
+    'New water tanks ready for WASH stations.'),
   'children-hammock': photo('children-hammock', 960, 1280,
     'Three smiling children sit together on a blue hammock in a garden under banana plants.',
     'Children at home in a village garden.', { includesChildren: true, consent: childrenApproved }),
