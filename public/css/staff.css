@@ -191,6 +191,8 @@ body.staff {
 .staff .btn-primary { --bs-btn-bg: var(--srca-forest); --bs-btn-border-color: var(--srca-forest); --bs-btn-hover-bg: var(--srca-forest-dark); --bs-btn-hover-border-color: var(--srca-forest-dark); --bs-btn-active-bg: var(--srca-forest-deeper); --bs-btn-color: #fff; --bs-btn-hover-color: #fff; }
 .staff .btn-outline-primary { --bs-btn-color: var(--srca-forest); --bs-btn-border-color: var(--srca-forest); --bs-btn-hover-bg: var(--srca-forest); --bs-btn-hover-border-color: var(--srca-forest); --bs-btn-hover-color: #fff; background: #fff; border-width: 2px; }
 .staff .btn-danger { --bs-btn-bg: var(--srca-error); --bs-btn-border-color: var(--srca-error); --bs-btn-hover-bg: #7f2f1f; }
+.staff .btn-google { display: inline-flex; align-items: center; justify-content: center; gap: .75rem; background: #fff; color: #1f1f1f; border: 1px solid #747775; font-weight: 500; }
+.staff .btn-google:hover, .staff .btn-google:focus-visible { background: #f2f2f2; color: #1f1f1f; border-color: #747775; }
 .staff .btn-outline-danger { --bs-btn-color: var(--srca-error); --bs-btn-border-color: var(--srca-error); --bs-btn-hover-bg: var(--srca-error); background: #fff; border-width: 2px; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-top: 1rem; }
 

@@ -1,5 +1,7 @@
 // Staff sign-in and sign-out. Passwords are checked against scrypt hashes in
 // staff_user; a session is kept in staff_session (lib/staff-session.js).
+// Staff whose email is a Google account can also sign in with Google
+// (lib/google-sign-in.js), which never creates an account.
 //
 // TODO: Two-factor sign-in (TOTP). staff_user.mfa_enabled exists, but there
 // is nowhere to store the secret or recovery codes yet.
@@ -7,12 +9,13 @@
 const express = require('express');
 const staff = require('../data/staff');
 const { ROLES } = require('../lib/permissions');
-const { loadStaff, signIn, signOut, safeNext } = require('../lib/staff-session');
+const { loadStaff, signIn, signOut, safeNext, readCookie } = require('../lib/staff-session');
+const googleSignIn = require('../lib/google-sign-in');
 
 const router = express.Router();
 
 const render = (res, view, data = {}) =>
-  res.status(data.status || 200).render(`staff/auth/${view}`, { staffMode: 'auth', errors: {}, values: {}, ...data });
+  res.status(data.status || 200).render(`staff/auth/${view}`, { staffMode: 'auth', errors: {}, values: {}, googleSignIn: googleSignIn.isConfigured(), ...data });
 
 const homeFor = (user) => ROLES[user.role].home;
 
@@ -74,6 +77,31 @@ router.post('/staff/sign-in', async (req, res) => {
   }
 
   failures.delete(key);
+  await signIn(req, res, user.id);
+  const target = safeNext(next, homeFor(user));
+  res.redirect(303, `${target}${target.includes('?') ? '&' : '?'}done=signed-in`);
+});
+
+// Sign in with Google: the email Google verifies must belong to an active
+// staff account.
+router.get('/staff/sign-in/google', (req, res) => {
+  if (!googleSignIn.isConfigured()) return res.redirect(303, '/staff/sign-in');
+  if (req.staffUser) return res.redirect(302, homeFor(req.staffUser));
+  googleSignIn.start(req, res, req.query.next);
+});
+
+router.get(googleSignIn.CALLBACK_PATH, async (req, res) => {
+  if (!googleSignIn.isConfigured()) return res.redirect(303, '/staff/sign-in');
+  const result = await googleSignIn.finish(req, res, readCookie);
+  const next = result ? result.next || '' : '';
+  const refuse = (message) => render(res, 'sign-in', { status: 422, pageTitle: 'Sign in', errors: { google: message }, errorAnchors: { google: '#google-sign-in' }, next });
+  if (!result) return refuse('Google sign-in didn’t work. Try again, or sign in with your email and password.');
+  if (result.cancelled) return refuse('Google sign-in was cancelled. Try again, or sign in with your email and password.');
+
+  const user = await staff.staffByEmail(result.email);
+  if (!user || !user.active || !ROLES[user.role]) {
+    return refuse(`The Google account ${result.email} isn’t linked to an active staff account. Sign in with your email and password, or ask the office administrator to add this email.`);
+  }
   await signIn(req, res, user.id);
   const target = safeNext(next, homeFor(user));
   res.redirect(303, `${target}${target.includes('?') ? '&' : '?'}done=signed-in`);

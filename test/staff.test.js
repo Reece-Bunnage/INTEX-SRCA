@@ -151,6 +151,113 @@ test('the sign-in page has no demo accounts or role switcher', async () => {
   assert.doesNotMatch(work, /\/staff\/demo\/(role|reset)/);
 });
 
+// -------------------------------------------------- Sign in with Google
+
+const googleSignIn = require('../lib/google-sign-in');
+
+/**
+ * Turns Google sign-in on with a fake Google: the token exchange returns an
+ * ID token whose claims are the given ones, plus the nonce and audience the
+ * app expects unless the claims override them.
+ */
+function fakeGoogle(t, claims = {}) {
+  const env = { GOOGLE_CLIENT_ID: 'test-client.apps.googleusercontent.com', GOOGLE_CLIENT_SECRET: 'test-secret', GOOGLE_REDIRECT_URI: '' };
+  const saved = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]]));
+  Object.assign(process.env, env);
+  const realExchange = googleSignIn.google.exchangeCode;
+  const calls = [];
+  let nonce = null;
+  googleSignIn.google.exchangeCode = async (request) => {
+    calls.push(request);
+    const payload = { iss: 'https://accounts.google.com', aud: env.GOOGLE_CLIENT_ID, exp: Math.floor(Date.now() / 1000) + 300, nonce, email_verified: true, ...claims };
+    const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+    return { id_token: `${encode({ alg: 'RS256' })}.${encode(payload)}.signature` };
+  };
+  t.after(() => {
+    googleSignIn.google.exchangeCode = realExchange;
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+  return {
+    calls,
+    /** Goes to Google and back; returns the callback's response. */
+    async roundTrip({ next = '', query = (state) => ({ state, code: 'one-time-code' }) } = {}) {
+      const res = await get(`/staff/sign-in/google${next ? `?next=${encodeURIComponent(next)}` : ''}`);
+      assert.equal(res.status, 302);
+      const to = new URL(res.headers.get('location'));
+      nonce = to.searchParams.get('nonce');
+      return get(`/staff/sign-in/google/callback?${new URLSearchParams(query(to.searchParams.get('state')))}`, cookieFrom(res));
+    },
+  };
+}
+
+test('without Google settings, there is no Google button and its pages go back to sign-in', async () => {
+  assert.doesNotMatch(await (await get('/staff/sign-in')).text(), /Sign in with Google/);
+  for (const path of ['/staff/sign-in/google', '/staff/sign-in/google/callback?state=x&code=y']) {
+    const res = await get(path);
+    assert.equal(res.status, 303);
+    assert.equal(res.headers.get('location'), '/staff/sign-in');
+  }
+});
+
+test('Google sends the browser away with state, nonce and PKCE, kept in a short-lived cookie', async (t) => {
+  fakeGoogle(t);
+  assert.match(await (await get('/staff/sign-in')).text(), /Sign in with Google/);
+  const res = await get('/staff/sign-in/google');
+  const to = new URL(res.headers.get('location'));
+  assert.equal(to.origin + to.pathname, 'https://accounts.google.com/o/oauth2/v2/auth');
+  assert.equal(to.searchParams.get('client_id'), 'test-client.apps.googleusercontent.com');
+  assert.equal(to.searchParams.get('redirect_uri'), `${baseUrl}/staff/sign-in/google/callback`);
+  assert.equal(to.searchParams.get('scope'), 'openid email');
+  assert.equal(to.searchParams.get('code_challenge_method'), 'S256');
+  for (const key of ['state', 'nonce', 'code_challenge']) assert.ok(to.searchParams.get(key).length >= 40, key);
+  const cookie = res.headers.get('set-cookie');
+  assert.match(cookie, /^srca_google=/);
+  assert.match(cookie, /HttpOnly/);
+  assert.match(cookie, /Path=\/staff\/sign-in\/google/);
+  assert.match(cookie, /Max-Age=600/);
+});
+
+test('a verified Google email that matches an active staff account signs in', async (t) => {
+  const google = fakeGoogle(t, { email: 'Daniel.M@example.org' });
+  const res = await google.roundTrip({ next: '/office/inquiries' });
+  assert.equal(res.status, 303);
+  assert.equal(res.headers.get('location'), '/office/inquiries?done=signed-in');
+  assert.match(res.headers.getSetCookie().join('\n'), /srca_google=;/, 'the Google cookie is cleared');
+  assert.equal((await get('/office', cookieFrom(res))).status, 200);
+  assert.equal(google.calls.length, 1);
+  assert.equal(google.calls[0].code, 'one-time-code');
+  assert.equal(google.calls[0].redirectUri, `${baseUrl}/staff/sign-in/google/callback`);
+});
+
+test('Google sign-in never creates an account and refuses anything that does not check out', async (t) => {
+  const refused = async (claims, options, pattern) => {
+    const google = fakeGoogle(t, claims);
+    const res = await google.roundTrip(options);
+    assert.equal(res.status, 422, JSON.stringify(claims));
+    const html = await res.text();
+    assert.match(html, pattern);
+    assert.ok(!res.headers.getSetCookie().some((c) => c.startsWith('srca_session=')), 'no session');
+    return google;
+  };
+  await refused({ email: 'stranger@gmail.com' }, {}, /stranger@gmail\.com isn’t linked to an active staff account/);
+  await refused({ email: 'samuel.k@example.org' }, {}, /isn’t linked to an active staff account/);
+  const didntWork = /Google sign-in didn’t work/;
+  await refused({ email: 'daniel.m@example.org', email_verified: false }, {}, didntWork);
+  await refused({ email: 'daniel.m@example.org', aud: 'someone-elses-app' }, {}, didntWork);
+  await refused({ email: 'daniel.m@example.org', iss: 'https://evil.example' }, {}, didntWork);
+  await refused({ email: 'daniel.m@example.org', nonce: 'replayed' }, {}, didntWork);
+  await refused({ email: 'daniel.m@example.org', exp: 1 }, {}, didntWork);
+  const wrongState = await refused({ email: 'daniel.m@example.org' }, { query: () => ({ state: 'forged', code: 'c' }) }, didntWork);
+  assert.equal(wrongState.calls.length, 0, 'a forged state never reaches Google');
+  await refused({}, { query: (state) => ({ state, error: 'access_denied' }) }, /Google sign-in was cancelled/);
+
+  const res = await get('/staff/sign-in/google/callback?state=x&code=y');
+  assert.equal(res.status, 422, 'no cookie from the start of sign-in');
+});
+
 // ------------------------------------------------------------ Permissions
 
 test('permission matrix: admin-only staff and exports; viewers read only; evidence for checkers', () => {

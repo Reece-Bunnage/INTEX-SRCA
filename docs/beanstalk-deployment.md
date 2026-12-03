@@ -19,6 +19,14 @@ file path do not work on Beanstalk instances. For Aurora in us-east-1, set
 `DB_SSL_CA_FILE=certs/rds-us-east-1-bundle.pem`. The bundle is AWS's public
 regional RDS trust bundle; it contains public CA certificates, not credentials.
 
+Google sign-in uses `GOOGLE_CLIENT_ID` and `GOOGLE_REDIRECT_URI`
+(`https://srca-5.4-01.is404.net/staff/sign-in/google/callback`) as plain
+environment properties. `GOOGLE_CLIENT_SECRET` comes from the `client_secret`
+key of the Secrets Manager secret `srca/google-oauth`, injected through
+`aws:elasticbeanstalk:application:environmentsecrets` like `DB_PASSWORD`. The
+instance role `srca-beanstalk-instance-role` may read it through the inline
+policy `ReadSrcaGoogleOAuthSecret`.
+
 Configure HTTPS before staff sign-in is available publicly. Verify the app can
 connect to Aurora and that inquiry submissions and staff access work after
 deployment. `/health` checks only whether the web process responds; it does

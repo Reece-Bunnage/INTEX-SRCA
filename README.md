@@ -47,6 +47,24 @@ Requires Node 20 or newer and the PostgreSQL settings in `.env` (`DB_HOST`,
 `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL`, `DB_SSL_CA_FILE`,
 `DB_SSL_SERVERNAME`, or one `DATABASE_URL`). Set `PORT` to change the port.
 
+### Sign in with Google (optional)
+
+Staff can also sign in with Google when `GOOGLE_CLIENT_ID` and
+`GOOGLE_CLIENT_SECRET` are set; without them the button is hidden. Google
+never creates an account: the verified Google email must match an active
+staff account. Password sign-in keeps working for everyone.
+
+In Google Cloud (APIs & Services), create an OAuth client of type *Web
+application* with these authorized redirect URIs:
+
+- `http://localhost:3000/staff/sign-in/google/callback` (local)
+- `https://srca-5.4-01.is404.net/staff/sign-in/google/callback` (live)
+
+On Beanstalk, also set `GOOGLE_REDIRECT_URI` to the live URI above, and keep
+the client secret in AWS Secrets Manager like the database password. While
+the consent screen is in *Testing*, only the test users listed there can
+sign in with Google.
+
 ## Database
 
 The site uses the AWS Aurora PostgreSQL database `srca_db`, connecting as
