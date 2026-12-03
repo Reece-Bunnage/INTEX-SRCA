@@ -122,6 +122,30 @@ transaction and is safe to run twice. After it runs:
 `university_application` (migration 003) is no longer used: University Projects
 now asks teams to email their pitch.
 
+All migrations through `010_drop_email_outbox.sql` have been applied to AWS
+(checked December 3, 2026). Deployment never runs them; run each new one on
+AWS before deploying code that needs it.
+
+### Recreating the database
+
+`sql/test/base-schema.sql` is the AWS database as it was before migration 001:
+its tables, the grants `srca_app` already had, and the lookup rows already
+there. That file plus every migration, in order, rebuilds the AWS schema. On
+December 3, 2026 a rebuild matched AWS exactly in tables, columns, constraints,
+indexes, `srca_app` grants and lookup rows. Only table owners and identity
+numbers differ. On a new, empty database, as an administrator:
+
+```bash
+psql -c "CREATE ROLE srca_app LOGIN PASSWORD '...'"   # once per server
+psql -d srca_db -f sql/test/base-schema.sql
+for f in sql/migrations/*.sql; do psql -d srca_db -v ON_ERROR_STOP=1 -f "$f"; done
+npm run staff:create -- --name "..." --email ... --role admin
+npm run stories:import
+```
+
+This rebuilds the structure and lookup data only. Inquiries, staff, stories
+and other records come from a backup (Aurora snapshots).
+
 ### Running the tests
 
 Tests need a local PostgreSQL database whose name ends in `_test`; they rebuild

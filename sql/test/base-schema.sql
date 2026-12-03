@@ -1,8 +1,12 @@
--- The AWS schema as it was before sql/migrations/001, rebuilt from the
--- catalog snapshot in docs/database/current-live-schema.md.
+-- The AWS database as it was before sql/migrations/001: its tables, the
+-- grants srca_app already had, and the lookup rows already there. Rebuilt
+-- from the catalog snapshot in docs/database/current-live-schema.md and
+-- checked against AWS on 2026-12-03.
 --
--- Used ONLY to build a local test database (see test/helpers/db.js), which
--- then applies every file in sql/migrations in order, exactly as AWS did.
+-- Running this file and then every file in sql/migrations in order rebuilds
+-- the AWS schema (see README.md, "Recreating the database"). The local test
+-- database is built the same way (test/helpers/db.js). Run it on an empty
+-- public schema, after creating the srca_app role.
 -- Never run this against the AWS database: those tables already exist.
 
 CREATE TABLE pillar (
@@ -158,3 +162,24 @@ CREATE TABLE audit_event (
   record_id bigint NOT NULL,
   created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Lookup rows AWS already had. 001 and 002 add the rest.
+INSERT INTO pillar (pillar_id, name, description) OVERRIDING SYSTEM VALUE VALUES
+  (1, 'Education', 'Support for learning and education access.'),
+  (2, 'Clean water and shelter', 'Support for clean water, sanitation, and shelter.'),
+  (3, 'Job creation', 'Support for sustainable local work and livelihoods.'),
+  (4, 'Technology and operations', 'Support for technology and organizational operations.');
+SELECT setval(pg_get_serial_sequence('pillar', 'pillar_id'), 4);
+
+INSERT INTO support_type (support_type_id, support_name) OVERRIDING SYSTEM VALUE VALUES
+  (1, 'Funding'), (2, 'Student projects'), (3, 'Mentoring'), (4, 'Expertise'), (5, 'In-kind support');
+SELECT setval(pg_get_serial_sequence('support_type', 'support_type_id'), 5);
+
+-- The grants srca_app already had (current-live-schema.md). 006 adds SELECT
+-- on the inquiry link tables; INSERT on them was already there.
+GRANT USAGE ON SCHEMA public TO srca_app;
+GRANT SELECT, INSERT, UPDATE ON contact, organization TO srca_app;
+GRANT SELECT, INSERT ON inquiry TO srca_app;
+GRANT INSERT ON inquiry_pillar, inquiry_support TO srca_app;
+GRANT SELECT ON pillar, support_type TO srca_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO srca_app;
