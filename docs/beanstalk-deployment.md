@@ -51,6 +51,23 @@ the region condition limits those reads. No EC2 mutation permissions are added.
 The stack ARN, Auto Scaling group ARN, and S3 runtime prefix must be reviewed
 if the environment is recreated.
 
+Beanstalk also uses an application-level embedded-extension cache at
+`resources/_runtime/_embedded_extensions/srca-site/` in the artifact bucket.
+This differs from the environment-level `resources/environments/.../_runtime/`
+prefix. The supplemental policy grants object read, write, ACL, and cleanup
+access only to this application's cache prefix. A deployment using a source
+bundle already processed by an administrator can succeed while a later new
+bundle fails without this access. A subsequent GitHub retry identified an
+explicit `s3:GetObject` denial on the application-level cache for commit
+`cb1822b`; checking only environment events initially showed the generic
+"Failed to deploy application" message.
+
+After adding cache access,
+[run 47022091232, attempt 4](https://github.com/Reece-Bunnage/INTEX-SRCA/actions/runs/47022091232/attempts/4)
+successfully deployed `cb1822b` on December 2, 2026 (America/Denver).
+The environment reported `Ready`, `Green`, and `Ok`; HTTPS `/` and `/health`
+returned HTTP 200. IAM Access Analyzer reported no policy findings.
+
 Apply the supplemental policy from the repository root using an authorized
 AWS profile (the GitHub deployment role cannot edit its own policies):
 
