@@ -12,11 +12,14 @@ the application CNAME and the ACM validation CNAME in the course DNS portal;
 the validation record is needed for certificate renewal. The separate
 Elastic Beanstalk environment is `srca-site-env` in `us-east-1`.
 
-The site currently runs a version of the `deploy/elastic-beanstalk` branch.
-[Pull request #1](https://github.com/Reece-Bunnage/INTEX-SRCA/pull/1) prepares
-deployment from GitHub: after the PR is merged, changes pushed to `main` will
-run tests against an isolated PostgreSQL service and then deploy to Beanstalk.
-The automated GitHub-to-AWS deployment has not yet been verified end to end.
+Changes pushed or merged to `main` automatically run tests against an isolated
+PostgreSQL service and, when those tests pass, deploy to Beanstalk. This flow
+was verified end to end on December 2, 2026:
+[successful deployment](https://github.com/Reece-Bunnage/INTEX-SRCA/actions/runs/47001934419/attempts/19).
+Changes on other branches must be merged into `main` to reach the live site.
+Local edits must be committed and pushed first. Check the
+[deployment workflow](https://github.com/Reece-Bunnage/INTEX-SRCA/actions/workflows/beanstalk.yml)
+for progress; the live site updates after deployment completes.
 
 Beanstalk connects to Aurora using the limited `srca_app` account and a
 password supplied from AWS Secrets Manager. The local tunnel and local

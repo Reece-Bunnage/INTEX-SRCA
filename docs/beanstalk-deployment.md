@@ -25,3 +25,62 @@ deployment. `/health` checks only whether the web process responds; it does
 not check the database. SQL migrations are not run by this workflow. The load
 balancer's HTTP listener redirects to HTTPS; the included nginx configuration
 also redirects HTTP forwarded to the application if the listener is reset.
+
+## Deployment role repair
+
+The GitHub role `srca-github-beanstalk-deploy` uses the existing inline policy
+`DeploySrcaOnly` plus the supplemental inline policy `ManageSrcaRuntimeVersions`.
+The supplemental policy is recorded in
+[`iam/srca-github-beanstalk-runtime-policy.json`](iam/srca-github-beanstalk-runtime-policy.json).
+It grants `s3:DeleteObject` only for this environment's internal runtime files
+(including version manifests), `s3:PutObjectAcl` only for the `srca/` source bundle prefix, and
+reading the region, bucket policy, and bucket ACL only for the Beanstalk
+artifact bucket. It also allows
+reading this application's metadata and versions and describing resources in
+the exact environment CloudFormation stack. `DescribeStackResources` (plural)
+is a separate permission from `DescribeStackResource`. Beanstalk can return an
+empty version list when `DescribeApplicationVersions` is missing, which can
+hide a permission problem. The S3 delete and bucket-region denials were
+recorded in Beanstalk events and CloudTrail during the failed deployment of
+commit `ca916d8`.
+
+The policy also permits suspending and resuming processes on the exact SRCA
+Auto Scaling group during deployment, plus reading EC2 launch templates and
+their versions in us-east-1. The EC2 describe actions require `Resource: "*"`;
+the region condition limits those reads. No EC2 mutation permissions are added.
+The stack ARN, Auto Scaling group ARN, and S3 runtime prefix must be reviewed
+if the environment is recreated.
+
+Apply the supplemental policy from the repository root using an authorized
+AWS profile (the GitHub deployment role cannot edit its own policies):
+
+```powershell
+aws iam put-role-policy --role-name srca-github-beanstalk-deploy --policy-name ManageSrcaRuntimeVersions --policy-document file://docs/iam/srca-github-beanstalk-runtime-policy.json --profile srca-browser
+```
+
+If an environment update fails, the workflow's version comparison exits with
+code 1 because Beanstalk has kept the previous version. Inspect the underlying
+events rather than repeatedly rerunning the job:
+
+```powershell
+aws elasticbeanstalk describe-events --environment-name srca-site-env --max-records 20 --region us-east-1 --profile srca-browser
+aws elasticbeanstalk describe-environment-health --environment-name srca-site-env --attribute-names All --region us-east-1 --profile srca-browser
+```
+
+CloudTrail event history can reveal access denials omitted from Beanstalk's
+events; allow several minutes for those records to arrive. After a repair,
+rerun the failed job and verify the deployed version, environment health, and
+HTTPS responses. A successful `/health` response alone does not verify Aurora.
+
+Verified December 2, 2026 (America/Denver):
+[workflow run 47001934419, attempt 19](https://github.com/Reece-Bunnage/INTEX-SRCA/actions/runs/47001934419/attempts/19)
+succeeded and deployed
+`github-ca916d8065cd009a691c0556995d7f202ef3a403-47001934419-19`.
+Beanstalk reported `Ready`, `Green`, and `Ok`; the site's HTTPS home page and
+`/health` returned HTTP 200. IAM Access Analyzer reported no policy findings.
+The test job had already passed for the same commit and was retained when
+rerunning only the failed deployment job.
+
+References: [Beanstalk user permissions](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/concepts-roles-user.html),
+[AWS deployment action version visibility](https://github.com/aws-actions/aws-elasticbeanstalk-deploy#reusing-an-existing-version),
+and [Beanstalk operations role permissions](https://docs.aws.amazon.com/aws-managed-policy/latest/reference/AWSElasticBeanstalkRoleCore.html).

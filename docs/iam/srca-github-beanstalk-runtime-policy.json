@@ -1,0 +1,68 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ManageSrcaDeploymentProcesses",
+      "Effect": "Allow",
+      "Action": [
+        "autoscaling:SuspendProcesses",
+        "autoscaling:ResumeProcesses"
+      ],
+      "Resource": "arn:aws:autoscaling:us-east-1:511634956373:autoScalingGroup:c116d06d-f39c-4245-a18d-453ec66c3080:autoScalingGroupName/awseb-e-93dxwzkq8n-stack-AWSEBAutoScalingGroup-x7KL55600b4n"
+    },
+    {
+      "Sid": "ReadDeploymentLaunchTemplates",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:DescribeLaunchTemplates",
+        "ec2:DescribeLaunchTemplateVersions"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "us-east-1"
+        }
+      }
+    },
+    {
+      "Sid": "ReadSrcaStackResources",
+      "Effect": "Allow",
+      "Action": "cloudformation:DescribeStackResources",
+      "Resource": "arn:aws:cloudformation:us-east-1:511634956373:stack/awseb-e-93dxwzkq8n-stack/8e1df6b0-eeac-11f1-b619-12ffc0906c65"
+    },
+    {
+      "Sid": "ReadSrcaApplicationVersions",
+      "Effect": "Allow",
+      "Action": "elasticbeanstalk:DescribeApplicationVersions",
+      "Resource": "arn:aws:elasticbeanstalk:us-east-1:511634956373:applicationversion/srca-site/*"
+    },
+    {
+      "Sid": "ReadSrcaApplication",
+      "Effect": "Allow",
+      "Action": "elasticbeanstalk:DescribeApplications",
+      "Resource": "arn:aws:elasticbeanstalk:us-east-1:511634956373:application/srca-site"
+    },
+    {
+      "Sid": "ManageSrcaRuntimeVersions",
+      "Effect": "Allow",
+      "Action": "s3:DeleteObject",
+      "Resource": "arn:aws:s3:::elasticbeanstalk-us-east-1-511634956373/resources/environments/e-93dxwzkq8n/_runtime/*"
+    },
+    {
+      "Sid": "ManageSourceBundleAcl",
+      "Effect": "Allow",
+      "Action": "s3:PutObjectAcl",
+      "Resource": "arn:aws:s3:::elasticbeanstalk-us-east-1-511634956373/srca/*"
+    },
+    {
+      "Sid": "ReadBeanstalkBucketConfiguration",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetBucketLocation",
+        "s3:GetBucketPolicy",
+        "s3:GetBucketAcl"
+      ],
+      "Resource": "arn:aws:s3:::elasticbeanstalk-us-east-1-511634956373"
+    }
+  ]
+}
