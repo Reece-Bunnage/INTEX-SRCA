@@ -6,18 +6,10 @@ PostgreSQL service on pull requests and pushes. After the checks pass on
 Beanstalk environment. The bundle excludes untracked files, including `.env`
 and `.env.admin`.
 
-Before enabling deployment, configure a GitHub environment named `beanstalk`
-with these variables:
-
-- `AWS_REGION`: the environment's AWS region.
-- `AWS_DEPLOY_ROLE_ARN`: an AWS role trusted by GitHub Actions for this repository and environment.
-- `EB_APPLICATION`: the Elastic Beanstalk application name.
-- `EB_ENVIRONMENT`: the Elastic Beanstalk environment name.
-- `EB_BUNDLE_BUCKET`: an S3 bucket in the same region for application versions.
-
-The role needs permissions to upload source bundles and create, deploy and
-inspect application versions. Scope it to this repository and the deployment
-resources. The Beanstalk environment needs its own instance profile, network
+The workflow targets `srca-site-env` in us-east-1. Its AWS OIDC role trusts
+only the `main` branch of `Reece-Bunnage/INTEX-SRCA` and has permissions for
+the SRCA application, environment and artifact prefix. AWS identifiers in
+the workflow are not credentials. The Beanstalk environment needs its own instance profile, network
 access to Aurora, and the app's database settings; never place the admin
 database credentials in the application environment or GitHub repository.
 Store the app's database password in an AWS-managed secret and configure the

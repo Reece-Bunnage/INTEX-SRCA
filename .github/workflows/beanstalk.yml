@@ -46,25 +46,24 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: test
     runs-on: ubuntu-latest
-    environment: beanstalk
     steps:
       - uses: actions/checkout@v4
       - uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION }}
+          role-to-assume: arn:aws:iam::511634956373:role/srca-github-beanstalk-deploy
+          aws-region: us-east-1
       - name: Package tracked source files
         run: git archive --format=zip --output=application.zip HEAD
       - name: Publish and deploy application version
         env:
-          APP_NAME: ${{ vars.EB_APPLICATION }}
-          ENV_NAME: ${{ vars.EB_ENVIRONMENT }}
-          BUNDLE_BUCKET: ${{ vars.EB_BUNDLE_BUCKET }}
+          APP_NAME: srca-site
+          ENV_NAME: srca-site-env
+          BUNDLE_BUCKET: elasticbeanstalk-us-east-1-511634956373
           VERSION_LABEL: github-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
         run: |
           set -euo pipefail
           : "${APP_NAME:?Set EB_APPLICATION}" "${ENV_NAME:?Set EB_ENVIRONMENT}" "${BUNDLE_BUCKET:?Set EB_BUNDLE_BUCKET}"
-          aws s3 cp application.zip "s3://${BUNDLE_BUCKET}/srca/${VERSION_LABEL}.zip"
+          aws s3api put-object --bucket "$BUNDLE_BUCKET" --key "srca/${VERSION_LABEL}.zip" --body application.zip >/dev/null
           aws elasticbeanstalk create-application-version --application-name "$APP_NAME" --version-label "$VERSION_LABEL" --source-bundle "S3Bucket=${BUNDLE_BUCKET},S3Key=srca/${VERSION_LABEL}.zip"
           aws elasticbeanstalk update-environment --environment-name "$ENV_NAME" --application-name "$APP_NAME" --version-label "$VERSION_LABEL"
           aws elasticbeanstalk wait environment-updated --environment-names "$ENV_NAME"
