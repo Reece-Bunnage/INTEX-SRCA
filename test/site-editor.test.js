@@ -21,6 +21,19 @@ const request = async (path, role = 'editor', fields) => fetch(base + path, {
   ...(fields ? { body: new URLSearchParams(Object.entries(fields).map(([name, value]) => [name, Array.isArray(value) ? JSON.stringify(value) : value])) } : {}),
 });
 const draft = async (key, extra = {}) => ({ ...pages.baseline(key), baseVersion: (await pages.latest(key)).version, ...extra });
+// The editor form as the browser would submit it: inputs, textareas and selected options.
+const decodeHtml = (text) => text.replace(/&quot;/g, '"').replace(/&#34;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+function formFields(html, action = '/office/website/about') {
+  const form = html.match(new RegExp(`<form method="post" action="${action}"[\\s\\S]*?</form>`))[0];
+  const fields = {};
+  for (const match of form.matchAll(/<input\b[^>]*name="([^"]+)"[^>]*value="([^"]*)"[^>]*>/g)) fields[decodeHtml(match[1])] = decodeHtml(match[2]);
+  for (const match of form.matchAll(/<textarea\b[^>]*name="([^"]+)"[^>]*>([\s\S]*?)<\/textarea>/g)) fields[decodeHtml(match[1])] = decodeHtml(match[2]);
+  for (const match of form.matchAll(/<select\b[^>]*name="([^"]+)"[^>]*>([\s\S]*?)<\/select>/g)) {
+    const option = [...match[2].matchAll(/<option value="([^"]*)"([^>]*)>/g)].find((item) => item[2].includes('selected'));
+    fields[decodeHtml(match[1])] = option ? decodeHtml(option[1]) : '';
+  }
+  return fields;
+}
 
 test('website editor and previews enforce role permissions', async () => {
   for (const path of ['/office/website', '/office/website/home', '/office/website/about/preview']) {
@@ -62,33 +75,44 @@ test('saved drafts render escaped content through public templates without chang
   }
 });
 
-test('section edits, ordering, adding and removing preserve drafts and version previews', async () => {
-  let values = await draft('about', { heading: 'A new heading', 'section.about-3.copy2': 'Values edited with the move', sectionAction: 'up:about-3' });
-  assert.equal((await request('/office/website/about', 'editor', values)).status, 303);
-  let current = (await pages.latest('about'));
+test('section buttons change the form only; Save draft saves them as one version', async () => {
+  let res = await request('/office/website/about', 'editor', await draft('about', { heading: 'A new heading', 'section.about-3.copy2': 'Values edited with the move', sectionAction: 'up:about-3' }));
+  assert.equal(res.status, 200);
+  assert.equal((await pages.latest('about')).version, 1, 'moving a section saves nothing');
+  let fields = formFields(await res.text());
+  assert.equal(JSON.parse(fields.sections)[1].type, 'about-3');
+  assert.equal(fields.heading, 'A new heading', 'other edits stay on screen');
+  assert.equal(fields['section.about-3.copy2'], 'Values edited with the move');
+
+  res = await request('/office/website/about', 'editor', { ...fields, sectionAction: 'add:text-photo' });
+  assert.equal(res.status, 200);
+  fields = formFields(await res.text());
+  const added = JSON.parse(fields.sections).at(-1);
+  assert.equal(added.type, 'text-photo');
+  assert.equal((await pages.latest('about')).version, 1, 'adding a section saves nothing');
+  Object.assign(fields, {
+    [`section.${added.id}.heading`]: 'Added community section',
+    [`section.${added.id}.body`]: '<script>unsafe()</script>\nSecond paragraph',
+    [`section.${added.id}.photo`]: 'village-waterfront',
+  });
+  assert.equal((await request('/office/website/about', 'editor', fields)).status, 303);
+  const current = await pages.latest('about');
+  assert.equal(current.version, 2, 'one Save draft, one version');
   assert.equal(current.content.sections[1].type, 'about-3');
   assert.equal(current.content.heading, 'A new heading');
   let html = await (await request('/office/website/about/preview')).text();
   assert.ok(html.indexOf('Values edited with the move') < html.indexOf('Our founders'));
-  values = { ...current.content, baseVersion: current.version, sectionAction: 'add:text-photo' };
-  assert.equal((await request('/office/website/about', 'editor', values)).status, 303);
-  current = (await pages.latest('about'));
-  const added = current.content.sections.at(-1);
-  assert.equal(added.type, 'text-photo');
-  assert.equal((await request('/office/website/about', 'editor', {
-    ...current.content, baseVersion: current.version,
-    [`section.${added.id}.heading`]: 'Added community section',
-    [`section.${added.id}.body`]: '<script>unsafe()</script>\nSecond paragraph',
-    [`section.${added.id}.photo`]: 'village-waterfront',
-  })).status, 303);
-  html = await (await request('/office/website/about/preview')).text();
   assert.match(html, /Added community section/);
   assert.match(html, /&lt;script&gt;unsafe/);
   assert.match(html, /<p>Second paragraph<\/p>/);
   assert.match(html, /village-waterfront-640/);
-  assert.equal((await request('/office/website/about', 'editor', { ...(await pages.latest('about')).content, baseVersion: 4, sectionAction: `remove:${added.id}` })).status, 303);
+
+  res = await request('/office/website/about', 'editor', { ...formFields(await (await request('/office/website/about')).text()), sectionAction: `remove:${added.id}` });
+  assert.equal(res.status, 200);
+  assert.equal((await request('/office/website/about', 'editor', formFields(await res.text()))).status, 303);
+  assert.equal((await pages.latest('about')).version, 3);
   assert.doesNotMatch(await (await request('/office/website/about/preview')).text(), /Added community section/);
-  assert.match(await (await request('/office/website/about/preview?version=4')).text(), /Added community section/);
+  assert.match(await (await request('/office/website/about/preview?version=2')).text(), /Added community section/);
   assert.doesNotMatch(await (await request('/about', null)).text(), /Values edited with the move|Added community section/);
 });
 
@@ -109,9 +133,12 @@ test('section schema rejects invalid composition and unsafe references without w
     { sectionAction: 'remove:missing' },
   ]) assert.equal((await request('/office/website/about', 'editor', await draft('about', extra))).status, 422);
   assert.equal((await request('/office/website/about', 'viewer', await draft('about', {sectionAction:'remove:about-1'}))).status, 403);
-  assert.equal((await request('/office/website/about', 'editor', await draft('about', {sectionAction:'add:text-photo'}))).status, 303);
-  const added = (await pages.latest('about')).content.sections.at(-1);
-  assert.equal((await request('/office/website/about', 'editor', {...(await pages.latest('about')).content,baseVersion:2,[`section.${added.id}.photo`]:'../private'})).status, 422);
+  const res = await request('/office/website/about', 'editor', await draft('about', {sectionAction:'add:text-photo'}));
+  assert.equal(res.status, 200);
+  const fields = formFields(await res.text());
+  const added = JSON.parse(fields.sections).at(-1);
+  assert.equal((await request('/office/website/about', 'editor', { ...fields, [`section.${added.id}.photo`]: '../private' })).status, 422);
+  assert.equal((await pages.latest('about')).version, 1);
 });
 
 test('pillar drafts edit program copy while keeping calculated results and story previews', async () => {
@@ -147,7 +174,12 @@ test('the no-JavaScript editor form saves flat fields and section composition be
   for (const field of ['section.about-1.copy2', 'section.about-1.copy5', 'section.about-3.copy4', 'section.about-3.copy6']) fields[field] = 'Long draft paragraph. '.repeat(130);
   fields.sectionAction = 'down:about-1';
   assert.ok(new URLSearchParams(fields).toString().length > 20 * 1024);
-  assert.equal((await request('/office/website/about', 'editor', fields)).status, 303);
+  const moved = await request('/office/website/about', 'editor', fields);
+  assert.equal(moved.status, 200);
+  const shown = formFields(await moved.text());
+  assert.equal(JSON.parse(shown.sections)[1].type, 'about-1');
+  assert.ok(new URLSearchParams(shown).toString().length > 20 * 1024, 'long edits survive the move');
+  assert.equal((await request('/office/website/about', 'editor', shown)).status, 303);
   assert.equal((await pages.latest('about')).content.sections[1].type, 'about-1');
   assert.match(await (await request('/office/website/about/preview')).text(), /Biography paragraph/);
   assert.equal((await request('/office/website/about/restore/1', 'editor', {baseVersion: 2})).status, 303);
