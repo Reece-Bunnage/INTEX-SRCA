@@ -25,9 +25,10 @@ if (!/_test$/.test(parsed.pathname.slice(1))) {
   throw new Error('TEST_DATABASE_URL must name a database ending in "_test". Tests wipe it.');
 }
 
-// Never let the app see the real database, Google or MFA settings from .env.
+// Never let the app see the real database, Google, Gemini or MFA settings
+// from .env. Tests never call Google.
 for (const key of ['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'DB_SSL', 'DB_SSL_CA_FILE', 'DB_SSL_SERVERNAME',
-  'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REDIRECT_URI']) {
+  'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REDIRECT_URI', 'GEMINI_API_KEY', 'GEMINI_MODEL', 'GEMINI_FALLBACK_MODEL']) {
   delete process.env[key];
 }
 // A fixed, test-only key for encrypting MFA secrets.

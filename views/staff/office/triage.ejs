@@ -1,0 +1,56 @@
+<%- include('../partials/start') %>
+<% const a = accuracy; %>
+
+<a class="back-link" href="/office/messages"><%- include('../../partials/icon', { iconName: 'back', size: 22 }) %> Messages</a>
+
+<div class="page-head">
+  <div>
+    <h1>Triage accuracy</h1>
+    <p class="muted">How often staff kept the suggested triage. Each message counts once, using its latest review. Type, interests, value and spam come from Google Gemini; the owner from a fixed rule.</p>
+  </div>
+</div>
+
+<% if (!triageEnabled) { %>
+  <div class="notice notice--warning" role="status"><p>Triage is turned off: GEMINI_API_KEY isn’t set on this server.</p></div>
+<% } %>
+
+<div class="panel">
+  <p class="mb-2"><strong><%= a.statuses.reviewed %></strong> reviewed · <strong><%= a.statuses.waiting %></strong> waiting for review · <strong><%= a.statuses.pending %></strong> running · <strong><%= a.statuses.failed %></strong> failed</p>
+  <p class="mb-0"><strong><%= a.allAccepted %></strong> of <%= a.statuses.reviewed %> reviewed messages had every suggestion kept.</p>
+</div>
+
+<h2 class="mt-4">By field</h2>
+<div class="panel">
+  <table class="triage-accuracy">
+    <caption class="visually-hidden">Share of suggestions kept, by field</caption>
+    <thead><tr><th scope="col">Suggestion</th><th scope="col">Kept</th><th scope="col">Reviewed</th><th scope="col">Accuracy</th></tr></thead>
+    <tbody>
+      <% a.fields.forEach((row) => { %>
+        <tr><th scope="row"><%= row.label %></th><td><%= row.accepted %></td><td><%= row.total %></td><td><%= row.percent === null ? '—' : `${row.percent}%` %></td></tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+
+<h2 class="mt-4">Recent changes by staff</h2>
+<% if (a.overrides.length) { %>
+  <div class="panel">
+    <table class="triage-accuracy">
+      <caption class="visually-hidden">Suggestions staff changed, newest first</caption>
+      <thead><tr><th scope="col">Message</th><th scope="col">Field</th><th scope="col">Suggested</th><th scope="col">Staff chose</th><th scope="col">By</th></tr></thead>
+      <tbody>
+        <% a.overrides.forEach((row) => { %>
+          <tr>
+            <td><a href="/office/messages/<%= row.inquiryId %>#triage"><%= row.contactName %></a></td>
+            <td><%= row.field %></td><td><%= row.suggested %></td><td><%= row.chosen %></td>
+            <td><%= row.staffName %>, <%= fmt.when(row.createdAt) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+<% } else { %>
+  <p class="muted">No suggestions have been changed yet.</p>
+<% } %>
+
+<%- include('../partials/end') %>

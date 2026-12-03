@@ -27,6 +27,10 @@ key of the Secrets Manager secret `srca/google-oauth`, injected through
 instance role `srca-beanstalk-instance-role` may read it through the inline
 policy `ReadSrcaGoogleOAuthSecret`.
 
+Inquiry triage reads `GEMINI_API_KEY` from the `api_key` key of the secret
+`srca/gemini` (inline policy `ReadSrcaGeminiKey`); `GEMINI_MODEL` is a plain
+environment property.
+
 Two-step sign-in reads `MFA_ENCRYPTION_KEY` from the `encryption_key` key of
 the secret `srca/mfa` (inline policy `ReadSrcaMfaKey` on the same role). Local
 `.env` files must use the same key, because they share the AWS database.

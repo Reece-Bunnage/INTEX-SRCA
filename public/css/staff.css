@@ -822,6 +822,20 @@ a.check-nav__arrow:hover, a.check-nav__arrow:focus-visible { background: var(--s
 .msg-tag--new { background: var(--srca-sage); color: var(--srca-forest); }
 .msg-tag--open { background: var(--staff-info-bg); color: var(--staff-info); }
 .msg-tag--partner { background: var(--staff-ok-bg); color: var(--staff-ok); }
+/* Triage: likely value tags and the suggestion panel on a message. */
+.triage-value--high { background: var(--staff-ok-bg); color: var(--staff-ok); }
+.triage-value--medium { background: var(--staff-info-bg); color: var(--staff-info); }
+.triage-value--low { background: #eceae4; color: #4b4a45; }
+.triage { margin-top: 1.25rem; }
+.triage__list { display: grid; gap: .6rem; margin: 0 0 1rem; }
+.triage__list > div { display: grid; grid-template-columns: minmax(8rem, 10rem) 1fr; gap: .75rem; }
+.triage__list dt { font-weight: 700; }
+.triage__list dd { margin: 0; }
+.triage__reviewed { display: flex; align-items: center; gap: .4rem; color: var(--staff-ok); font-weight: 700; }
+.triage__review > summary { font-weight: 700; cursor: pointer; }
+.triage-accuracy { width: 100%; }
+.triage-accuracy th, .triage-accuracy td { padding: .5rem .75rem; border-bottom: 1px solid #e4dfd3; text-align: left; vertical-align: top; }
+@media (max-width: 575px) { .triage__list > div { grid-template-columns: 1fr; gap: .1rem; } }
 .msg-tag--closed { background: var(--staff-neutral-bg); color: var(--staff-neutral); }
 .msg-tag--remind { background: var(--staff-warn-bg); color: var(--staff-warn); }
 .msg-empty { display: grid; justify-items: center; gap: 0.5rem; padding: 2rem 1rem; text-align: center; color: var(--srca-forest); border: 2px dashed var(--srca-line); border-radius: 16px; }

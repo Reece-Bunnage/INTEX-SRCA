@@ -16,6 +16,8 @@ const emailTemplates = require('../data/email-templates');
 const stories = require('../data/stories');
 const staff = require('../data/staff');
 const mfa = require('../data/mfa');
+const triage = require('../data/triage');
+const { PILLAR_LABELS } = require('../data/inquiries');
 const mock = require('../data/work-options');
 const { loadStaff, requireStaff } = require('../lib/staff-session');
 const { flashFromQuery } = require('../lib/staff-flash');
@@ -257,15 +259,24 @@ router.get('/office/messages', requireStaff('supporters.view'), async (req, res)
     pillar: content.pillars.some((item) => item.slug === req.query.pillar) ? req.query.pillar : '',
     assigned: /^(none|\d{1,9})$/.test(req.query.assigned || '') ? req.query.assigned : '',
     followUp: req.query.followUp === 'due' ? 'due' : '',
+    triage: ['spam', 'high', 'unreviewed'].includes(req.query.triage) ? req.query.triage : '',
     q: text(req.query.q, 100),
   };
   const all = await supporters.listInquiries();
   const inView = (item) => view === 'reply' ? item.status === 'New'
     : view === 'mine' ? item.assignedTo === req.staffUser.id && item.status !== 'Closed' : true;
-  const listed = (await supporters.listInquiries({ ...filters, userId: req.staffUser.id }))
+  const found = (await supporters.listInquiries({ ...filters, userId: req.staffUser.id }))
     .filter(inView)
-    .filter((item) => !filters.pillar || item.pillars.includes(filters.pillar))
-    .map((item) => ({ ...item, waitingDays: item.status === 'New' ? workingDaysSince(item.createdAt) : 0 }))
+    .filter((item) => !filters.pillar || item.pillars.includes(filters.pillar));
+  const triaged = await triage.forInquiries(found.map((item) => item.id));
+  const triageMatches = (item) => {
+    const found = triaged.get(item.id);
+    if (!filters.triage) return true;
+    if (!found || found.status !== 'done') return false;
+    return filters.triage === 'spam' ? found.spam : filters.triage === 'high' ? found.value === 'high' : !found.reviewed;
+  };
+  const listed = found.filter(triageMatches)
+    .map((item) => ({ ...item, triage: triaged.get(item.id) || null, waitingDays: item.status === 'New' ? workingDaysSince(item.createdAt) : 0 }))
     // Waiting for a reply first (longest wait at the top), then newest.
     .sort((a, b) => (b.status === 'New') - (a.status === 'New')
       || (a.status === 'New' ? a.createdAt.localeCompare(b.createdAt) : b.createdAt.localeCompare(a.createdAt)));
@@ -310,6 +321,9 @@ async function renderMessage(req, res, inquiry, extra = {}) {
     staff: await staff.reviewers(),
     canEdit: can(req.staffUser, 'supporters.edit'),
     canDelete: can(req.staffUser, 'supporters.delete'),
+    triage: triage.isConfigured() ? await triage.getTriage(inquiry.id) : null,
+    triageEnabled: triage.isConfigured(),
+    triageChoices: { types: content.inquiryTypes, pillars: triage.PILLARS.map((slug) => ({ value: slug, label: PILLAR_LABELS[slug] })), values: triage.VALUES.map((value) => ({ value, label: triage.VALUE_LABELS[value] })) },
     ...extra,
   });
 }
@@ -318,6 +332,41 @@ router.get('/office/messages/:id', requireStaff('supporters.view'), async (req, 
   const inquiry = await supporters.getInquiry(req.params.id);
   if (!inquiry) return next();
   renderMessage(req, res, inquiry);
+});
+
+// Triage: run (or retry) the suggestions now, then review them.
+router.post('/office/messages/:id/triage', requireStaff('supporters.edit'), async (req, res, next) => {
+  const inquiry = await supporters.getInquiry(req.params.id);
+  if (!inquiry || !triage.isConfigured()) return next();
+  const result = await triage.runTriage(inquiry.id);
+  res.redirect(303, `/office/messages/${inquiry.id}?done=${result && result.status === 'done' ? 'triage-run' : 'triage-failed'}#triage`);
+});
+
+router.post('/office/messages/:id/triage/review', requireStaff('supporters.edit'), async (req, res, next) => {
+  const inquiry = await supporters.getInquiry(req.params.id);
+  if (!inquiry) return next();
+  const reviewers = await staff.reviewers();
+  const owner = /^\d{1,9}$/.test(req.body.triageOwner || '') ? Number(req.body.triageOwner) : null;
+  const choices = {
+    type: triage.TYPES.includes(req.body.triageType) ? req.body.triageType : null,
+    pillars: toList(req.body.triagePillars).filter((slug) => triage.PILLARS.includes(slug)),
+    value: triage.VALUES.includes(req.body.triageValue) ? req.body.triageValue : null,
+    spam: req.body.triageSpam === 'yes' ? true : req.body.triageSpam === 'no' ? false : null,
+    owner,
+  };
+  const errors = {};
+  if (!choices.type) errors.triageType = 'Choose the type of person.';
+  if (!choices.value) errors.triageValue = 'Choose the likely value.';
+  if (choices.spam === null) errors.triageSpam = 'Choose whether it is spam.';
+  if (owner && !reviewers.some((person) => person.id === owner)) errors.triageOwner = 'Choose someone from the list.';
+  if (hasErrors(errors)) return renderMessage(req, res, inquiry, { status: 422, triageErrors: errors, triageValues: choices });
+  if (!await triage.reviewTriage(req.staffUser.id, inquiry.id, choices)) return next();
+  res.redirect(303, `/office/messages/${inquiry.id}?done=triage-reviewed#triage`);
+});
+
+// How often the suggestions were right, from staff's reviews.
+router.get('/office/triage', requireStaff('supporters.view'), async (req, res) => {
+  page(res, 'triage', { pageTitle: 'Triage accuracy', accuracy: await triage.accuracy(), triageEnabled: triage.isConfigured() });
 });
 
 router.post('/office/messages/:id/replied', requireStaff('supporters.edit'), async (req, res, next) => {
