@@ -1,79 +1,95 @@
 <%- include('../partials/start') %>
+<%
+  // Staff: one card per person (like Messages), with "Change access" under
+  // each card. Admins only.
+  const initials = (name) => String(name || '?').split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase();
+  const twoStep = (person) => !person.mfaEnabled ? 'off' : person.mfaSetUp ? 'on' : 'on, app not set up yet';
+%>
 
-<div class="page-head">
-  <div>
-    <h1>Staff accounts</h1>
-    <p class="muted">Who can sign in, what they can do, and the work field workers are assigned.</p>
-  </div>
-</div>
+<h1 class="msg-title">Staff</h1>
+<p class="muted">Everyone who can sign in, what they can do, and the work field workers are given.</p>
 
 <%# TODO: Emailed invitations. %>
-<details class="panel"<%= locals.openForm ? ' open' : '' %>>
-  <summary><strong>Add a staff member</strong></summary>
+<details class="story-consent-form perm-add"<%= locals.openForm ? ' open' : '' %>>
+  <summary class="check-footer-btn"><%- include('../../partials/icon', { iconName: 'plus', size: 20 }) %> Add a staff member</summary>
   <%- include('../../partials/error-summary') %>
-  <form method="post" action="/office/staff" novalidate class="mt-3 narrow">
+  <form method="post" action="/office/staff" novalidate class="panel mt-3 narrow">
     <%- include('../partials/field', { name: 'name', label: 'Name', value: values.name, error: errors.name }) %>
     <%- include('../partials/field', { name: 'email', label: 'Email', type: 'email', value: values.email, error: errors.email }) %>
     <%- include('../partials/field', { name: 'title', label: 'Job title', optional: true, value: values.title }) %>
-    <%- include('../partials/field', { name: 'role', label: 'Role', value: values.role, error: errors.role, options: roleOptions, hint: 'Field workers use the phone app. Viewers can only read. Editors check reports and manage form submissions and stories. Administrators also manage staff and exports.' }) %>
+    <%- include('../partials/field', { name: 'role', label: 'What can they do?', value: values.role, error: errors.role, options: roleOptions, hint: 'Field workers use the phone app. Viewers can only look. Editors check reports and handle messages, stories and photos. Admins can also manage staff and download lists.' }) %>
     <%- include('../partials/field', { name: 'password', label: 'Password', type: 'password', autocomplete: 'new-password', error: errors.password, hint: `At least ${minPassword} characters. Give it to them in person or by phone; nothing is emailed.` }) %>
-    <fieldset id="f-assignedKinds"<%- errors.assignedKinds ? ' class="field--error"' : '' %>><legend>Assigned work <span class="form-optional">(field workers)</span></legend>
+    <fieldset id="f-assignedKinds"<%- errors.assignedKinds ? ' class="field--error"' : '' %>><legend>Work they do <span class="form-optional">(field workers)</span></legend>
       <% recordKinds.forEach((kind) => { %>
         <div class="form-check"><input class="form-check-input" type="checkbox" name="assignedKinds" id="new-kind-<%= kind.value %>" value="<%= kind.value %>"<%= (values.assignedKinds || []).includes(kind.value) ? ' checked' : '' %>><label class="form-check-label" for="new-kind-<%= kind.value %>"><%= kind.label %></label></div>
       <% }) %>
       <% if (errors.assignedKinds) { %><p class="field-error"><%= errors.assignedKinds %></p><% } %>
     </fieldset>
-    <button class="btn btn-primary" type="submit">Add staff member</button>
+    <button class="btn btn-primary w-100" type="submit">Add staff member</button>
   </form>
 </details>
 
-<ul class="card-list">
+<ul class="msg-list">
   <% people.forEach((person) => { %>
-    <li class="item-card">
-      <span class="item-card__title"><%= person.name %><%= person.id === staffUser.id ? ' (you)' : '' %></span>
-      <div class="item-card__meta">
-        <%- include('../partials/status', { tone: person.active ? 'success' : 'neutral', label: person.active ? 'Active' : 'Deactivated' }) %>
-        <span><%= person.roleLabel %><%= person.title ? ` · ${person.title}` : '' %></span>
-        <span><%= person.email %></span>
-        <span>Last sign-in: <%= person.lastSignIn ? fmt.when(person.lastSignIn) : 'never' %></span>
-        <span>Two-step sign-in: <%= !person.mfaEnabled ? 'off' : person.mfaSetUp ? 'on' : 'on, app not set up yet' %></span>
-        <% if (person.role === 'field_worker') { %><span>Phone last contacted the office: <%= person.lastPhoneContact ? fmt.when(person.lastPhoneContact) : 'never' %></span><% } %>
-      </div>
-      <details class="mt-2"><summary>Change access</summary>
-        <div class="row g-3 mt-1">
-          <form method="post" action="/office/staff/<%= person.id %>" class="col-md-6">
+    <li class="msg-card perm-card staff-card <%= person.active ? 'story-card--live' : 'story-card--draft' %>">
+      <span class="staff-card__top">
+        <span class="staff-card__avatar" aria-hidden="true"><%= initials(person.name) %></span>
+        <span class="staff-card__who">
+          <strong class="msg-card__name"><%= person.name %><%= person.id === staffUser.id ? ' (you)' : '' %></strong>
+          <span class="msg-card__type"><%= person.roleLabel %><%= person.title ? ` · ${person.title}` : '' %></span>
+          <span class="msg-card__who"><%= person.email %></span>
+        </span>
+      </span>
+      <span class="msg-card__tags">
+        <span class="msg-tag <%= person.active ? 'story-tag--live' : 'story-tag--draft' %>"><%= person.active ? 'Active' : 'Turned off' %></span>
+        <span class="msg-card__who">Two-step sign-in: <%= twoStep(person) %></span>
+        <span class="msg-card__who">Last sign-in: <%= person.lastSignIn ? fmt.when(person.lastSignIn) : 'never' %></span>
+        <% if (person.role === 'field_worker') { %><span class="msg-card__who">Phone last contacted the office: <%= person.lastPhoneContact ? fmt.when(person.lastPhoneContact) : 'never' %></span><% } %>
+      </span>
+
+      <details class="story-consent__more staff-card__change">
+        <summary>Change access</summary>
+        <div class="staff-card__panels">
+          <form method="post" action="/office/staff/<%= person.id %>" class="staff-card__panel">
+            <h3>What they can do</h3>
             <%- include('../partials/field', { name: 'role', id: `role-${person.id}`, label: 'Role', value: person.role, options: roleOptions }) %>
             <%# Keep this outside the fieldset: the first checkbox must follow the legend, or Bootstrap's floated legend pushes it sideways. %>
             <input type="hidden" name="updateKinds" value="yes">
-            <fieldset><legend>Assigned work</legend>
+            <fieldset><legend>Work they do</legend>
               <% recordKinds.forEach((kind) => { %>
                 <div class="form-check"><input class="form-check-input" type="checkbox" name="assignedKinds" id="kind-<%= person.id %>-<%= kind.value %>" value="<%= kind.value %>"<%= person.assignedKinds.includes(kind.value) ? ' checked' : '' %>><label class="form-check-label" for="kind-<%= person.id %>-<%= kind.value %>"><%= kind.label %></label></div>
               <% }) %>
             </fieldset>
-            <button class="btn btn-sm btn-primary" type="submit">Save access</button>
+            <button class="btn btn-primary" type="submit">Save</button>
           </form>
-          <div class="col-md-6">
-            <form method="post" action="/office/staff/<%= person.id %>" class="mb-3">
-              <input type="hidden" name="active" value="<%= person.active ? 'no' : 'yes' %>">
-              <button class="btn btn-sm <%= person.active ? 'btn-outline-danger' : 'btn-outline-primary' %>" type="submit"><%= person.active ? 'Deactivate account' : 'Reactivate account' %></button>
-            </form>
+
+          <div class="staff-card__panel">
+            <h3>Password</h3>
             <form method="post" action="/office/staff/<%= person.id %>/password" novalidate>
-              <%- include('../partials/field', { name: 'password', id: `password-${person.id}`, label: 'Set a new password', type: 'password', autocomplete: 'new-password', error: (locals.passwordErrors || {})[person.id], hint: `At least ${minPassword} characters. Signs them out everywhere.` }) %>
-              <button class="btn btn-sm btn-outline-primary" type="submit">Set password</button>
+              <%- include('../partials/field', { name: 'password', id: `password-${person.id}`, label: 'New password', type: 'password', autocomplete: 'new-password', error: (locals.passwordErrors || {})[person.id], hint: `At least ${minPassword} characters. Signs them out everywhere.` }) %>
+              <button class="btn btn-outline-primary" type="submit">Set password</button>
             </form>
-            <div class="mt-3">
-              <p class="mb-2"><strong>Two-step sign-in</strong> (a code from an authenticator app after the password or Google)</p>
-              <form method="post" action="/office/staff/<%= person.id %>/mfa" class="d-inline">
+
+            <h3 class="mt-3">Two-step sign-in</h3>
+            <p class="muted">A code from an app on their phone after the password or Google.</p>
+            <div class="btn-row mt-0">
+              <form method="post" action="/office/staff/<%= person.id %>/mfa">
                 <input type="hidden" name="mfa" value="<%= person.mfaEnabled ? 'off' : 'on' %>">
-                <button class="btn btn-sm btn-outline-primary" type="submit"><%= person.mfaEnabled ? 'Turn off two-step sign-in' : 'Turn on two-step sign-in' %></button>
+                <button class="btn btn-outline-primary" type="submit"><%= person.mfaEnabled ? 'Turn off two-step sign-in' : 'Turn on two-step sign-in' %></button>
               </form>
               <% if (person.mfaEnabled && person.mfaSetUp) { %>
-                <form method="post" action="/office/staff/<%= person.id %>/mfa" class="d-inline">
+                <form method="post" action="/office/staff/<%= person.id %>/mfa">
                   <input type="hidden" name="mfa" value="reset">
-                  <button class="btn btn-sm btn-outline-primary" type="submit">Reset (lost phone)</button>
+                  <button class="btn btn-outline-primary" type="submit">Reset (lost phone)</button>
                 </form>
               <% } %>
             </div>
+
+            <h3 class="mt-3">Account</h3>
+            <form method="post" action="/office/staff/<%= person.id %>"<%- person.active ? ` data-confirm="Turn off ${person.name}’s account? They won’t be able to sign in."` : '' %>>
+              <input type="hidden" name="active" value="<%= person.active ? 'no' : 'yes' %>">
+              <button class="btn <%= person.active ? 'btn-outline-danger' : 'btn-outline-primary' %>" type="submit"><%= person.active ? 'Turn off account' : 'Turn account back on' %></button>
+            </form>
           </div>
         </div>
       </details>

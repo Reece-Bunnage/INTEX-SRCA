@@ -10,7 +10,6 @@
     { href: '/office/website', label: 'Website', text: 'Change the words and photos on the website.', icon: 'globe', permission: 'content.view' },
     { href: '/office/consent', label: 'Photo permission', text: 'See who said yes to each photo, or remove one.', icon: 'shield', permission: 'consent.view' },
     { href: '/office/staff', label: 'Staff', text: 'Add workers and choose what they can do.', icon: 'user', permission: 'staff.manage' },
-    { href: '/office/exports', label: 'Download lists', text: 'Save a list of people to your computer.', icon: 'download', permission: 'exports.csv' },
     { href: '/work', label: 'My work', text: 'Send in your own reports from the field.', icon: 'phone', permission: 'work.use' },
   ].filter((tile) => can(tile.permission));
 

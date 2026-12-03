@@ -1032,3 +1032,27 @@ form:has(#sc-child-yes:checked) .story-consent__guardian,
 .photo-edit > summary::-webkit-details-marker { display: none; }
 .photo-edit__guardian { display: none; }
 form:has(#ph-child-yes:checked) .photo-edit__guardian, .photo-edit__guardian:has(.field--error) { display: block; }
+
+/* Staff: message-style cards with initials, Change access underneath. */
+.staff-card__top { display: flex; align-items: center; gap: 0.8rem; }
+.staff-card__avatar { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--srca-sage); color: var(--srca-forest); font-weight: 700; }
+.staff-card__who { display: grid; gap: 0.1rem; min-width: 0; }
+.staff-card__panels { display: grid; gap: 1rem; margin-top: 0.6rem; }
+@media (min-width: 800px) { .staff-card__panels { grid-template-columns: 1fr 1fr; } }
+.staff-card__panel { padding: 1rem; border: 1px solid var(--srca-line); border-radius: 12px; background: #fff; }
+.staff-card__panel h3 { margin: 0 0 0.6rem; font-size: 1.05rem; }
+
+/* Staff cards: compact. */
+.staff-card { gap: 0.15rem; padding: 0.55rem 0.85rem; }
+.staff-card .staff-card__top { gap: 0.65rem; }
+.staff-card .staff-card__avatar { width: 38px; height: 38px; font-size: 0.85rem; }
+.staff-card .staff-card__who { gap: 0; }
+.staff-card .msg-card__name { font-size: 1rem; }
+.staff-card .msg-card__type, .staff-card .msg-card__who { font-size: 0.85rem; }
+.staff-card .msg-card__tags { margin-top: 0.1rem; gap: 0.2rem 0.5rem; }
+.staff-card .msg-tag { padding: 0 0.5rem; font-size: 0.78rem; }
+.staff-card .staff-card__change { margin-top: 0; }
+.staff-card .staff-card__change > summary { min-height: 36px; font-size: 0.92rem; }
+.staff-card .staff-card__change > summary::before { width: 22px; height: 22px; font-size: 0.95rem; }
+.staff-card .staff-card__change { margin: 0; }
+.staff-card .staff-card__change:not([open]) > summary { margin-bottom: -0.2rem; }

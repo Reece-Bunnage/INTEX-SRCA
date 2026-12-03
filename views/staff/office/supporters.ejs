@@ -27,7 +27,7 @@
 
 <div class="office-section-head">
   <h2><%= categories.find((item) => item.value === filters.category).label %></h2>
-  <% if (can('exports.csv')) { %><a class="btn btn-outline-primary btn-sm" href="/office/exports/supporters.csv">Export all inquiries (CSV)</a><% } %>
+  <% if (can('exports.csv')) { %><a class="btn btn-outline-primary btn-sm" href="/office/messages/download.csv?view=all">Export all inquiries (CSV)</a><% } %>
 </div>
 <nav aria-label="Inquiry work queues">
   <ul class="tabs forms-queues">

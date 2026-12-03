@@ -1,5 +1,5 @@
 // Office workspace: checking field reports, messages (CRM), stories,
-// consent, staff accounts and CSV exports.
+// photo permission and staff accounts. Admins download Messages as CSV.
 //
 // Staff accounts, messages and contacts, stories, consent, field records and
 // private photos are in PostgreSQL. Only withdrawal requests remain in memory
@@ -251,7 +251,8 @@ const MESSAGE_VIEWS = [
 ];
 const WAIT_LIMIT = 5; // working days before a message is flagged
 
-router.get('/office/messages', requireStaff('supporters.view'), async (req, res) => {
+/** The inbox list for the chosen button and filters (shared by the page and its download). */
+async function findMessages(req) {
   const view = MESSAGE_VIEWS.some((item) => item.value === req.query.view) ? req.query.view : 'reply';
   const filters = {
     type: content.inquiryTypes.some((t) => t.value === req.query.type) ? req.query.type : '',
@@ -280,10 +281,34 @@ router.get('/office/messages', requireStaff('supporters.view'), async (req, res)
     // Waiting for a reply first (longest wait at the top), then newest.
     .sort((a, b) => (b.status === 'New') - (a.status === 'New')
       || (a.status === 'New' ? a.createdAt.localeCompare(b.createdAt) : b.createdAt.localeCompare(a.createdAt)));
-  const url = (changes) => {
+  const url = (changes, path = '/office/messages') => {
     const query = new URLSearchParams(Object.entries({ view, ...filters, ...changes }).filter(([key, value]) => value && !(key === 'view' && value === 'reply')));
-    return `/office/messages${query.size ? `?${query}` : ''}`;
+    return `${path}${query.size ? `?${query}` : ''}`;
   };
+  return { view, filters, all, listed, url };
+}
+
+// Admins download exactly what the inbox is showing (the client's CSV requirement).
+const MESSAGE_CSV_COLUMNS = [
+  ['Received', (r) => r.createdAt], ['Name', (r) => r.contact?.name], ['Email', (r) => r.contact?.email], ['Phone', (r) => r.contact?.phone],
+  ['Organization', (r) => r.contact?.organization], ['Country', (r) => r.contact?.country], ['Inquiry type', (r) => r.inquiryTypeLabel],
+  ['Support type', (r) => r.supportTypeLabel], ['Pillars', (r) => r.pillarLabels], ['Giving range', (r) => r.givingRangeLabel],
+  ['Status', (r) => r.status], ['Assigned to', (r) => r.assignee?.name], ['Follow-up', (r) => r.followUpOn], ['Newsletter', (r) => (r.contact?.newsletter ? 'Yes' : 'No')],
+  ['Source page', (r) => r.sourcePage], ['Message', (r) => r.message],
+];
+
+router.get('/office/messages/download.csv', requireStaff('exports.csv'), async (req, res) => {
+  const { listed } = await findMessages(req);
+  // TODO: Record each download (who, when) in the audit log.
+  const csv = toCsv(listed, MESSAGE_CSV_COLUMNS.map(([header, value]) => ({ header, value })));
+  res.set('Content-Type', 'text/csv; charset=utf-8');
+  res.set('Content-Disposition', `attachment; filename="srca-messages-${new Date().toISOString().slice(0, 10)}.csv"`);
+  res.set('Cache-Control', 'no-store');
+  res.send(csv);
+});
+
+router.get('/office/messages', requireStaff('supporters.view'), async (req, res) => {
+  const { view, filters, all, listed, url } = await findMessages(req);
   page(res, 'messages', {
     pageTitle: 'Messages',
     view,
@@ -803,81 +828,6 @@ router.post('/office/staff/:id/mfa', requireStaff('staff.manage'), async (req, r
   if (!action) return next();
   if (!await mfa.setMfa(req.staffUser.id, req.params.id, action)) return next();
   done(res, '/office/staff', `mfa-${action}`);
-});
-
-// --------------------------------------------------------------- Exports
-
-const EXPORTS = {
-  supporters: {
-    label: 'Supporter messages',
-    description: 'Every inquiry with the contact’s details, status, owner and follow-up.',
-    rows: () => supporters.listInquiries(),
-    columns: [
-      ['Received', (r) => r.createdAt], ['Name', (r) => r.contact?.name], ['Email', (r) => r.contact?.email], ['Phone', (r) => r.contact?.phone],
-      ['Organization', (r) => r.contact?.organization], ['Country', (r) => r.contact?.country], ['Inquiry type', (r) => r.inquiryTypeLabel],
-      ['Support type', (r) => r.supportTypeLabel], ['Pillars', (r) => r.pillarLabels], ['Giving range', (r) => r.givingRangeLabel],
-      ['Status', (r) => r.status], ['Assigned to', (r) => r.assignee?.name], ['Follow-up', (r) => r.followUpOn], ['Newsletter', (r) => (r.contact?.newsletter ? 'Yes' : 'No')],
-      ['Source page', (r) => r.sourcePage], ['Message', (r) => r.message],
-    ],
-  },
-  records: {
-    label: 'Field work records',
-    description: 'Records from field workers with their status. Receipts and photos are not included.',
-    rows: () => records.listRecords(),
-    columns: [
-      ['Record', (r) => r.title], ['Type', (r) => r.kindLabel], ['Date of work', (r) => r.occurredOn], ['Worker', (r) => r.worker?.name],
-      ['Community', (r) => r.community], ['Amount', (r) => r.details.amount ?? r.details.sales], ['Currency', (r) => r.details.currency ?? r.details.salesCurrency],
-      ['Status', (r) => r.statusLabel], ['Checked by', (r) => r.reviewer?.name], ['Checked on', (r) => r.reviewedAt], ['Photos received', (r) => `${r.photosReceived} of ${r.photosExpected}`],
-      ['Latitude', (r) => r.location?.lat], ['Longitude', (r) => r.location?.lon],
-    ],
-  },
-  consent: {
-    label: 'Consent register',
-    description: 'Who consented, for what, how and when, and any withdrawals.',
-    rows: () => stories.listConsents(),
-    columns: [
-      ['Person', (r) => r.subjectName], ['Child', (r) => (r.subjectIsChild ? 'Yes' : 'No')], ['Guardian', (r) => r.guardianName], ['Given by', (r) => r.givenBy],
-      ['Method', (r) => r.method], ['Photo', (r) => (r.covers.photo ? 'Yes' : 'No')], ['Story', (r) => (r.covers.story ? 'Yes' : 'No')], ['Name', (r) => (r.covers.name ? 'Yes' : 'No')],
-      ['Given on', (r) => r.givenOn], ['Recorded by', (r) => r.recordedByName], ['Status', (r) => r.status], ['Withdrawn at', (r) => r.withdrawnAt], ['Reason', (r) => r.withdrawalReason],
-    ],
-  },
-  stories: {
-    label: 'Stories',
-    description: 'Every story with its status and latest version.',
-    rows: () => stories.listStories(),
-    columns: [
-      ['Headline', (r) => r.latest.title], ['Pillar', (r) => r.pillarLabel], ['Status', (r) => r.status.label], ['Latest version', (r) => r.latest.versionNo],
-      ['Published version', (r) => r.publishedVersionNo], ['Published at', (r) => r.publishedAt], ['Person named', (r) => r.latest.personLabel], ['Consent from', (r) => r.consent?.subjectName],
-    ],
-  },
-  staff: {
-    label: 'Staff accounts',
-    description: 'Names, roles, assigned work and last sign-in. No passwords or security codes.',
-    rows: () => staff.listStaff(),
-    columns: [
-      ['Name', (r) => r.name], ['Email', (r) => r.email], ['Role', (r) => r.roleLabel], ['Title', (r) => r.title], ['Active', (r) => (r.active ? 'Yes' : 'No')],
-      ['Assigned work', (r) => r.assignedKinds.map(demo.kindLabel)], ['Last sign-in', (r) => r.lastSignIn], ['Last phone contact', (r) => r.lastPhoneContact],
-    ],
-  },
-};
-
-router.get('/office/exports', requireStaff('exports.csv'), async (req, res) => {
-  page(res, 'exports', {
-    pageTitle: 'Exports',
-    exportsList: await Promise.all(Object.entries(EXPORTS).map(async ([key, item]) => ({ key, label: item.label, description: item.description, count: (await item.rows()).length }))),
-  });
-});
-
-router.get('/office/exports/:name.csv', requireStaff('exports.csv'), async (req, res, next) => {
-  if (!Object.hasOwn(EXPORTS, req.params.name)) return next();
-  const item = EXPORTS[req.params.name];
-  // TODO: Record each export (who, when, which file) in the audit log.
-  const csv = toCsv(await item.rows(), item.columns.map(([header, value]) => ({ header, value })));
-  const date = new Date().toISOString().slice(0, 10);
-  res.set('Content-Type', 'text/csv; charset=utf-8');
-  res.set('Content-Disposition', `attachment; filename="srca-${req.params.name}-${date}.csv"`);
-  res.set('Cache-Control', 'no-store');
-  res.send(csv);
 });
 
 module.exports = router;

@@ -449,7 +449,8 @@ test('pages are gated by role, and the nav only shows what the role can use', as
   const viewerHome = await (await get('/office', viewer)).text();
   assert.ok(!viewerHome.includes('href="/office/staff"') && !viewerHome.includes('href="/office/exports"'));
   assert.equal((await get('/office/staff', viewer)).status, 403);
-  assert.equal((await get('/office/exports/supporters.csv', viewer)).status, 403);
+  assert.equal((await get('/office/messages/download.csv', viewer)).status, 403);
+  assert.ok(!(await (await get('/office/messages', viewer)).text()).includes('/office/messages/download.csv'), 'no download button for viewers');
   assert.equal((await post('/office/supporters/101/notes', { note: 'hi' }, viewer)).status, 403);
 
   const worker = await signInAs('field_worker');
@@ -458,7 +459,8 @@ test('pages are gated by role, and the nav only shows what the role can use', as
 
   const admin = await signInAs('admin');
   const adminHome = await (await get('/office', admin)).text();
-  assert.ok(adminHome.includes('href="/office/staff"') && adminHome.includes('href="/office/exports"'));
+  assert.ok(adminHome.includes('href="/office/staff"'));
+  assert.ok((await (await get('/office/messages', admin)).text()).includes('/office/messages/download.csv'), 'admins can download Messages');
 });
 
 test('viewers see records but not receipts or private evidence', async () => {
@@ -862,8 +864,6 @@ test('admins add staff with a password, and never remove the last administrator'
   assert.match(staffPage, /Two-step sign-in: off/);
   assert.doesNotMatch(staffPage, /recovery codes|reset-mfa/i, 'no leftovers from the old prototype');
   assert.equal((await post('/office/staff/4/reset-mfa', {}, admin)).status, 404);
-  const staffCsv = await (await get('/office/exports/staff.csv', admin)).text();
-  assert.doesNotMatch(staffCsv, /two-step|scrypt/i);
 
   res = await post('/office/staff/1', { role: 'viewer' }, admin);
   assert.match(res.headers.get('location'), /done=last-admin/);
@@ -888,18 +888,19 @@ test('deactivating an account or setting a new password signs that person out', 
   assert.equal((await signIn('esther.l@example.org', 'a brand new password')).status, 303);
 });
 
-test('CSV exports are admin-only, read the database, and are safe from formula injection', async () => {
-  const res = await get('/office/exports/supporters.csv', await signInAs('admin'));
+test('the Messages download is admin-only, follows the filters, and is safe from formula injection', async () => {
+  const admin = await signInAs('admin');
+  const res = await get('/office/messages/download.csv?view=all', admin);
   assert.equal(res.status, 200);
   assert.match(res.headers.get('content-type'), /text\/csv/);
-  assert.match(res.headers.get('content-disposition'), /srca-supporters-/);
+  assert.match(res.headers.get('content-disposition'), /srca-messages-/);
   const bytes = Buffer.from(await res.arrayBuffer());
   assert.deepEqual(bytes.subarray(0, 3), Buffer.from([0xef, 0xbb, 0xbf]));
   const csv = bytes.toString('utf8');
   assert.match(csv, /^﻿?Received,Name,Email/);
   assert.match(csv, /Rachel Hughes/);
-  const records = await get('/office/exports/records.csv', await signInAs('admin'));
-  assert.match(records.headers.get('content-disposition'), /srca-records-/, 'field records are database backed');
+  const universitiesOnly = await (await get('/office/messages/download.csv?view=all&type=university', admin)).text();
+  assert.doesNotMatch(universitiesOnly, /Rachel Hughes/, 'the download follows the filters');
   assert.equal(toCsv([{ a: '=HYPERLINK("x")' }], [{ header: 'A', value: (r) => r.a }]).split('\r\n')[1], `"'=HYPERLINK(""x"")"`);
 });
 
