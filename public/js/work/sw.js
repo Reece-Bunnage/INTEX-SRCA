@@ -13,7 +13,7 @@
  * app update can't delete anything that hasn't been sent.
  */
 
-const VERSION = 'v3-location-help';
+const VERSION = 'v4-location-ask';
 const ASSET_CACHE = `srca-work-assets-${VERSION}`;
 const PAGE_CACHE = 'srca-work-pages'; // cleared at sign-out (public/js/work/app.js)
 const PAGE_TIMEOUT_MS = 6000;

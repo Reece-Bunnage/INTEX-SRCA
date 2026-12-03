@@ -327,7 +327,7 @@ function validate(step) {
     }
     if (!record.occurredOn) errors['f-occurredOn'] = 'Enter the date.';
     else if (record.occurredOn > config.today) errors['f-occurredOn'] = 'This date is in the future. Check the date.';
-    if (!record.location && !record.community) errors['f-community'] = 'We could not find your location. Add the community name.';
+    if (!record.location && !record.community) errors['f-community'] = record.locationStatus === 'failed' ? 'We could not find your location. Add the community name.' : 'Add the community name, or tap Use my location.';
   }
   if (step === 3) {
     const receipt = photos.find((p) => p.kind === 'receipt');
@@ -382,6 +382,39 @@ function showErrors(errors) {
 }
 
 // ---------------------------------------------------------- Location
+//
+// The browser shows its own "Allow location?" question only while the site
+// has no answer. Tap Block, or dismiss that question a few times, and the
+// browser refuses every later request at once, without asking, until the
+// user changes it in the browser's settings. A page can't ask again after
+// that. So: when the browser hasn't decided, explain first and let the user
+// tap a button that brings up the browser's question; when location is
+// blocked, say how to allow it; and when the user comes back from the
+// settings, try again by itself.
+
+let geoPermission;            // PermissionStatus; null when the browser can't tell us; undefined until checked
+
+async function checkGeoPermission() {
+  try {
+    geoPermission = await navigator.permissions.query({ name: 'geolocation' });
+    geoPermission.addEventListener('change', recheckLocation);
+  } catch {
+    geoPermission = null;
+  }
+}
+
+// After the user allows location in the settings and comes back to the app.
+function recheckLocation() {
+  if (current !== 2 || record.location || locating || document.hidden) return;
+  if (geoPermission?.state === 'granted' && record.locationStatus === 'failed') {
+    record.locationStatus = null;
+    locationError = null;
+  }
+  renderLocation();
+}
+document.addEventListener('visibilitychange', recheckLocation);
+
+const locationBlocked = () => geoPermission?.state === 'denied' || locationError?.code === 1;
 
 function renderLocation() {
   const box = form.querySelector('[data-location]');
@@ -391,20 +424,60 @@ function renderLocation() {
     box.replaceChildren(el('p', { class: 'mb-0' }, icon('pin'), ' ', el('strong', {}, 'Location found'), ` · accurate to about ${Math.round(record.location.accuracy || 0)} m`));
     return;
   }
-  if (!('geolocation' in navigator) || record.locationStatus === 'failed') {
+  if (!('geolocation' in navigator)) {
     optional.hidden = true;
-    const retry = el('button', { class: 'btn btn-sm btn-outline-primary mt-2', type: 'button' }, 'Try again');
-    retry.addEventListener('click', () => { record.locationStatus = null; renderLocation(); });
+    box.replaceChildren(el('p', { class: 'mb-0' }, icon('pin'), ' This phone can’t share its location. Add the community name below.'));
+    return;
+  }
+  if (geoPermission === undefined) {
+    checkGeoPermission().then(() => { if (current === 2) renderLocation(); });
+    return;
+  }
+  if (locating) {
+    optional.hidden = false;
+    box.replaceChildren(el('p', { class: 'mb-0' }, icon('pin'), ' Finding your location…'));
+    return;
+  }
+  if (locationBlocked()) {
+    optional.hidden = true;
+    box.replaceChildren(
+      el('p', { class: 'mb-0' }, icon('pin'), ' ', el('strong', {}, 'Location is turned off for this app.'), ' Add the community name below, or turn location on:'),
+      allowLocationSteps(),
+      retryButton());
+    return;
+  }
+  if (record.locationStatus === 'failed') {
+    optional.hidden = true;
     box.replaceChildren(
       el('p', { class: 'mb-0' }, icon('pin'), ' ', el('strong', {}, 'We could not find your location.'), ' Add the community name below.'),
       locationHelp(),
-      'geolocation' in navigator ? retry : '');
+      retryButton());
     return;
   }
-  optional.hidden = false;
-  box.replaceChildren(el('p', { class: 'mb-0' }, icon('pin'), ' Finding your location…'));
+  if (geoPermission?.state === 'granted') {
+    locate();
+    return;
+  }
+  // The browser will ask. Say why first, so the user taps Allow.
+  optional.hidden = true;
+  const ask = el('button', { class: 'btn btn-primary mt-2', type: 'button' }, icon('pin'), 'Use my location');
+  ask.addEventListener('click', locate);
+  box.replaceChildren(
+    el('p', { class: 'mb-0' }, el('strong', {}, 'Add where you are?'), ' Your location shows the office where this work happened.'),
+    el('p', { class: 'small text-body-secondary mt-1 mb-0' }, 'Tap the button, then tap Allow when your phone asks. Or add the community name below.'),
+    ask);
+}
+
+function retryButton() {
+  const retry = el('button', { class: 'btn btn-sm btn-outline-primary mt-2', type: 'button' }, 'Try again');
+  retry.addEventListener('click', () => { record.locationStatus = null; locationError = null; locate(); });
+  return retry;
+}
+
+function locate() {
   if (locating) return;
   locating = true;
+  renderLocation();
   const found = (position) => {
     locating = false;
     locationError = null;
@@ -432,14 +505,32 @@ function renderLocation() {
   );
 }
 
-// The browser fails at once, without asking, when location is blocked for
-// this site or for the browser app, so "Try again" alone changes nothing.
-// Say what to change on the phone.
+// The installed app has no address bar or menu. It shares Chrome's settings
+// for this site, so the steps go through the Chrome app.
+function allowLocationSteps() {
+  const installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const site = window.location.host;
+  const steps = installed
+    ? [
+        'Open the Chrome app (the browser, not this app).',
+        'Tap ⋮ at the top right, then Settings, then Site settings, then Location.',
+        `Under Blocked, tap ${site}, then choose Allow.`,
+        `If ${site} isn’t listed, go back to Site settings, tap All sites, tap ${site}, then Clear & reset.`,
+        'Come back to this app. It will try again by itself. If your phone asks, tap Allow.',
+      ]
+    : [
+        'Tap the icon to the left of the web address, then Permissions (or Site settings).',
+        'Tap Location, then choose Allow. If you don’t see Location there, tap Reset permission.',
+        'Tap Try again. If your phone asks, tap Allow.',
+      ];
+  return el('ol', { class: 'small mt-2 mb-0 ps-3' }, steps.map((step) => el('li', {}, step)));
+}
+
+// Why the phone couldn't find a location, when it wasn't a block.
 function locationHelp() {
   if (!locationError) return '';
   const note = (text) => el('p', { class: 'small text-body-secondary mt-2 mb-0' }, text);
   const advice = {
-    1: 'Location is blocked for this site. Tap the icon to the left of the web address, then Permissions (or Site settings), then Location, and choose Allow. If you can’t find it there, open the browser menu, then Settings, then Site settings, then All sites, choose this site, and tap Clear and reset. Then reload this page and tap Try again.',
     2: 'Your phone could not get a location. Check that Location is on in your phone’s quick settings, then tap Try again.',
     3: 'Finding your location took too long. Try again outside or near a window.',
   }[locationError.code];
