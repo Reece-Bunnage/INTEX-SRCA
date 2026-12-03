@@ -6,6 +6,10 @@ Stack: **PostgreSQL · Express · Node** with EJS templates, Bootstrap 5 and pla
 
 ## Deployed site
 
+See the [project handoff](docs/handoff.md) for the pending SRCA domain and email delivery setup, ownership responsibilities, estimated recurring costs, and completion checks.
+
+Administrators have a read-only **Audit log** at `/office/audit`, with staff, action, record-type, and UTC date filters. Messages CSV issuance records the actor, filters, count, and included record IDs; private search text is withheld. Apply [migration 014](sql/migrations/014_admin_audit.sql) as schema owner before deploying this feature. See the [short threat model](docs/threat-model.md) for protections, the optional MFA decision, and remaining security risks.
+
 The current course-hosted site is at **https://srca-5.4-01.is404.net**.
 This is an `is404.net` course subdomain, not an SRCA-owned domain. Keep both
 the application CNAME and the ACM validation CNAME in the course DNS portal;

@@ -75,14 +75,14 @@ test('business profiles remain private until published and can be withdrawn with
   const business = impact.getBusinesses(snapshot).find((b) => b.slug === 'community-bakery');
   assert.equal(business.employees, 5);
   assert.equal(snapshot.report.employees, 110, 'business staffing does not change organization totals');
-  assert.equal((await request('/office/website/businesses', 'editor', fields)).status, 409, 'duplicate creation cannot overwrite');
+  assert.equal((await request('/office/website/businesses', 'editor', fields)).status, 422, 'duplicate creation cannot overwrite');
   assert.equal((await publish(key, false)).status, 200);
   assert.doesNotMatch(await (await request('/our-work', null)).text(), /Community bakery/);
   assert.equal((await pages.history(key)).length, 1);
   assert.equal((await request('/office/website/businesses/community-bakery')).status, 200);
 });
 
-test('results are complete separately published snapshots, newest month wins without summing periods', async () => {
+test('manual results remain available for preview without overriding approved field headlines', async () => {
   const key = 'results:2026-12';
   const fields = { ...pages.baseline(key), children: 1000, washStations: 110, peopleServed: 500, employees: 120, source: 'December approved totals' };
   assert.equal((await request('/office/website/results', 'editor', fields)).status, 303);
@@ -90,7 +90,11 @@ test('results are complete separately published snapshots, newest month wins wit
   assert.match(await (await request('/office/website/results/2026-12/preview')).text(), /December approved totals/);
   assert.equal((await request('/office/website/results/2026-12/publish', 'admin', await tokens(key))).status, 303);
   assert.equal((await pages.publicSnapshot()).report.children, 1000);
-  for (const path of ['/', '/our-work/education']) assert.match(await (await request(path, null)).text(), /1000/);
+  for (const path of ['/', '/our-work/education']) {
+    const html = await (await request(path, null)).text();
+    assert.doesNotMatch(html, /1000/);
+    assert.match(html, /[Nn]o approved entries yet/);
+  }
   await save('results:2026-10', { children: 20, source: 'October totals' });
   assert.equal((await publish('results:2026-10')).status, 200);
   assert.equal((await pages.publicSnapshot()).report.children, 1000);

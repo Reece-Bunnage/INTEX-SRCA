@@ -103,8 +103,8 @@ test('home shows the interactive map, headline results and the About SR&C group'
   for (const place of impact.getPlaces()) {
     assert.ok(page.includes(`data-place="${place.slug}"`), `marker for ${place.slug}`);
   }
-  assert.ok(page.includes('As of November 2026'), 'as-of date');
-  assert.ok(page.includes('From SR&amp;C’s approved program reports.'), 'source of the results');
+  assert.ok(page.includes('No approved entries yet'), 'as-of date');
+  assert.ok(page.includes('From field entries approved by SR&amp;C staff.'), 'source of the results');
   const strip = page.slice(page.indexOf('class="results-strip"'), page.indexOf('results-strip__meta'));
   assert.ok(!strip.includes('Demo data'), 'real results are not labelled as demo');
   for (const href of ['/about', '/our-work/education']) {
@@ -119,11 +119,11 @@ test('home shows the interactive map, headline results and the About SR&C group'
 
 // ------------------------------------------------- Results and photos
 
-test('headline results are calculated from SR&C’s approved program reports', () => {
+test('headline results have no historical fallback without approved field entries', () => {
   const results = impact.getHeadlineResults();
-  assert.deepEqual(results.stats.map((stat) => stat.value), [977, 105, 110]);
-  assert.equal(results.asOf, 'November 2026');
-  assert.match(results.stats[1].note, /serving 450\+ people/);
+  assert.deepEqual(results.stats.map((stat) => stat.value), [0, 0, 0]);
+  assert.equal(results.asOf, null);
+  assert.match(results.stats[1].note, /serving 0 people/);
   const businesses = impact.getBusinesses();
   assert.equal(businesses.reduce((sum, b) => sum + b.employees, 0), 0, 'pilots have not opened: no business reports yet');
   assert.deepEqual(impact.toMapPosition({ lat: -9.43, lon: 159.95 }), { x: 59.9, y: 62.6 }, 'Honiara on the map');

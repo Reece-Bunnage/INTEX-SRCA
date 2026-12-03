@@ -1,0 +1,48 @@
+<%- include('../partials/start') %>
+<div class="page-head"><div>
+  <h1>Audit log</h1>
+  <p class="muted">Who changed or exported what. This history is read-only. Dates and times are UTC.</p>
+</div></div>
+<p class="notice">Exports record the CSV issued by the server, including record IDs and filters. They do not confirm that a file was saved. Search text is withheld to protect personal information. Older events may have less detail; deleted records may no longer open.</p>
+<%- include('../../partials/error-summary') %>
+<form method="get" action="/office/audit" class="panel">
+  <div class="row g-3">
+    <div class="col-md-4"><label class="form-label" for="f-staff">Staff member</label>
+      <select class="form-select" id="f-staff" name="staff"><option value="">All staff</option>
+        <% people.forEach((person) => { %><option value="<%= person.id %>"<%= String(person.id) === filters.staff ? ' selected' : '' %>><%= person.name %></option><% }) %>
+      </select></div>
+    <div class="col-md-4"><label class="form-label" for="f-action">Action</label>
+      <select class="form-select" id="f-action" name="action"><option value="">All actions</option>
+        <% actions.forEach((action) => { %><option<%= action === filters.action ? ' selected' : '' %>><%= action %></option><% }) %>
+      </select></div>
+    <div class="col-md-4"><label class="form-label" for="f-type">Record type</label>
+      <select class="form-select" id="f-type" name="type"><option value="">All record types</option>
+        <% types.forEach((type) => { %><option<%= type === filters.type ? ' selected' : '' %>><%= type %></option><% }) %>
+      </select></div>
+    <div class="col-md-4"><label class="form-label" for="f-from">From date (UTC)</label><input class="form-control" id="f-from" name="from" type="date" value="<%= filters.from %>"></div>
+    <div class="col-md-4"><label class="form-label" for="f-to">Through date (UTC)</label><input class="form-control" id="f-to" name="to" type="date" value="<%= filters.to %>"></div>
+    <div class="col-md-4 d-flex align-items-end gap-2"><button class="btn btn-primary" type="submit">Filter history</button><a class="btn btn-outline-primary" href="/office/audit">Clear</a></div>
+  </div>
+</form>
+<p class="muted" role="status">Showing <%= pagination.from %>–<%= pagination.to %> of <%= pagination.total %> events</p>
+<%- include('../partials/pagination') %>
+<% if (!events.length && !Object.keys(errors).length) { %><p class="panel">No audit events match these filters.</p><% } %>
+<ol class="card-list" aria-label="Audit events">
+  <% events.forEach((event) => { %>
+    <li class="item-card">
+      <p class="item-card__title"><%= event.summary %></p>
+      <p class="item-card__meta"><strong><%= event.authorName %></strong> (staff #<%= event.userId %>) ·
+        <time datetime="<%= event.createdAt %>"><%= new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'UTC' }).format(new Date(event.createdAt)) %> UTC</time>
+      </p>
+      <p><%= event.action %> · <%= event.entityType %><%= event.entityType !== 'export' && event.entityId !== '0' ? ` #${event.entityId}` : '' %>
+        <% if (event.href) { %> · <a href="<%= event.href %>">Open record</a><% } %></p>
+      <% if (Object.keys(event.details).length) { %>
+        <details class="audit-details"><summary>Event details<%= event.details.recordCount !== undefined ? ` (${event.details.recordCount} records)` : '' %></summary>
+          <pre><%= JSON.stringify(event.details, null, 2) %></pre>
+        </details>
+      <% } %>
+    </li>
+  <% }) %>
+</ol>
+<%- include('../partials/pagination') %>
+<%- include('../partials/end') %>

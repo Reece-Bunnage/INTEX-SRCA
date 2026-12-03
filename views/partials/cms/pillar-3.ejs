@@ -13,7 +13,7 @@
               <p class="pillar-result__value"><%= stat.value %></p>
               <div>
                 <p class="pillar-result__label"><%= stat.label %></p>
-                <p class="pillar-result__note"><%= stat.note %> <%= results.source %>, as of <%= results.asOf %>.</p>
+                <p class="pillar-result__note"><%= stat.note %> <%= results.source %>, <%= stat.asOf ? `as of ${stat.asOf}` : 'no approved entries yet' %>.</p>
               </div>
             </div>
           </div>

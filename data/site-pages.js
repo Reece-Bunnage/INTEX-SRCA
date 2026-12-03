@@ -1,6 +1,7 @@
 // The website editor's pages and their saved versions (site_page_revision).
 // Every save is a new version; the first is the current website's content.
 // Saving makes a draft. Publishing selects a specific reviewed revision.
+const audit = require('./audit');
 const db = require('../db/knex');
 const { photos, slots, getPhoto } = require('./photos');
 const { pillars } = require('./content');
@@ -160,6 +161,8 @@ async function save(key, body, authorStaffId) {
         page_key: key, version: currentVersion + 1, content: JSON.stringify(result.values),
         author_staff_id: authorStaffId, change_note: result.changeNote || null,
       });
+      await audit.log(trx, authorStaffId, 'site_page', 0, 'draft',
+        `Saved ${key}, version ${currentVersion + 1}`, { pageKey: key, version: currentVersion + 1 });
     });
   } catch (error) {
     // Someone else saved the same version a moment ago.
@@ -209,9 +212,12 @@ async function setPublication(key, body, actorId, publish) {
     await trx('site_page_publication').insert({ page_key: key, published_version: version,
       generation: (previous?.generation || 0) + 1, published_by: actorId, published_at: trx.fn.now() })
       .onConflict('page_key').merge();
+    const affectedVersion = publish ? current.version : previous?.published_version || (config.seed || !config.kind ? 1 : null);
     await trx('site_page_publication_event').insert({ page_key: key,
-      version: publish ? current.version : previous?.published_version || (config.seed || !config.kind ? 1 : null),
+      version: affectedVersion,
       action: publish ? 'published' : 'unpublished', staff_id: actorId });
+    await audit.log(trx, actorId, 'site_page', 0, publish ? 'published' : 'unpublished',
+      `${publish ? 'Published' : 'Unpublished'} ${key}`, { pageKey: key, version: affectedVersion });
     return { status: 200 };
   });
 }
@@ -247,7 +253,7 @@ async function publicSnapshot(pageKey) {
     businesses: [...businesses.values()].map((item) => ({ ...item, kind: 'business', pillar: 'job-creation',
       coords: { lat: item.latitude, lon: item.longitude }, image: '/img/scene-market.svg',
       imageAlt: 'Illustration of a small market stall.', started: item.started || null })),
-    report: reports[0] || initial };
+    report: reports[0] || initial, fieldResults: await require('./field-results').publicFieldResults() };
 }
 
 module.exports = { definition, baseline, history, revision, latest, list, photoOptions, validate, save,

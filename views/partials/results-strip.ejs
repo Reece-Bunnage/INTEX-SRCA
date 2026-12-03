@@ -9,10 +9,11 @@
       <p class="stat__value"><%= stat.value %></p>
       <p class="stat__label"><%= stat.label %></p>
       <p class="stat__note"><%= stat.note %></p>
+      <p class="stat__note"><%= stat.asOf ? `As of ${stat.asOf}` : 'No approved entries yet' %></p>
     </div>
   <% }) %>
   <div class="results-strip__meta">
-    <p class="results-strip__period">As of <%= results.asOf %></p>
+    <p class="results-strip__period"><%= results.asOf ? `As of ${results.asOf}` : 'No approved entries yet' %></p>
     <p class="results-strip__asof"><%= results.source %>.</p>
   </div>
 </div>

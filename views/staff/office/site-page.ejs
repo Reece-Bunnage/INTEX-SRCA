@@ -4,7 +4,7 @@
 <% if (saved) { %><div class="flash flash--success" role="status">Draft saved. Preview it below; the public page is unchanged.</div><% } %>
 <% if (locals.publicationDone) { %><div class="flash flash--success" role="status"><%= publicationDone === 'publish' ? 'Saved version published.' : 'Publication withdrawn. Original page content or the next published report is now used where applicable.' %></div><% } %>
 <% if (conflict) { %><div class="notice notice--danger" role="alert"><p><%= conflict %> <a href="<%= formAction %>">Load latest draft</a></p></div><% } %>
-<% if (config.kind === 'results') { %><p class="notice">Enter complete totals as of the reporting month, with a source safe to show publicly. The newest published month replaces the public totals; months and phone records are never added together automatically.</p><% } %>
+<% if (config.kind === 'results') { %><p class="notice">Keep complete totals and their source for staff reference. This report can be previewed, but public headlines are calculated from approved field entries.</p><% } %>
 <div class="layout-2col">
   <div>
     <%- include('../../partials/error-summary') %>

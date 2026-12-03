@@ -16,6 +16,8 @@ const emailTemplates = require('../data/email-templates');
 const stories = require('../data/stories');
 const staff = require('../data/staff');
 const mfa = require('../data/mfa');
+const audit = require('../data/audit');
+const { auditFilters, exportDetails } = require('../lib/audit-filters');
 const triage = require('../data/triage');
 const { PILLAR_LABELS } = require('../data/inquiries');
 const mock = require('../data/work-options');
@@ -50,6 +52,18 @@ function page(res, view, data = {}) {
 }
 
 const done = (res, path, key) => res.redirect(303, `${path}${path.includes('?') ? '&' : '?'}done=${key}`);
+
+// ------------------------------------------------------------- Audit log
+router.get('/office/audit', requireStaff('audit.view'), async (req, res) => {
+  res.set({ 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow' });
+  const { filters, errors } = auditFilters(req.query);
+  const options = await audit.filterOptions();
+  const result = Object.keys(errors).length ? { events: [], pagination: { total: 0, from: 0, to: 0, pages: 1 } }
+    : await audit.eventsPage(filters, req.query.page);
+  page(res, 'audit', { pageTitle: 'Audit log', status: Object.keys(errors).length ? 422 : 200,
+    ...result, ...options, filters, errors,
+    pageHref: (number) => `/office/audit?${new URLSearchParams({ ...filters, page: number })}` });
+});
 
 // ---------------------------------------------------------------- Home
 
@@ -298,9 +312,12 @@ const MESSAGE_CSV_COLUMNS = [
 ];
 
 router.get('/office/messages/download.csv', requireStaff('exports.csv'), async (req, res) => {
-  const { listed } = await findMessages(req);
-  // TODO: Record each download (who, when) in the audit log.
+  const { listed, view, filters } = await findMessages(req);
   const csv = toCsv(listed, MESSAGE_CSV_COLUMNS.map(([header, value]) => ({ header, value })));
+  // Persist before sending: a logging failure prevents an unrecorded export.
+  // This records CSV issuance, not proof that the browser saved the file.
+  await audit.log(null, req.staffUser.id, 'export', 0, 'exported',
+    `Issued Messages CSV containing ${listed.length} records`, exportDetails(view, filters, listed));
   res.set('Content-Type', 'text/csv; charset=utf-8');
   res.set('Content-Disposition', `attachment; filename="srca-messages-${new Date().toISOString().slice(0, 10)}.csv"`);
   res.set('Cache-Control', 'no-store');

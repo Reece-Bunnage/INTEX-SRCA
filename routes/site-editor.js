@@ -7,6 +7,10 @@ const { types, groups } = require('../data/site-sections');
 const { validSlug, validPeriod } = require('../data/site-content-types');
 
 const router = express.Router();
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** "2026-11" as "November 2026". */
+const monthName = (period) => `${MONTHS[Number(period.slice(5, 7)) - 1]} ${period.slice(0, 4)}`;
 router.use('/office/website', loadStaff, (req, res, next) => {
   res.set('Cache-Control', 'no-store');
   res.set('X-Robots-Tag', 'noindex, nofollow');
@@ -49,12 +53,21 @@ for (const [collection, kind] of [['businesses', 'business'], ['results', 'resul
   });
   router.post(`/office/website/${collection}`, requireStaff('content.edit'), async (req, res) => {
     const id = kind === 'business' ? req.body.slug : req.body.period;
-    if (!(kind === 'business' ? validSlug(id) : validPeriod(id))) {
+    const field = kind === 'business' ? 'slug' : 'period';
+    const refuse = (message) => {
       const fallback = `${kind}:${kind === 'business' ? 'draft' : new Date().toISOString().slice(0, 7)}`;
       return editor(res, fallback, { status: 422, isNew: true, baseVersion: 0, values: { ...pages.baseline(fallback), ...req.body },
-        errors: { [kind === 'business' ? 'slug' : 'period']: 'Choose a valid unique identifier.' }, formAction: `/office/website/${collection}` });
-    }
+        errors: { [field]: message }, formAction: `/office/website/${collection}` });
+    };
+    if (!(kind === 'business' ? validSlug(id) : validPeriod(id))) return refuse('Choose a valid unique identifier.');
     const key = `${kind}:${id}`;
+    // A month or identifier that is already in use (including the built-in
+    // November 2026 results) is a duplicate, not a save conflict: say so.
+    if ((await pages.history(key)).length) {
+      return refuse(kind === 'business'
+        ? `A business profile with the identifier “${id}” already exists. Open it from Business profiles to edit it, or choose a different identifier.`
+        : `A results report for ${monthName(id)} already exists. Open it from Results reports to edit it, or choose a different month.`);
+    }
     const result = await pages.save(key, { ...req.body, baseVersion: 0 }, req.staffUser.id);
     if (result.status !== 200) return editor(res, key, { ...result, values: result.values,
       baseVersion: 0, isNew: true, formAction: `/office/website/${collection}` });
@@ -112,7 +125,7 @@ router.get(paths('/preview'), requireStaff('content.view'), async (req, res, nex
   let data;
   if (config.kind) {
     const snapshot = await pages.publicSnapshot('home');
-    if (config.kind === 'results') snapshot.report = draft.content;
+    if (config.kind === 'results') { delete snapshot.fieldResults; snapshot.report = draft.content; }
     else snapshot.businesses = [...snapshot.businesses.filter((item) => item.slug !== config.id), {
       ...draft.content, kind: 'business', pillar: 'job-creation',
       coords: { lat: draft.content.latitude, lon: draft.content.longitude },

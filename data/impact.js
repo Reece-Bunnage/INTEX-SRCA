@@ -1,8 +1,7 @@
 /**
  * Public projects, business profiles and program results.
- * Routes supply the published business profiles and newest published monthly
- * results snapshot from site-pages. The November 2026 program report remains
- * the initial content. Phone entries do not contribute to these totals.
+ * Public totals come from approved field entries supplied by site-pages.
+ * Manual program reports remain available for staff previews only.
  */
 
 const { pillars } = require('./content');
@@ -146,11 +145,12 @@ const reportEntries = (report) => report ? [
   { place: 'wash-stations', metric: 'wash-stations', count: report.washStations, peopleServed: report.peopleServed, date: `${report.period}-01` },
   { place: null, metric: 'local-employees', count: report.employees, date: `${report.period}-01` },
 ] : approvedEntries;
-const entriesFor = (slug, state = {}) => reportEntries(state.report).filter((entry) => entry.place === slug);
-const byMetric = (metric, state = {}) => reportEntries(state.report).filter((entry) => entry.metric === metric);
+const resultEntries = (state) => state.fieldResults?.entries || reportEntries(state.report).map((entry) => state.report ? entry : { ...entry, count: 0, peopleServed: 0, date: null });
+const entriesFor = (slug, state = {}) => resultEntries(state).filter((entry) => entry.place === slug);
+const byMetric = (metric, state = {}) => resultEntries(state).filter((entry) => entry.metric === metric);
 const sumCounts = (entries) => entries.reduce((total, entry) => total + (entry.count || 0), 0);
 const sumField = (entries, field) => entries.reduce((total, entry) => total + (entry[field] || 0), 0);
-const latestOf = (entries) => entries.reduce((latest, entry) => (!latest || entry.date > latest.date ? entry : latest), null);
+const latestOf = (entries) => entries.reduce((latest, entry) => (!latest || (entry.date || '') > (latest.date || '') ? entry : latest), null);
 
 function businessProgress(slug, state = {}) {
   const profile = (state.businesses || businesses).find((item) => item.slug === slug);
@@ -161,9 +161,10 @@ function businessProgress(slug, state = {}) {
     : { employees: 0, costsCoveredPct: 0, reportedOn: null };
 }
 
-/** Program reports are monthly, so results are "as of" a month. */
+/** Latest observation date among the approved measures. */
 function asOfDate(state = {}) {
-  return formatDate(latestOf(reportEntries(state.report)).date, { month: 'long', year: 'numeric' });
+  const date = latestOf(resultEntries(state))?.date;
+  return date ? formatDate(date) : null;
 }
 
 /** Headline results for the home page, impact map and pillar pages. */
@@ -173,27 +174,34 @@ function getHeadlineResults(state = {}) {
   const peopleServed = sumField(byMetric('wash-stations', state), 'peopleServed');
   const employees = sumCounts(byMetric('local-employees', state));
 
+  const dated = (metric) => {
+    const date = latestOf(byMetric(metric, state))?.date;
+    return date ? formatDate(date) : null;
+  };
   return {
     asOf: asOfDate(state),
-    source: state.report?.source || RESULTS_SOURCE,
+    source: state.fieldResults?.source || (state.report ? state.report.source : 'From field entries approved by SR&C staff'),
     stats: [
       {
         pillar: 'education',
+        asOf: dated('children-in-school'),
         value: children,
         label: 'Children and youth kept in school this year',
         note: 'Through school-fee support, from nursery to Form 7.',
       },
       {
         pillar: 'basic-needs',
+        asOf: dated('wash-stations'),
         value: washStations,
         label: 'WASH stations built at members’ homes',
-        note: `Each with a water tank, toilet, shower and sink, serving ${peopleServed}+ people.`,
+        note: `Each with a water tank, toilet, shower and sink, serving ${peopleServed} people according to approved reports.`,
       },
       {
         pillar: 'job-creation',
+        asOf: dated('local-employees'),
         value: employees,
         label: 'Local employees',
-        note: 'All members of the Church, including many local priesthood leaders.',
+        note: 'Headcount from the latest approved report for each business.',
       },
     ],
   };
@@ -209,7 +217,7 @@ function describeResult(place, state = {}) {
   const total = sumCounts(entries);
   if (place.pillar === 'education') return `${total} children and youth kept in school this year`;
   const served = sumField(entries, 'peopleServed');
-  return `${total} WASH stations built${served ? `, serving ${served}+ people` : ''}`;
+  return `${total} WASH stations built${served ? `, serving ${served} people` : ''}`;
 }
 
 /** A place's image: its consent-approved photo if it has one, else its illustration. */

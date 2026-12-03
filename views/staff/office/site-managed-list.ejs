@@ -1,10 +1,10 @@
 <%- include('../partials/start') %>
 <a class="back-link" href="/office/website">Back to Website</a>
 <div class="page-head">
-  <div><h1><%= pageTitle %></h1><p class="muted"><%= kind === 'business' ? 'Manage public business descriptions and sourced progress figures.' : 'Publish complete program totals for a reporting month. Phone records are kept separate.' %></p></div>
+  <div><h1><%= pageTitle %></h1><p class="muted"><%= kind === 'business' ? 'Manage public business descriptions and sourced progress figures.' : 'Keep monthly program reports for staff reference. Public headlines use approved field entries.' %></p></div>
   <% if (can('content.edit')) { %><a class="btn btn-primary" href="/office/website/<%= collection %>/new">Add <%= kind === 'business' ? 'business' : 'report' %></a><% } %>
 </div>
-<% if (kind === 'results') { %><p class="notice">The newest published reporting month supplies the public totals. Reports are snapshots, so publishing a new month replaces the displayed totals rather than adding months together.</p><% } %>
+<% if (kind === 'results') { %><p class="notice">Public headline results are calculated from approved field entries. These manual reports do not override the public headlines.</p><% } %>
 <ul class="msg-list">
   <% items.forEach((item) => { %>
   <li><a class="msg-card site-card" href="<%= editPath(item.key) %>">

@@ -31,7 +31,7 @@
           </article>
         <% }) %>
       </div>
-      <p class="results-note"><%= results.source %>, as of <%= results.asOf %>.</p>
+      <p class="results-note"><%= results.source %>, <%= results.asOf ? `as of ${results.asOf}` : 'no approved entries yet' %>.</p>
     </div>
   </section>
 

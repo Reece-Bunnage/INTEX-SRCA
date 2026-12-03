@@ -1084,3 +1084,5 @@ form:has(#ph-child-yes:checked) .photo-edit__guardian, .photo-edit__guardian:has
   .office-sidebar, .office-menu, .staff-header, .office-nav, .uni-steps, .uni-sheet__actions, .site-note, .skip-link { display: none !important; }
   .uni-level:not(:has(input:checked)) { opacity: 0.45; }
 }
+/* Audit metadata can contain long lists of exported record IDs. */
+.audit-details pre { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: .75rem; }
