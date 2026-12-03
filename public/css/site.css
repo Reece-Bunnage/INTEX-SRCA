@@ -509,7 +509,8 @@ img {
 .results-strip {
   display: grid;
   grid-template-columns: repeat(3, 1fr) minmax(12rem, 0.8fr);
-  align-items: center;
+  /* Top-align so every big number starts on the same line. */
+  align-items: start;
   gap: 1.5rem 2rem;
   margin-top: 2rem;
   padding-block: 1.75rem;
