@@ -1,0 +1,16 @@
+<%- include('../partials/start') %>
+
+<h1>Enter your code</h1>
+<p>Open your authenticator app and enter the 6-digit code it shows for SR&amp;C Staff.</p>
+
+<%- include('../../partials/error-summary') %>
+
+<form method="post" action="/staff/sign-in/code" novalidate class="panel">
+  <%- include('../partials/field', { name: 'code', label: '6-digit code', inputmode: 'numeric', autocomplete: 'one-time-code', error: errors.code }) %>
+  <button class="btn btn-primary w-100" type="submit">Sign in</button>
+  <p class="muted mt-3 mb-0">Lost your phone or changed apps? Ask the office administrator to reset your two-step sign-in.</p>
+</form>
+
+<p class="mt-3"><a href="/staff/sign-in">Cancel and go back to sign-in</a></p>
+
+<%- include('../partials/end') %>

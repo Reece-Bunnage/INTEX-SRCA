@@ -24,7 +24,8 @@
     "helmet": "^8.3.0",
     "knex": "^3.3.0",
     "leaflet": "^1.9.4",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "qrcode": "^1.5.4"
   },
   "devDependencies": {
     "sharp": "^0.35.6"

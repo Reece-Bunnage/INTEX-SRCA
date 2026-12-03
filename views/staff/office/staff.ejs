@@ -7,7 +7,7 @@
   </div>
 </div>
 
-<%# TODO: Two-factor sign-in (MFA enrollment and resets) and emailed invitations. %>
+<%# TODO: Emailed invitations. %>
 <details class="panel"<%= locals.openForm ? ' open' : '' %>>
   <summary><strong>Add a staff member</strong></summary>
   <%- include('../../partials/error-summary') %>
@@ -36,6 +36,7 @@
         <span><%= person.roleLabel %><%= person.title ? ` · ${person.title}` : '' %></span>
         <span><%= person.email %></span>
         <span>Last sign-in: <%= person.lastSignIn ? fmt.when(person.lastSignIn) : 'never' %></span>
+        <span>Two-step sign-in: <%= !person.mfaEnabled ? 'off' : person.mfaSetUp ? 'on' : 'on, app not set up yet' %></span>
         <% if (person.role === 'field_worker') { %><span>Phone last contacted the office: <%= person.lastPhoneContact ? fmt.when(person.lastPhoneContact) : 'never' %></span><% } %>
       </div>
       <details class="mt-2"><summary>Change access</summary>
@@ -60,6 +61,19 @@
               <%- include('../partials/field', { name: 'password', id: `password-${person.id}`, label: 'Set a new password', type: 'password', autocomplete: 'new-password', error: (locals.passwordErrors || {})[person.id], hint: `At least ${minPassword} characters. Signs them out everywhere.` }) %>
               <button class="btn btn-sm btn-outline-primary" type="submit">Set password</button>
             </form>
+            <div class="mt-3">
+              <p class="mb-2"><strong>Two-step sign-in</strong> (a code from an authenticator app after the password or Google)</p>
+              <form method="post" action="/office/staff/<%= person.id %>/mfa" class="d-inline">
+                <input type="hidden" name="mfa" value="<%= person.mfaEnabled ? 'off' : 'on' %>">
+                <button class="btn btn-sm btn-outline-primary" type="submit"><%= person.mfaEnabled ? 'Turn off two-step sign-in' : 'Turn on two-step sign-in' %></button>
+              </form>
+              <% if (person.mfaEnabled && person.mfaSetUp) { %>
+                <form method="post" action="/office/staff/<%= person.id %>/mfa" class="d-inline">
+                  <input type="hidden" name="mfa" value="reset">
+                  <button class="btn btn-sm btn-outline-primary" type="submit">Reset (lost phone)</button>
+                </form>
+              <% } %>
+            </div>
           </div>
         </div>
       </details>

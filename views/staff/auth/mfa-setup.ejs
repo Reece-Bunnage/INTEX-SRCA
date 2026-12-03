@@ -1,0 +1,28 @@
+<%- include('../partials/start') %>
+
+<h1>Set up two-step sign-in</h1>
+<p>Your account needs a code from an authenticator app each time you sign in. Any authenticator app works, for example Google Authenticator, Microsoft Authenticator, Authy, 1Password or your phone’s password manager.</p>
+
+<%- include('../../partials/error-summary') %>
+
+<div class="panel">
+  <ol class="mfa-steps">
+    <li>
+      <p>Open your authenticator app, add an account, and scan this QR code.</p>
+      <div class="mfa-qr" role="img" aria-label="QR code for your authenticator app"><%- qrSvg %></div>
+      <p class="muted mb-1">Can’t scan it? Choose to enter a setup key instead, and type:</p>
+      <p class="mfa-key"><code><%= setupKey %></code></p>
+    </li>
+    <li>
+      <p>Enter the 6-digit code your app now shows for SR&amp;C Staff.</p>
+      <form method="post" action="/staff/sign-in/code" novalidate>
+        <%- include('../partials/field', { name: 'code', label: '6-digit code', inputmode: 'numeric', autocomplete: 'one-time-code', error: errors.code }) %>
+        <button class="btn btn-primary w-100" type="submit">Finish setup and sign in</button>
+      </form>
+    </li>
+  </ol>
+</div>
+
+<p class="mt-3"><a href="/staff/sign-in">Cancel and go back to sign-in</a></p>
+
+<%- include('../partials/end') %>

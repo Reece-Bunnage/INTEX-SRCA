@@ -15,6 +15,7 @@ const supporters = require('../data/supporters');
 const emailTemplates = require('../data/email-templates');
 const stories = require('../data/stories');
 const staff = require('../data/staff');
+const mfa = require('../data/mfa');
 const mock = require('../data/work-options');
 const { loadStaff, requireStaff } = require('../lib/staff-session');
 const { flashFromQuery } = require('../lib/staff-flash');
@@ -698,6 +699,14 @@ router.post('/office/staff/:id/password', requireStaff('staff.manage'), async (r
   if (problem) return renderStaff(req, res, { status: 422, passwordErrors: { [person.id]: problem } });
   await staff.setPassword(req.staffUser.id, person.id, password);
   done(res, '/office/staff', person.id === req.staffUser.id ? 'own-password-set' : 'password-set');
+});
+
+// Two-step sign-in: on, off, or reset (they set up their app again).
+router.post('/office/staff/:id/mfa', requireStaff('staff.manage'), async (req, res, next) => {
+  const action = ['on', 'off', 'reset'].includes(req.body.mfa) ? req.body.mfa : null;
+  if (!action) return next();
+  if (!await mfa.setMfa(req.staffUser.id, req.params.id, action)) return next();
+  done(res, '/office/staff', `mfa-${action}`);
 });
 
 // --------------------------------------------------------------- Exports

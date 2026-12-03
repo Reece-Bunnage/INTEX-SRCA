@@ -258,6 +258,176 @@ test('Google sign-in never creates an account and refuses anything that does not
   assert.equal(res.status, 422, 'no cookie from the start of sign-in');
 });
 
+// ------------------------------------------------------ Two-step sign-in
+
+const totp = require('../lib/totp');
+
+/** The secret behind the setup key a page shows ("ABCD EFGH ..."). */
+function secretFromPage(html) {
+  const key = html.match(/<p class="mfa-key"><code>([A-Z2-7 ]+)<\/code>/)[1].replace(/ /g, '');
+  let bits = 0;
+  let value = 0;
+  const bytes = [];
+  for (const char of key) {
+    value = (value << 5) | 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(char);
+    bits += 5;
+    if (bits >= 8) {
+      bytes.push((value >>> (bits - 8)) & 255);
+      bits -= 8;
+    }
+  }
+  return Buffer.from(bytes);
+}
+
+const turnOnMfa = (staffId) => query('UPDATE staff_user SET mfa_enabled = true WHERE staff_id = ?', [staffId]);
+const codeFor = (secret, stepsAhead = 0) => totp.currentCode(secret, Date.now() + stepsAhead * 30_000);
+
+/** Signs in with the password and sets up the app; returns { secret, cookie } once signed in. */
+async function setUpMfa(email) {
+  const first = await signIn(email);
+  const pending = cookieFrom(first);
+  const secret = secretFromPage(await (await get('/staff/sign-in/code', pending)).text());
+  const res = await post('/staff/sign-in/code', { code: codeFor(secret) }, pending);
+  assert.equal(res.status, 303);
+  return { secret, cookie: cookieFrom(res) };
+}
+
+test('authenticator codes follow RFC 6238, and each code works once', () => {
+  const secret = Buffer.from('12345678901234567890');
+  for (const [seconds, code] of [[59, '287082'], [1111111109, '081804'], [1234567890, '005924'], [2000000000, '279037']]) {
+    assert.equal(totp.currentCode(secret, seconds * 1000), code);
+  }
+  const now = 1234567890 * 1000;
+  const step = totp.currentStep(now);
+  assert.equal(totp.verify(secret, '005924', 0, now), step);
+  assert.equal(totp.verify(secret, '005 924', 0, now), step, 'spaces are fine');
+  assert.equal(totp.verify(secret, '005924', step, now), null, 'already used');
+  assert.equal(totp.verify(secret, totp.currentCode(secret, now + 30_000), step, now), step + 1, 'one step of clock drift');
+  assert.equal(totp.verify(secret, totp.currentCode(secret, now + 90_000), 0, now), null, 'too far off');
+  const encrypted = totp.encryptSecret(secret, 7);
+  assert.ok(!encrypted.includes(totp.base32(secret)));
+  assert.deepEqual(totp.decryptSecret(encrypted, 7), secret);
+  assert.throws(() => totp.decryptSecret(encrypted, 8), 'bound to the staff member');
+  assert.match(totp.otpauthUrl(secret, 'a@b.org'), /^otpauth:\/\/totp\/SR%26C%20Staff%3Aa%40b\.org\?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=SR%26C\+Staff/);
+});
+
+test('with two-step sign-in on, a password opens only the setup page; the first code finishes setup', async () => {
+  await turnOnMfa(2);
+  const first = await signIn('daniel.m@example.org');
+  assert.equal(first.status, 303);
+  assert.equal(first.headers.get('location'), '/staff/sign-in/code');
+  assert.ok(!first.headers.getSetCookie().some((c) => c.startsWith('srca_session=')), 'no session yet');
+  const pending = cookieFrom(first);
+  assert.match(first.headers.get('set-cookie'), /srca_pending=.+; Path=\/staff\/sign-in; HttpOnly/);
+  assert.equal((await get('/office', pending)).status, 303, 'the pending cookie is not a session');
+
+  let page = await (await get('/staff/sign-in/code', pending)).text();
+  assert.match(page, /Set up two-step sign-in/);
+  assert.match(page, /class="mfa-qr"[^>]*><svg[^>]*viewBox/);
+  const secret = secretFromPage(page);
+  assert.deepEqual(secretFromPage(await (await get('/staff/sign-in/code', pending)).text()), secret, 'reloading keeps the same QR code');
+  const [row] = await query('SELECT secret_encrypted, confirmed_at FROM staff_mfa WHERE staff_id = 2');
+  assert.match(row.secret_encrypted, /^v1\./);
+  assert.ok(!row.secret_encrypted.includes(totp.base32(secret)), 'stored encrypted');
+  assert.equal(row.confirmed_at, null);
+
+  let res = await post('/staff/sign-in/code', { code: '' }, pending);
+  assert.equal(res.status, 422);
+  assert.match(await res.text(), /Enter the 6-digit code/);
+  res = await post('/staff/sign-in/code', { code: codeFor(secret, 3) }, pending);
+  assert.equal(res.status, 422);
+  page = await res.text();
+  assert.match(page, /That code didn’t work/);
+  assert.match(page, /Set up two-step sign-in/, 'still on setup');
+
+  res = await post('/staff/sign-in/code', { code: codeFor(secret) }, pending);
+  assert.equal(res.status, 303);
+  assert.equal(res.headers.get('location'), '/office?done=signed-in');
+  assert.match(res.headers.getSetCookie().join('\n'), /srca_pending=;/, 'pending cookie cleared');
+  assert.equal((await get('/office', cookieFrom(res))).status, 200);
+  assert.ok((await query('SELECT confirmed_at FROM staff_mfa WHERE staff_id = 2'))[0].confirmed_at);
+  assert.equal((await query("SELECT count(*)::int AS n FROM audit_event WHERE action = 'mfa' AND record_id = 2"))[0].n, 1);
+});
+
+test('after setup, every sign-in needs a fresh code, with a password or with Google', async (t) => {
+  await turnOnMfa(2);
+  const { secret } = await setUpMfa('daniel.m@example.org');
+  const usedCode = codeFor(secret);
+
+  const first = await signIn('daniel.m@example.org', PASSWORD);
+  const pending = cookieFrom(first);
+  const page = await (await get('/staff/sign-in/code', pending)).text();
+  assert.match(page, /Enter your code/);
+  assert.doesNotMatch(page, /mfa-qr|mfa-key/, 'no QR code or key once set up');
+  let res = await post('/staff/sign-in/code', { code: usedCode }, pending);
+  assert.equal(res.status, 422, 'a code works only once');
+  res = await post('/staff/sign-in/code', { code: codeFor(secret, 1) }, pending);
+  assert.equal(res.status, 303);
+  assert.equal(res.headers.get('location'), '/office?done=signed-in');
+
+  const google = fakeGoogle(t, { email: 'daniel.m@example.org' });
+  res = await google.roundTrip({ next: '/office/inquiries' });
+  assert.equal(res.status, 303);
+  assert.equal(res.headers.get('location'), '/staff/sign-in/code');
+  assert.ok(!res.headers.getSetCookie().some((c) => c.startsWith('srca_session=')), 'Google alone is not enough');
+});
+
+test('the code page needs a genuine, unexpired pending cookie', async () => {
+  await turnOnMfa(1);
+  let res = await get('/staff/sign-in/code');
+  assert.equal(res.status, 303);
+  assert.equal(res.headers.get('location'), '/staff/sign-in');
+
+  const pending = cookieFrom(await signIn('grace.t@example.org'));
+  const [payload, mac] = pending.slice('srca_pending='.length).split('.');
+  const forged = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(payload, 'base64url')), s: 2 })).toString('base64url');
+  res = await get('/staff/sign-in/code', `srca_pending=${forged}.${mac}`);
+  assert.equal(res.headers.get('location'), '/staff/sign-in', 'changing the staff id breaks the signature');
+  res = await post('/staff/sign-in/code', { code: '123456' }, `srca_pending=${forged}.${mac}`);
+  assert.equal(res.headers.get('location'), '/staff/sign-in');
+
+  // Turned off meanwhile: the pending cookie stops working.
+  await query('UPDATE staff_user SET mfa_enabled = false WHERE staff_id = 1');
+  res = await get('/staff/sign-in/code', pending);
+  assert.equal(res.headers.get('location'), '/staff/sign-in');
+});
+
+test('administrators turn two-step sign-in on, reset it and turn it off on the staff page', async () => {
+  const admin = await signInAs('admin');
+  let res = await post('/office/staff/2/mfa', { mfa: 'on' }, admin);
+  assert.equal(res.status, 303);
+  assert.match(res.headers.get('location'), /^\/office\/staff\?done=mfa-on/);
+  assert.match(await (await get('/office/staff', admin)).text(), /Two-step sign-in: on, app not set up yet/);
+  assert.equal((await post('/office/staff/2/mfa', { mfa: 'on' }, await signInAs('editor'))).status, 403, 'admins only');
+  assert.equal((await post('/office/staff/2/mfa', { mfa: 'sideways' }, admin)).status, 404);
+
+  await setUpMfa('daniel.m@example.org');
+  let html = await (await get('/office/staff', admin)).text();
+  assert.match(html, /Two-step sign-in: on</);
+  assert.match(html, /Reset \(lost phone\)/);
+
+  await post('/office/staff/2/mfa', { mfa: 'reset' }, admin);
+  assert.equal((await query('SELECT count(*)::int AS n FROM staff_mfa WHERE staff_id = 2'))[0].n, 0);
+  res = await get('/staff/sign-in/code', cookieFrom(await signIn('daniel.m@example.org')));
+  assert.match(await res.text(), /Set up two-step sign-in/, 'reset means setting the app up again');
+
+  await post('/office/staff/2/mfa', { mfa: 'off' }, admin);
+  res = await signIn('daniel.m@example.org');
+  assert.equal(res.headers.get('location'), '/office?done=signed-in', 'off: straight in');
+  const actions = await query("SELECT summary FROM audit_event WHERE action = 'mfa' AND record_id = 2 ORDER BY audit_event_id");
+  assert.deepEqual(actions.map((row) => row.summary.split(' ').slice(0, 2).join(' ')), ['Turned on', 'Set up', 'Reset two-step', 'Turned off']);
+});
+
+test('five wrong codes lock that account for a while', async () => {
+  await turnOnMfa(3);
+  const { secret } = await setUpMfa('esther.l@example.org');
+  const pending = cookieFrom(await signIn('esther.l@example.org'));
+  for (let i = 0; i < 5; i += 1) assert.equal((await post('/staff/sign-in/code', { code: codeFor(secret, 5) }, pending)).status, 422);
+  const res = await post('/staff/sign-in/code', { code: codeFor(secret, 1) }, pending);
+  assert.equal(res.status, 422);
+  assert.match(await res.text(), /Too many wrong codes/);
+});
+
 // ------------------------------------------------------------ Permissions
 
 test('permission matrix: admin-only staff and exports; viewers read only; evidence for checkers', () => {
@@ -667,7 +837,8 @@ test('admins add staff with a password, and never remove the last administrator'
   assert.match(hash, /^scrypt\$/, 'only a hash is stored');
 
   const staffPage = await (await get('/office/staff', admin)).text();
-  assert.doesNotMatch(staffPage, /two-step|recovery codes|reset-mfa/i);
+  assert.match(staffPage, /Two-step sign-in: off/);
+  assert.doesNotMatch(staffPage, /recovery codes|reset-mfa/i, 'no leftovers from the old prototype');
   assert.equal((await post('/office/staff/4/reset-mfa', {}, admin)).status, 404);
   const staffCsv = await (await get('/office/exports/staff.csv', admin)).text();
   assert.doesNotMatch(staffCsv, /two-step|scrypt/i);

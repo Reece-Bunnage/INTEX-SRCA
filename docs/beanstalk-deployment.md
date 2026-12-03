@@ -27,6 +27,10 @@ key of the Secrets Manager secret `srca/google-oauth`, injected through
 instance role `srca-beanstalk-instance-role` may read it through the inline
 policy `ReadSrcaGoogleOAuthSecret`.
 
+Two-step sign-in reads `MFA_ENCRYPTION_KEY` from the `encryption_key` key of
+the secret `srca/mfa` (inline policy `ReadSrcaMfaKey` on the same role). Local
+`.env` files must use the same key, because they share the AWS database.
+
 Configure HTTPS before staff sign-in is available publicly. Verify the app can
 connect to Aurora and that inquiry submissions and staff access work after
 deployment. `/health` checks only whether the web process responds; it does

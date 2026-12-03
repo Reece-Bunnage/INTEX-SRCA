@@ -28,7 +28,7 @@ process only; the load balancer redirects HTTP to HTTPS. The workflow does not
 run SQL migrations. See [deployment notes](docs/beanstalk-deployment.md) for
 configuration and operational details.
 
-Withdrawal requests and some consent workflows remain demos; staff two-factor sign-in has not been implemented. The running
+Withdrawal requests and some consent workflows remain demos. The running
 Beanstalk environment and load balancer can incur AWS charges.
 
 ## Getting started
@@ -65,6 +65,23 @@ the client secret in AWS Secrets Manager like the database password. While
 the consent screen is in *Testing*, only the test users listed there can
 sign in with Google.
 
+### Two-step sign-in (MFA)
+
+An administrator turns two-step sign-in on for a staff member under **Staff
+accounts**. At their next sign-in (password or Google) they scan a QR code
+with any authenticator app (Google or Microsoft Authenticator, Authy,
+1Password, Apple Passwords and others), or type the setup key shown under it,
+and enter the first code. After that, every sign-in needs a code from the
+app. **Reset (lost phone)** makes them set the app up again; turning it off
+removes the secret. Accounts without it, such as the grading and test
+accounts, sign in with just a password.
+
+Codes are standard TOTP (RFC 6238); each works once, and five wrong codes lock
+the account for 15 minutes. Secrets are stored in `staff_mfa` encrypted with
+`MFA_ENCRYPTION_KEY` (base64, 32 bytes). Local runs and Beanstalk share the
+AWS database, so they must use the same key: it is in Secrets Manager as
+`srca/mfa` (key `encryption_key`). Needs `sql/migrations/009_staff_mfa.sql`.
+
 ## Database
 
 The site uses the AWS Aurora PostgreSQL database `srca_db`, connecting as
@@ -76,7 +93,7 @@ is a snapshot of its tables and of what `srca_app` may do.
 | Area | Tables | Code |
 | --- | --- | --- |
 | Public inquiry form | `contact`, `organization`, `inquiry`, `inquiry_pillar`, `inquiry_support` | `data/inquiries.js` |
-| Staff accounts and sign-in | `staff_user`, `staff_role`, `staff_work_assignment`, `staff_session` | `data/staff.js`, `lib/staff-session.js` |
+| Staff accounts and sign-in | `staff_user`, `staff_role`, `staff_work_assignment`, `staff_session`, `staff_mfa` (migration 009) | `data/staff.js`, `data/mfa.js`, `lib/staff-session.js` |
 | Forms inbox and contacts | the inquiry tables plus `inquiry_note`, `inquiry_journey_event` | `data/supporters.js` |
 | Office history lines | `audit_event` | `data/audit.js` |
 | Website editor drafts | `site_page_revision` | `data/site-pages.js` |

@@ -4,7 +4,7 @@
  * Passwords are stored only as scrypt hashes (lib/staff-password.js). Every
  * function returns plain objects in the shape the office views use:
  *   { id, name, email, role, roleLabel, title, active, assignedKinds,
- *     lastSignIn, lastPhoneContact, createdAt }
+ *     lastSignIn, lastPhoneContact, createdAt, mfaEnabled, mfaSetUp }
  *
  * The in-memory withdrawal requests look staff up
  * synchronously, so this module also keeps a small directory of names,
@@ -34,12 +34,17 @@ function toStaff(row, kinds = []) {
     createdAt: row.created_at,
     lastSignIn: row.last_sign_in_at,
     lastPhoneContact: row.last_phone_contact_at,
+    // Two-step sign-in: required at sign-in, and whether their app is set up.
+    mfaEnabled: row.mfa_enabled,
+    mfaSetUp: Boolean(row.mfa_confirmed_at),
   };
 }
 
 const baseQuery = (knex = db) => knex('staff_user as s')
   .join('staff_role as r', 'r.role_id', 's.role_id')
-  .select('s.staff_id', 's.name', 's.email', 's.title', 's.active', 's.created_at', 's.last_sign_in_at', 's.last_phone_contact_at', 'r.role_name');
+  .leftJoin('staff_mfa as m', 'm.staff_id', 's.staff_id')
+  .select('s.staff_id', 's.name', 's.email', 's.title', 's.active', 's.created_at', 's.last_sign_in_at', 's.last_phone_contact_at', 'r.role_name',
+    's.mfa_enabled', 'm.confirmed_at as mfa_confirmed_at');
 
 async function kindsFor(ids, knex = db) {
   const rows = ids.length ? await knex('staff_work_assignment').whereIn('staff_id', ids).select('staff_id', 'entry_type') : [];
