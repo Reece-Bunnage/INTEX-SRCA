@@ -79,17 +79,27 @@ router.get('/office', requireStaff('office.use'), async (req, res) => {
   });
 });
 
-// ------------------------------------------------- Reports to check
+// ------------------------------------------------- Check reports
 
+// Opening the page goes straight to the oldest report waiting, so staff check
+// one at a time. When none are waiting it says "All done". Reports already
+// checked are on one list (?view=checked) instead of tabs.
 router.get('/office/checks', requireStaff('records.view'), (req, res) => {
-  const tab = req.query.tab === 'changes' ? 'changes' : req.query.tab === 'accepted' ? 'accepted' : 'to-check';
-  const status = { 'to-check': 'submitted', changes: 'changes_requested', accepted: 'accepted' }[tab];
-  page(res, 'checks', {
-    pageTitle: 'Reports to check',
-    tab,
-    records: demo.listRecords({ status }),
-    counts: { toCheck: demo.listRecords({ status: 'submitted' }).length, changes: demo.listRecords({ status: 'changes_requested' }).length },
-  });
+  const waiting = demo.listRecords({ status: 'submitted' });
+  if (req.query.view === 'checked') {
+    return page(res, 'checks', {
+      pageTitle: 'Reports you already checked',
+      view: 'checked',
+      sentBack: demo.listRecords({ status: 'changes_requested' }),
+      approved: demo.listRecords({ status: 'accepted' }),
+      waitingCount: waiting.length,
+    });
+  }
+  if (waiting.length) {
+    const doneKey = typeof req.query.done === 'string' ? `?done=${encodeURIComponent(req.query.done)}` : '';
+    return res.redirect(303, `/office/checks/${waiting[0].id}${doneKey}`);
+  }
+  return page(res, 'checks', { pageTitle: 'Check reports', view: 'all-done' });
 });
 
 function renderCheck(req, res, record, extra = {}) {
@@ -98,7 +108,12 @@ function renderCheck(req, res, record, extra = {}) {
   page(res, 'check', {
     pageTitle: record.title,
     record,
-    queuePosition: position >= 0 ? { index: position + 1, total: queue.length } : null,
+    queuePosition: position >= 0 ? {
+      index: position + 1,
+      total: queue.length,
+      prevId: position > 0 ? queue[position - 1].id : null,
+      nextId: position < queue.length - 1 ? queue[position + 1].id : null,
+    } : null,
     showEvidence: can(req.staffUser, 'records.evidence'),
     canReview: can(req.staffUser, 'records.review'),
     ...extra,

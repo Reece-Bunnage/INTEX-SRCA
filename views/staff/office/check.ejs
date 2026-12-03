@@ -1,27 +1,114 @@
 <%- include('../partials/start') %>
 <%
+  // One report at a time: big photos, a one-line summary, then two buttons
+  // (Approve / Needs fixing). Rarely used tools are under "More options".
   const d = record.details;
-  const labels = { student: 'Student', school: 'School', amount: 'Amount paid', currency: 'Currency', paidFor: 'For', household: 'Family or household', stage: 'Stage', peopleServed: 'People who will use it', needs: 'Needs', business: 'Business', employees: 'People working there', sales: 'Sales this month', salesCurrency: 'Sales currency', notes: 'Notes' };
+  const labels = { student: 'Student', school: 'School', amount: 'Amount paid', currency: 'Money type', paidFor: 'For', household: 'Family', stage: 'Stage', peopleServed: 'People who will use it', needs: 'Needs', business: 'Business', employees: 'People working there', sales: 'Sales this month', salesCurrency: 'Money type', notes: 'Notes' };
   const show = (value) => (Array.isArray(value) ? value.join(', ') : value);
   const editable = Object.keys(d).filter((key) => typeof d[key] !== 'object');
+  const workerName = record.worker ? record.worker.name : 'the worker';
+
+  // A plain sentence that says what the report is about.
+  const summary = {
+    school_payment: () => `Paid ${d.amount} ${d.currency || ''} to ${d.school} for ${d.student}${d.paidFor ? ` (${d.paidFor})` : ''}.`,
+    water_station: () => `${d.stage || 'Water station work'} for the ${String(d.household || 'family').replace(/^Family/, 'family')}.${d.peopleServed ? ` ${d.peopleServed} people will use it.` : ''}`,
+    home_visit: () => `Visited the ${String(d.household || 'family').replace(/^Family/, 'family')}.${show(d.needs) ? ` They need: ${show(d.needs)}.` : ''}`,
+    business_update: () => `${d.business}: ${d.employees} people working${d.sales ? `, sales this month ${d.sales} ${d.currency || d.salesCurrency || ''}` : ''}.`,
+  }[record.kind];
+  const summaryText = summary ? summary().replace(/\s+\./g, '.').replace(/\s{2,}/g, ' ').replace(/\.{2,}/g, '.') : record.title;
+  const missingPhotos = Math.max(0, (record.photosExpected || 0) - (record.photosReceived || 0));
+  const hasConflict = record.openConflicts.length > 0;
 %>
 
-<a class="back-link" href="/office/checks"><%- include('../../partials/icon', { iconName: 'back', size: 22 }) %> Reports to check</a>
-
-<div class="page-head">
-  <div>
-    <% if (queuePosition) { %><p class="step-label mb-1">Report <%= queuePosition.index %> of <%= queuePosition.total %> to check</p><% } %>
-    <h1><%= record.title %></h1>
-    <p class="muted">By <%= record.worker ? record.worker.name : 'Unknown' %> · work done <%= fmt.day(record.occurredOn) %> · sent <%= fmt.when(record.sentAt) %> · version <%= record.version %></p>
-  </div>
-  <%- include('../partials/status', { tone: record.statusTone, label: record.statusLabel }) %>
+<div class="check-head">
+  <% if (queuePosition) { %>
+    <nav class="check-nav" aria-label="Move between reports">
+      <% if (queuePosition.prevId) { %>
+        <a class="check-nav__arrow" href="/office/checks/<%= queuePosition.prevId %>" aria-label="Previous report"><%- include('../../partials/icon', { iconName: 'back', size: 24 }) %></a>
+      <% } else { %>
+        <span class="check-nav__arrow is-off" aria-hidden="true"><%- include('../../partials/icon', { iconName: 'back', size: 24 }) %></span>
+      <% } %>
+      <p class="check-step">Report <%= queuePosition.index %> of <%= queuePosition.total %></p>
+      <% if (queuePosition.nextId) { %>
+        <a class="check-nav__arrow" href="/office/checks/<%= queuePosition.nextId %>" aria-label="Next report"><%- include('../../partials/icon', { iconName: 'arrow', size: 24 }) %></a>
+      <% } else { %>
+        <span class="check-nav__arrow is-off" aria-hidden="true"><%- include('../../partials/icon', { iconName: 'arrow', size: 24 }) %></span>
+      <% } %>
+    </nav>
+  <% } %>
+  <h1><%= record.title %></h1>
 </div>
 
-<% if (record.openConflicts.length) { %>
+<% if (hasConflict) { %>
+  <div class="notice notice--warning"><%- include('../../partials/icon', { iconName: 'alert', size: 22 }) %><p>This report was changed in two places. Open <strong>More options</strong> below to choose which copy to keep.</p></div>
+<% } %>
+
+<div class="check-layout">
+  <section class="check-photos" aria-labelledby="photos-title">
+    <h2 id="photos-title" class="visually-hidden">Photos</h2>
+    <% if (!showEvidence) { %>
+      <p class="check-locked"><%- include('../../partials/icon', { iconName: 'lock', size: 20 }) %> Receipts and photos are only shown to staff who check reports.</p>
+    <% } else { %>
+      <% if (record.photos.length) { %>
+        <div class="check-photos__grid">
+          <% record.photos.forEach((photo, i) => { %>
+            <figure>
+              <img src="<%= photo.src %>" alt="<%= photo.kind === 'receipt' ? 'Receipt photo' : `Photo ${i + 1}` %> sent by <%= workerName %>">
+              <figcaption>
+                <strong><%= photo.kind === 'receipt' ? 'Receipt (private)' : `Photo ${i + 1}` %></strong>
+                <% if (photo.kind === 'photo') { %>
+                  <% if (!photo.showsPerson) { %> · No people in it.
+                  <% } else if (photo.consentGiven) { %> · Shows <%= photo.subjectIsChild ? 'a child' : 'a person' %>. <%= photo.consentBy %> said yes.<% if (photo.subjectIsChild) { %> Never shown on the website.<% } %>
+                  <% } else { %> · Shows a person. <strong>No permission: keep it private.</strong><% } %>
+                <% } %>
+              </figcaption>
+            </figure>
+          <% }) %>
+        </div>
+      <% } else if (!record.photosExpected) { %>
+        <p class="check-locked">No photos with this report.</p>
+      <% } %>
+      <% if (missingPhotos) { %>
+        <div class="notice notice--offline"><%- include('../../partials/icon', { iconName: 'image', size: 22 }) %><p><%= missingPhotos === 1 ? '1 more photo is' : `${missingPhotos} more photos are` %> still on the worker’s phone. It will arrive when the phone has internet.</p></div>
+      <% } %>
+    <% } %>
+  </section>
+
+  <div class="check-side">
+    <section class="check-summary" aria-label="Summary">
+      <p class="check-summary__text"><%= summaryText %></p>
+      <p class="check-summary__meta">Sent by <strong><%= workerName %></strong> · Work done <%= fmt.day(record.occurredOn) %><% if (record.community) { %> · <%= record.community %><% } %></p>
+      <% if (d.notes) { %><p class="check-summary__notes">“<%= d.notes %>”</p><% } %>
+    </section>
+
+    <% if (canReview && record.status === 'submitted') { %>
+      <section class="check-decide" aria-label="Your decision">
+        <form method="post" action="/office/checks/<%= record.id %>/accept">
+          <button class="check-btn check-btn--approve" type="submit"><%- include('../../partials/icon', { iconName: 'checkCircle', size: 26 }) %> Approve</button>
+        </form>
+        <details class="check-fix"<%= errors.note ? ' open' : '' %>>
+          <summary class="check-btn check-btn--fix"><%- include('../../partials/icon', { iconName: 'edit', size: 24 }) %> Needs fixing</summary>
+          <form method="post" action="/office/checks/<%= record.id %>/request-change" novalidate>
+            <%- include('../partials/field', { name: 'note', label: 'What needs fixing?', hint: 'The worker will read exactly what you write.', multiline: true, rows: 3, maxlength: 1000, value: values.note, error: errors.note }) %>
+            <button class="btn btn-primary w-100" type="submit">Send back to the worker</button>
+          </form>
+        </details>
+      </section>
+    <% } else if (record.status === 'changes_requested') { %>
+      <div class="notice notice--warning"><%- include('../../partials/icon', { iconName: 'edit', size: 22 }) %><div><p class="notice__title">Sent back to the worker<%= record.reviewer ? ` by ${record.reviewer.name}` : '' %></p><p>“<%= record.reviewNote %>”</p></div></div>
+    <% } else if (record.status === 'accepted') { %>
+      <div class="notice notice--success"><%- include('../../partials/icon', { iconName: 'checkCircle', size: 22 }) %><p>Approved<%= record.reviewer ? ` by ${record.reviewer.name}` : '' %> on <%= fmt.when(record.reviewedAt) %>.</p></div>
+    <% } %>
+  </div>
+</div>
+
+<details class="check-more"<%= hasConflict ? ' open' : '' %>>
+  <summary>More options</summary>
+
   <% record.openConflicts.forEach((conflict) => { %>
-    <section class="panel" aria-labelledby="conflict-<%= conflict.id %>">
-      <h2 id="conflict-<%= conflict.id %>" class="mt-0">Two copies of this record</h2>
-      <p>The worker changed version <%= conflict.baseVersion %> on their phone, but the office had already changed it (now version <%= conflict.serverVersion %>). Both copies are kept. Choose which to keep.</p>
+    <section class="check-more__part" aria-labelledby="conflict-<%= conflict.id %>">
+      <h2 id="conflict-<%= conflict.id %>">Two copies of this record</h2>
+      <p>The worker changed this report on their phone after the office had already changed it. Both copies are kept. Choose which one to keep.</p>
       <div class="compare">
         <% [['Office copy', conflict.officeCopy, 'building'], ['Phone copy', conflict.phoneCopy, 'phone']].forEach(([title, copy, iconName]) => { %>
           <div class="panel mb-0">
@@ -32,7 +119,7 @@
                 <dt><%= labels[key] || key %></dt><dd><%= show(value) || '—' %><% if (differs) { %> <strong>(different)</strong><% } %></dd>
               <% }) %>
               <dt>Date</dt><dd><%= fmt.day(copy.occurredOn) %></dd>
-              <dt>Community</dt><dd><%= copy.community || '—' %></dd>
+              <dt>Place</dt><dd><%= copy.community || '—' %></dd>
             </dl>
           </div>
         <% }) %>
@@ -45,95 +132,41 @@
       <% } %>
     </section>
   <% }) %>
-<% } %>
 
-<div class="layout-2col">
-  <div>
-    <section class="panel">
-      <h2 class="mt-0">Details</h2>
-      <dl class="facts">
-        <dt>Type</dt><dd><%= record.kindLabel %></dd>
-        <% Object.entries(d).forEach(([key, value]) => { %>
-          <% if (value !== '' && value !== null && !(Array.isArray(value) && !value.length)) { %><dt><%= labels[key] || key %></dt><dd><%= show(value) %></dd><% } %>
+  <section class="check-more__part" aria-labelledby="all-details">
+    <h2 id="all-details">All details</h2>
+    <dl class="facts">
+      <dt>Type</dt><dd><%= record.kindLabel %></dd>
+      <% Object.entries(d).forEach(([key, value]) => { %>
+        <% if (value !== '' && value !== null && !(Array.isArray(value) && !value.length)) { %><dt><%= labels[key] || key %></dt><dd><%= show(value) %></dd><% } %>
+      <% }) %>
+      <dt>Date of work</dt><dd><%= fmt.day(record.occurredOn) %></dd>
+      <dt>Place</dt><dd><%= record.community || '—' %></dd>
+      <dt>Sent</dt><dd><%= fmt.when(record.sentAt) %></dd>
+    </dl>
+  </section>
+
+  <% if (canReview && editable.length) { %>
+    <section class="check-more__part" aria-labelledby="fix-title">
+      <h2 id="fix-title">Fix a small mistake yourself</h2>
+      <p class="muted">Use this for small fixes, like a spelling mistake, instead of sending the report back.</p>
+      <form method="post" action="/office/checks/<%= record.id %>/correct">
+        <% editable.forEach((key) => { %>
+          <%- include('../partials/field', { name: `d_${key}`, id: `c-${key}`, label: labels[key] || key, value: d[key] }) %>
         <% }) %>
-        <dt>Date of work</dt><dd><%= fmt.day(record.occurredOn) %></dd>
-        <dt>Community</dt><dd><%= record.community || '—' %></dd>
-        <dt>Location</dt><dd><%= record.location ? `${record.location.lat}, ${record.location.lon} (about ${Math.round(record.location.accuracy || 0)} m)` : 'Not recorded' %></dd>
-      </dl>
+        <button class="btn btn-outline-primary" type="submit">Save fix</button>
+      </form>
     </section>
+  <% } %>
 
-    <section class="panel">
-      <h2 class="mt-0">Evidence</h2>
-      <% if (!showEvidence) { %>
-        <p><%- include('../../partials/icon', { iconName: 'lock', size: 20 }) %> Receipts and photos are only shown to staff who check reports.</p>
-      <% } else { %>
-        <% if (record.photosExpected > record.photosReceived) { %>
-          <div class="notice notice--offline"><%- include('../../partials/icon', { iconName: 'image', size: 22 }) %><p><%= record.photosReceived %> of <%= record.photosExpected %> photos received. The rest are still on the worker’s phone and will arrive when it connects.</p></div>
-        <% } %>
-        <% if (record.photos.length) { %>
-          <div class="evidence">
-            <% record.photos.forEach((photo, i) => { %>
-              <figure>
-                <img src="<%= photo.src %>" alt="<%= photo.kind === 'receipt' ? 'Receipt photo' : `Photo ${i + 1}` %> sent by <%= record.worker ? record.worker.name : 'the worker' %>">
-                <figcaption>
-                  <strong><%= photo.kind === 'receipt' ? 'Receipt (private)' : `Photo ${i + 1}` %></strong>
-                  <% if (photo.kind === 'photo') { %><br>
-                    <% if (!photo.showsPerson) { %>No people shown.
-                    <% } else if (photo.consentGiven) { %>Shows <%= photo.subjectIsChild ? 'a child' : 'a person' %>. Agreement from <%= photo.consentBy %>.<% if (photo.subjectIsChild) { %> Never used publicly.<% } %>
-                    <% } else { %>Shows a person. <strong>No agreement: private to the office.</strong><% } %>
-                  <% } %>
-                </figcaption>
-              </figure>
-            <% }) %>
-          </div>
-        <% } else if (!record.photosExpected) { %>
-          <p>No photos with this record.</p>
-        <% } %>
-      <% } %>
+  <% if (record.history.length) { %>
+    <section class="check-more__part" aria-labelledby="history-title">
+      <h2 id="history-title">What has happened</h2>
+      <ul class="timeline"><% record.history.forEach((entry) => { %><li><%= entry.authorName %>: <%= entry.summary %><time datetime="<%= entry.createdAt %>"><%= fmt.when(entry.createdAt) %></time></li><% }) %></ul>
     </section>
-  </div>
+  <% } %>
+</details>
 
-  <div>
-    <% if (canReview && record.status === 'submitted') { %>
-      <section class="panel">
-        <h2 class="mt-0">Your decision</h2>
-        <form method="post" action="/office/checks/<%= record.id %>/accept">
-          <button class="btn btn-primary w-100" type="submit"><%- include('../../partials/icon', { iconName: 'checkCircle', size: 22 }) %> Accept record</button>
-        </form>
-        <hr>
-        <%- include('../../partials/error-summary') %>
-        <form method="post" action="/office/checks/<%= record.id %>/request-change" novalidate>
-          <%- include('../partials/field', { name: 'note', label: 'Ask for a change', hint: 'The worker sees exactly what you write. Say what to fix, in plain words.', multiline: true, rows: 4, maxlength: 1000, value: values.note, error: errors.note }) %>
-          <button class="btn btn-outline-primary w-100" type="submit"><%- include('../../partials/icon', { iconName: 'edit', size: 22 }) %> Ask for a change</button>
-        </form>
-      </section>
-    <% } else if (record.status === 'changes_requested') { %>
-      <div class="notice notice--warning"><%- include('../../partials/icon', { iconName: 'edit', size: 22 }) %><div><p class="notice__title">Change requested<%= record.reviewer ? ` by ${record.reviewer.name}` : '' %></p><p>“<%= record.reviewNote %>”</p></div></div>
-    <% } else if (record.status === 'accepted') { %>
-      <div class="notice notice--success"><%- include('../../partials/icon', { iconName: 'checkCircle', size: 22 }) %><p>Accepted<%= record.reviewer ? ` by ${record.reviewer.name}` : '' %> on <%= fmt.when(record.reviewedAt) %>.</p></div>
-    <% } %>
-
-    <% if (canReview && editable.length) { %>
-      <details class="panel">
-        <summary><strong>Correct details</strong> (office)</summary>
-        <p class="muted mt-2">For small fixes the office can make itself. This creates a new version. If the worker is changing the same record on their phone, both copies are kept for comparison.</p>
-        <form method="post" action="/office/checks/<%= record.id %>/correct">
-          <% editable.forEach((key) => { %>
-            <%- include('../partials/field', { name: `d_${key}`, id: `c-${key}`, label: labels[key] || key, value: d[key] }) %>
-          <% }) %>
-          <button class="btn btn-outline-primary w-100" type="submit">Save correction</button>
-        </form>
-      </details>
-    <% } %>
-
-    <section class="panel">
-      <h2 class="mt-0">History</h2>
-      <% if (record.history.length) { %>
-        <ul class="timeline"><% record.history.forEach((entry) => { %><li><%= entry.authorName %>: <%= entry.summary %><time datetime="<%= entry.createdAt %>"><%= fmt.when(entry.createdAt) %></time></li><% }) %></ul>
-      <% } else { %><p class="muted">Sent <%= fmt.when(record.sentAt) %>. No other changes during this demo.</p><% } %>
-      <p class="muted">Worker’s phone last contacted the office: <%= record.worker && record.worker.lastPhoneContact ? fmt.when(record.worker.lastPhoneContact) : 'unknown' %>. The office can’t see records still on a phone.</p>
-    </section>
-  </div>
-</div>
+<p class="check-footer-link"><a href="/office/checks?view=checked">See reports you already checked</a></p>
 
 <%- include('../partials/end') %>
