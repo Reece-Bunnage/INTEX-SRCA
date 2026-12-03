@@ -321,6 +321,7 @@ legend { font-size: 1.125rem; font-weight: 600; margin-bottom: 0.4rem; }
 .offline-ready--warning { color: var(--staff-warn); background: var(--staff-warn-bg); }
 .offline-ready--warning::before { content: '! '; }
 .install-app { margin: 0 0 1rem; }
+@media (display-mode: standalone) { .install-help { display: none; } }
 
 .steps { list-style: none; display: flex; gap: 0.35rem; padding: 0; margin: 0 0 0.4rem; }
 .steps li { flex: 1; height: 8px; border-radius: 4px; background: var(--srca-line); }

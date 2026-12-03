@@ -32,6 +32,8 @@ test('mobile starts empty with no fictional suggestions or demo controls', async
   assert.deepEqual((await (await request('/work/api/records')).json()).records, []);
   const help = await (await request('/work/help')).text();
   assert.doesNotMatch(help, /fictional|Grace T\./);
+  assert.match(help, /How to put the app on your phone \(Android\)/);
+  assert.match(help, /Add to Home screen/);
 });
 
 test('concurrent retries create one durable record; other workers cannot see or overwrite it', async () => {
