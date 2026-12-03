@@ -22,4 +22,6 @@ regional RDS trust bundle; it contains public CA certificates, not credentials.
 Configure HTTPS before staff sign-in is available publicly. Verify the app can
 connect to Aurora and that inquiry submissions and staff access work after
 deployment. `/health` checks only whether the web process responds; it does
-not check the database. SQL migrations are not run by this workflow.
+not check the database. SQL migrations are not run by this workflow. The load
+balancer's HTTP listener redirects to HTTPS; the included nginx configuration
+also redirects HTTP forwarded to the application if the listener is reset.
