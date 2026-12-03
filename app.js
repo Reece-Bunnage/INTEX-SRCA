@@ -13,6 +13,7 @@ const siteEditorRoutes = require('./routes/site-editor');
 const crmRoutes = require('./routes/crm');
 const donorUpdateRoutes = require('./routes/donor-updates');
 const { asset, cacheHeaders } = require('./lib/assets');
+const sitePhotoAccess = require('./lib/site-photo-access');
 
 const app = express();
 
@@ -51,12 +52,14 @@ app.use((req, res, next) => {
 
 // Static files: see lib/assets.js for how long browsers keep them.
 const staticFiles = { cacheControl: false };
+app.use(sitePhotoAccess.images);
 app.use(['/css', '/js', '/img', '/vendor'], cacheHeaders);
 app.use(express.static(path.join(__dirname, 'public'), staticFiles));
 app.use('/vendor/bootstrap', express.static(path.join(__dirname, 'node_modules', 'bootstrap', 'dist'), staticFiles));
 app.use('/vendor/leaflet', express.static(path.join(__dirname, 'node_modules', 'leaflet', 'dist'), staticFiles));
 app.use('/office/website', express.urlencoded({ extended: false, limit: '192kb', parameterLimit: 2000 }));
 app.use(express.urlencoded({ extended: false, limit: '20kb' }));
+app.use(sitePhotoAccess.pages);
 
 app.use(pageRoutes);
 app.use(inquiryRoutes);

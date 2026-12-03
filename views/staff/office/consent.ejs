@@ -4,7 +4,7 @@
 
 <h1 class="msg-title">Photo permission</h1>
 <p class="muted">Every photo on the website, and who said yes to using it. Click a photo to see its details, change them, or remove it from the site.</p>
-<p class="site-note"><%- include('../../partials/icon', { iconName: 'alert', size: 18 }) %> Practice only for now: changes here are not saved for good, and removing a photo does not change the public website yet.</p>
+<p class="site-note">Photo details and permission changes are saved. Removing a photo hides it from public pages and blocks new requests for its image files. Field-report evidence stays private under Check reports.</p>
 
 <nav class="perm-filter" aria-label="Which photos">
   <a href="/office/consent"<%- filter === 'all' ? ' aria-current="page"' : '' %>>All photos (<%= counts.all %>)</a>

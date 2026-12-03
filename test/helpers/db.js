@@ -61,6 +61,7 @@ const STAFF = [
 ];
 
 let built = false;
+let sitePhotoSeeds;
 let passwordHash;
 
 async function buildSchema() {
@@ -75,6 +76,7 @@ async function buildSchema() {
   await admin.raw(read('sql/test/base-schema.sql'));
   const migrations = fs.readdirSync(path.join(ROOT, 'sql', 'migrations')).filter((file) => file.endsWith('.sql')).sort();
   for (const file of migrations) await admin.raw(read(`sql/migrations/${file}`));
+  sitePhotoSeeds = await admin('site_photo').select('*');
 }
 
 /**
@@ -97,6 +99,8 @@ async function resetDatabase({ stories = true, office = false } = {}) {
   // story.published_version refers back to story_revision, so clear it first.
   await admin.raw('UPDATE story SET published_version = NULL');
   await admin.raw(`TRUNCATE ${tables.join(', ')} RESTART IDENTITY CASCADE`);
+  await admin('site_photo').insert(sitePhotoSeeds);
+  await admin.raw("SELECT setval(pg_get_serial_sequence('site_photo', 'site_photo_id'), (SELECT max(site_photo_id) FROM site_photo))");
 
   const roles = Object.fromEntries((await admin('staff_role').select('role_id', 'role_name')).map((row) => [row.role_name, row.role_id]));
   await admin('staff_user').insert(STAFF.map((person) => ({

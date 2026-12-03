@@ -869,30 +869,61 @@ test('permission added on a story is saved, and a child needs a guardian', async
   assert.equal((await stories.getStory(id)).latest.consentId, saved.id, 'linked to the story');
 });
 
-test('the photo grid lists every site photo, and staff can edit, remove and put back a photo', async () => {
+test('photo details persist and withdrawal blocks public pages and direct image delivery', async () => {
+  const register = require('../data/site-photos');
   const editor = await signInAs('editor');
+  const path = '/office/consent/photos/crew-at-tank';
+  const form = async (extra = {}) => {
+    const page = await (await get(path, editor)).text();
+    return { formToken: page.match(/name="formToken" value="([a-f0-9]+)"/)[1], version: String((await register.get('crew-at-tank')).version), ...extra };
+  };
   const grid = await (await get('/office/consent', editor)).text();
-  assert.ok(grid.includes('/img/photos/crew-at-tank-640.jpg'), 'photos in the grid');
-  assert.ok(grid.includes('href="/office/consent/photos/crew-at-tank"'), 'each photo opens its own page');
-
-  const photoPage = await (await get('/office/consent/photos/crew-at-tank', editor)).text();
-  assert.match(photoPage, /Who said yes/);
-  assert.match(photoPage, /Remove from the site/);
-
-  let res = await post('/office/consent/photos/crew-at-tank', { caption: '', confirmedBy: '', confirmedOn: '' }, editor);
-  assert.equal(res.status, 422);
-  res = await post('/office/consent/photos/crew-at-tank', { caption: 'Crew at a new tank', confirmedBy: 'Site manager', confirmedOn: '2026-11-20', children: 'no' }, editor);
-  assert.equal(res.status, 303);
-  const edited = demo.listSitePhotos().find((photo) => photo.key === 'crew-at-tank');
-  assert.equal(edited.caption, 'Crew at a new tank');
-  assert.equal(edited.consent.confirmedBy, 'Site manager');
-
-  await post('/office/consent/photos/crew-at-tank/withdraw', {}, editor);
-  assert.ok(demo.listSitePhotos().find((photo) => photo.key === 'crew-at-tank').withdrawal);
-  await post('/office/consent/photos/crew-at-tank/restore', {}, editor);
-  assert.equal(demo.listSitePhotos().find((photo) => photo.key === 'crew-at-tank').withdrawal, null);
-
-  assert.equal((await post('/office/consent/photos/crew-at-tank', { caption: 'x', confirmedBy: 'x', confirmedOn: '2026-11-20' }, await signInAs('viewer'))).status, 403);
+  assert.ok(grid.includes('crew-at-tank/image/640'));
+  assert.ok(!grid.includes('Practice only'));
+  const asset = '/img/photos/crew-at-tank-640.jpg';
+  const initial = await get(asset);
+  assert.equal(initial.status, 200);
+  assert.match(initial.headers.get('cache-control'), /no-cache/);
+  const lastModified = initial.headers.get('last-modified');
+  const fields = { caption: 'Crew at a new tank', alt: 'A crew beside a tank', notes: 'Internal context <private>', confirmedBy: 'Site manager', confirmedOn: '2026-11-20', children: 'no' };
+  assert.equal((await post(path, fields, editor)).status, 403, 'form token required');
+  assert.equal((await post(path, await form({ ...fields, confirmedOn: '2026-02-30' }), editor)).status, 422);
+  const originalForm = await form(fields);
+  assert.equal((await post(path, originalForm, editor)).status, 303);
+  assert.equal((await post(path, originalForm, editor)).status, 409, 'stale edit rejected');
+  demo.resetDemo();
+  const edited = await register.get('crew-at-tank');
+  assert.equal(edited.caption, fields.caption);
+  assert.equal(edited.alt, fields.alt);
+  assert.equal(edited.notes, fields.notes);
+  assert.match(await (await get(path, editor)).text(), /Internal context &lt;private&gt;/);
+  assert.equal((await get(asset)).status, 200);
+  await post(path + '/withdraw', await form({ reason: 'Consent withdrawn' }), editor);
+  assert.ok((await register.get('crew-at-tank')).withdrawal);
+  for (const url of [asset, '/img/photos/crew-at-tank-1280.jpg', '/img//photos/crew-at-tank-640.jpg', '/IMG/photos/crew-at-tank-640.jpg', '/img/photos/crew-at-tank-640%2Ejpg', '/img/photos./crew-at-tank-640.jpg', '/img/photos%20/crew-at-tank-640.jpg']) {
+    assert.equal((await get(url)).status, 404, url);
+  }
+  assert.equal((await fetch(baseUrl + asset, { headers: { 'If-Modified-Since': lastModified } })).status, 404, 'cached image cannot revalidate after withdrawal');
+  assert.ok(!(await (await get('/our-work/basic-needs')).text()).includes(asset));
+  assert.equal((await get(path + '/image/640')).status, 303, 'staff preview requires sign-in');
+  assert.equal((await get(path + '/image/640', editor)).status, 200, 'staff can review a withdrawn photo');
+  await post(path + '/restore', await form(), editor);
+  assert.equal((await register.get('crew-at-tank')).withdrawal, null);
+  assert.equal((await get(asset)).status, 200);
+  const guardian = { ...fields, children: 'yes', guardianConsent: 'no' };
+  assert.equal((await post(path, await form(guardian), editor)).status, 303);
+  assert.equal((await get(asset)).status, 404, 'children need guardian consent');
+  await post(path + '/withdraw', await form(), editor);
+  assert.equal((await post(path + '/restore', await form(), editor)).status, 422, 'restore cannot bypass guardian requirement');
+  await post(path, await form({ ...guardian, guardianConsent: 'yes', guardianName: 'Parent A' }), editor);
+  assert.equal((await get(asset)).status, 404, 'editing does not undo withdrawal');
+  await post(path + '/restore', await form(), editor);
+  assert.equal((await get(asset)).status, 200);
+  assert.equal((await post(path, await form(fields), await signInAs('viewer'))).status, 403);
+  const events = await query("SELECT action, details FROM audit_event WHERE record_type = 'site_photo' ORDER BY audit_event_id");
+  assert.deepEqual(events.map(e => e.action), ['edited', 'withdrawn', 'restored', 'edited', 'withdrawn', 'edited', 'restored']);
+  assert.ok(events.every(e => e.details.photoKey === 'crew-at-tank'));
+  assert.ok(!JSON.stringify(events).includes('Internal context'), 'audit does not copy private notes');
 });
 
 // --------------------------------------------------------- Staff, exports

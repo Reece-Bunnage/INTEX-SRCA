@@ -72,6 +72,7 @@ async function eventsPage(filters, pageNumber) {
     const prefix = paths[event.entityType];
     event.href = prefix ? prefix + (['staff', 'consent'].includes(event.entityType) ? '' : event.entityId) : null;
     if (event.entityType === 'field_entry' && fieldLinks.get(event.entityId)) event.href = `/office/checks/${fieldLinks.get(event.entityId)}`;
+    if (event.entityType === 'site_photo' && /^[a-z0-9-]+$/.test(event.details.photoKey || '')) event.href = `/office/consent/photos/${event.details.photoKey}`;
     if (event.entityType === 'site_page' && typeof event.details.pageKey === 'string') {
       const key = event.details.pageKey;
       if (/^(home|about|accountability|education|basic-needs|job-creation)$/.test(key)) event.href = `/office/website/${key}`;

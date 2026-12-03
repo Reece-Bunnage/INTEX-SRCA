@@ -41,7 +41,11 @@
         <summary class="check-footer-btn"><%- include('../../partials/icon', { iconName: 'edit', size: 20 }) %> Change details</summary>
         <%- include('../../partials/error-summary') %>
         <form method="post" action="/office/consent/photos/<%= photo.key %>" novalidate class="panel mt-3">
+          <input type="hidden" name="formToken" value="<%= formToken %>">
+          <input type="hidden" id="f-version" name="version" value="<%= v.version %>">
           <%- include('../partials/field', { name: 'caption', label: 'Short description', value: v.caption, error: errors.caption, maxlength: 150 }) %>
+          <%- include('../partials/field', { name: 'alt', label: 'Alternative text', value: v.alt, error: errors.alt, maxlength: 500, hint: 'Describe what is visible. This is read aloud to people using a screen reader.' }) %>
+          <%- include('../partials/field', { name: 'notes', label: 'Internal notes', value: v.notes, error: errors.notes, maxlength: 1000, multiline: true, optional: true, hint: 'Source, context or permission details. These notes are not published.' }) %>
           <%- include('../partials/field', { name: 'confirmedBy', label: 'Who said yes?', value: v.confirmedBy, error: errors.confirmedBy, maxlength: 150 }) %>
           <%- include('../partials/field', { name: 'confirmedOn', label: 'When did they say yes?', type: 'date', value: v.confirmedOn, error: errors.confirmedOn }) %>
           <fieldset id="f-children"><legend>Are there children in this photo?</legend>
@@ -63,10 +67,14 @@
 
       <% if (photo.withdrawal) { %>
         <form method="post" action="/office/consent/photos/<%= photo.key %>/restore">
+          <input type="hidden" name="formToken" value="<%= formToken %>">
+          <input type="hidden" name="version" value="<%= photo.version %>">
           <button class="check-btn check-btn--approve" type="submit"><%- include('../../partials/icon', { iconName: 'refresh', size: 22 }) %> Put it back on the site</button>
         </form>
       <% } else { %>
         <form method="post" action="/office/consent/photos/<%= photo.key %>/withdraw" data-confirm="Remove this photo from the website?">
+          <input type="hidden" name="formToken" value="<%= formToken %>">
+          <input type="hidden" name="version" value="<%= photo.version %>">
           <input type="hidden" name="reason" value="Removed from the Photo permission page">
           <button class="check-btn check-btn--fix" type="submit"><%- include('../../partials/icon', { iconName: 'x', size: 22 }) %> Remove from the site</button>
         </form>

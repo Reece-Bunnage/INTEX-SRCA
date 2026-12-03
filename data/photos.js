@@ -18,7 +18,7 @@
  *      pillar's Our Work page (in the order listed here). `alsoIn: [...]` shows
  *      it in other pillars' galleries too.
  *
- * Later this register moves into PostgreSQL with the site's content tools.
+ * Site photo permissions and edited details are stored in PostgreSQL.
  */
 
 // Photos from SRCA's shared folder (2026-12-01). SRCA approved any photo
@@ -216,7 +216,14 @@ const WIDTHS = [640, 1280];
 
 /** A photo ready for templates, or null if it isn't approved or shows children. */
 function getPhoto(key) {
-  const entry = photos[key];
+  let entry = photos[key];
+  const rules = require('../lib/photo-context').getStore();
+  if (rules) {
+    const row = rules.get(key);
+    if (!require('./site-photos').allowed(row)) return null;
+    if (entry) entry = { ...entry, caption: row.caption, alt: row.alt_text, includesChildren: row.includes_children,
+      consent: { ...entry.consent, status: 'approved', guardianConsent: row.guardian_consent } };
+  }
   if (!entry || entry.consent.status !== 'approved') return null;
   if (entry.includesChildren && !entry.consent.guardianConsent) return null;
   // width/height are the largest web copy's real size. Copies fit a square

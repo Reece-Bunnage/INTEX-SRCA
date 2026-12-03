@@ -106,7 +106,8 @@ async function history(key) {
 const revision = async (key, version) => (await history(key))?.find((item) => item.version === Number(version)) || null;
 const latest = async (key) => (await history(key))?.at(-1) || null;
 const list = () => Promise.all(Object.keys(definitions).map(async (key) => ({ key, ...definition(key), latest: await latest(key), publication: await publication(key) })));
-const photoOptions = () => Object.keys(photos).filter((key) => getPhoto(key)).map((key) => ({ value: key, label: photos[key].caption || key }));
+const photoOptions = () => Object.keys(photos).map(key => ({ key, photo: getPhoto(key) })).filter(item => item.photo)
+  .map(({ key, photo }) => ({ value: key, label: photo.caption || key }));
 
 function validate(key, body) {
   const config = definition(key);

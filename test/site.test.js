@@ -197,28 +197,24 @@ test('About and Accountability use SRCA’s own documents', async () => {
 test('photos appear only while their consent is approved', async () => {
   assert.ok((await html('/about')).includes('/img/photos/office-team-640.jpg'), 'approved photo shown');
 
-  const consent = photos['office-team'].consent;
-  consent.status = 'withdrawn';
+  await query("UPDATE site_photo SET withdrawn_at = now() WHERE photo_key = 'office-team'");
   try {
     const page = await html('/about');
     assert.ok(!page.includes('office-team'), 'withdrawn photo removed');
     assert.ok(page.includes('Photo to be added'), 'replaced by a placeholder');
   } finally {
-    consent.status = 'approved';
+    await query("UPDATE site_photo SET withdrawn_at = NULL WHERE photo_key = 'office-team'");
   }
 });
 
 test('a photo showing children appears only with guardian consent', async () => {
-  const photo = photos['office-team'];
-  const { consent } = photo;
-  photo.includesChildren = true;
+  await query("UPDATE site_photo SET includes_children = true, guardian_consent = false WHERE photo_key = 'office-team'");
   try {
     assert.ok(!(await html('/about')).includes('office-team'), 'hidden without guardian consent');
-    photo.consent = { ...consent, guardianConsent: true };
+    await query("UPDATE site_photo SET guardian_consent = true WHERE photo_key = 'office-team'");
     assert.ok((await html('/about')).includes('office-team'), 'shown with guardian consent');
   } finally {
-    photo.includesChildren = false;
-    photo.consent = consent;
+    await query("UPDATE site_photo SET includes_children = false, guardian_consent = false WHERE photo_key = 'office-team'");
   }
 });
 

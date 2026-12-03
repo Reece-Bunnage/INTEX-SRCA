@@ -28,6 +28,9 @@ const { toCsv } = require('../lib/csv');
 const { pillarPageData } = require('./pages');
 const projectBoard = require('../data/university-projects');
 const universityReviews = require('../data/university-reviews');
+const sitePhotos = require('../data/site-photos');
+const staffForm = require('../lib/staff-form-token');
+const photoDirectory = require('../lib/site-photo-access').directory;
 const { createHash, timingSafeEqual } = require('node:crypto');
 const { readCookie } = require('../lib/staff-session');
 const { CATEGORIES, QUEUES, categoryFor, inQueue } = require('../lib/form-inbox');
@@ -731,9 +734,9 @@ const METHODS = ['Signed form', 'Verbal, witnessed', 'Online form', 'Other'];
 // its details or take it off the site.
 const PHOTO_FILTERS = ['all', 'children', 'removed'];
 
-router.get('/office/consent', requireStaff('consent.view'), (req, res) => {
+router.get('/office/consent', requireStaff('consent.view'), async (req, res) => {
   const filter = PHOTO_FILTERS.includes(req.query.show) ? req.query.show : 'all';
-  const photos = demo.listSitePhotos();
+  const photos = await sitePhotos.list();
   page(res, 'consent', {
     pageTitle: 'Photo permission',
     filter,
@@ -747,33 +750,55 @@ function renderPhoto(req, res, photo, extra = {}) {
     pageTitle: photo.caption,
     photo,
     canEdit: can(req.staffUser, 'consent.edit'),
-    values: { caption: photo.caption, confirmedBy: photo.consent.confirmedBy, confirmedOn: photo.consent.confirmedOn, children: photo.children, guardianConsent: Boolean(photo.consent.guardianConsent), guardianName: photo.consent.guardianName || '' },
+    formToken: staffForm.token(req),
+    values: { version: photo.version, caption: photo.caption, alt: photo.alt, notes: photo.notes, confirmedBy: photo.consent.confirmedBy, confirmedOn: photo.consent.confirmedOn, children: photo.children, guardianConsent: Boolean(photo.consent.guardianConsent), guardianName: photo.consent.guardianName || '' },
     ...extra,
   });
 }
-const findSitePhoto = (key) => demo.listSitePhotos().find((photo) => photo.key === key);
+const findSitePhoto = key => sitePhotos.get(key);
 
-router.get('/office/consent/photos/:key', requireStaff('consent.view'), (req, res, next) => {
-  const photo = findSitePhoto(req.params.key);
+router.get('/office/consent/photos/:key', requireStaff('consent.view'), async (req, res, next) => {
+  const photo = await findSitePhoto(req.params.key);
   if (!photo) return next();
   renderPhoto(req, res, photo);
 });
 
-router.post('/office/consent/photos/:key', requireStaff('consent.edit'), (req, res, next) => {
-  const photo = findSitePhoto(req.params.key);
+router.get('/office/consent/photos/:key/image/:size', requireStaff('consent.view'), async (req, res, next) => {
+  const photo = await findSitePhoto(req.params.key);
+  if (!photo || !['640', '1280'].includes(req.params.size)) return next();
+  res.set('Cache-Control', 'private, no-store');
+  res.sendFile(`${photo.key}-${req.params.size}.jpg`, { root: photoDirectory, cacheControl: false });
+});
+
+const photoVersion = req => /^[1-9]\d*$/.test(String(req.body.version)) && Number(req.body.version) < 2147483647 ? Number(req.body.version) : 0;
+function photoFormGuard(req, res, next) {
+  if (!staffForm.valid(req)) return res.status(403).send('Reload the photo page and try again.');
+  next();
+}
+function photoResult(req, res, photo, result) {
+  if (result === 'saved') return false;
+  renderPhoto(req, res, photo, { status: result === 'conflict' ? 409 : 422, openEdit: true,
+    errors: { version: result === 'conflict' ? 'Someone changed this photo. Reload its page before saving again.' : 'Record valid photo permission, including a guardian’s yes for children, before restoring it.' } });
+  return true;
+}
+router.post('/office/consent/photos/:key', requireStaff('consent.edit'), photoFormGuard, async (req, res, next) => {
+  const photo = await findSitePhoto(req.params.key);
   if (!photo) return next();
   const values = {
+    version: photoVersion(req), alt: text(req.body.alt, 500), notes: text(req.body.notes, 1000),
     caption: text(req.body.caption, 150), confirmedBy: text(req.body.confirmedBy, 150), confirmedOn: text(req.body.confirmedOn, 10),
     children: req.body.children === 'yes', guardianConsent: req.body.guardianConsent === 'yes', guardianName: text(req.body.guardianName, 120),
   };
   const errors = {};
   if (!values.caption) errors.caption = 'Write a short description of the photo.';
+  if (!values.alt) errors.alt = 'Describe the image for someone who cannot see it.';
   if (!values.confirmedBy) errors.confirmedBy = 'Write who said yes to using this photo.';
-  if (!ISO_DATE.test(values.confirmedOn)) errors.confirmedOn = 'Choose the date they said yes.';
+  if (!ISO_DATE.test(values.confirmedOn) || Number.isNaN(Date.parse(values.confirmedOn)) || new Date(values.confirmedOn).toISOString().slice(0, 10) !== values.confirmedOn) errors.confirmedOn = 'Choose a valid date they said yes.';
   else if (values.confirmedOn > new Date().toISOString().slice(0, 10)) errors.confirmedOn = 'This date is in the future. Check the date.';
   if (values.children && values.guardianConsent && !values.guardianName) errors.guardianName = 'Write the parent or guardian’s name.';
   if (hasErrors(errors)) return renderPhoto(req, res, photo, { status: 422, values, errors, openEdit: true });
-  demo.editSitePhoto(req.staffUser.id, photo.key, { ...values, guardianName: values.children ? values.guardianName : '' });
+  const result = await sitePhotos.change(req.staffUser.id, photo.key, values.version, 'edited', values);
+  if (result !== 'saved') return renderPhoto(req, res, photo, { status: 409, values, openEdit: true, errors: { version: 'Someone changed this photo. Your edits are shown below. Reload the photo page before saving again.' } });
   done(res, `/office/consent/photos/${photo.key}`, 'photo-saved');
 });
 
@@ -808,15 +833,17 @@ router.post('/office/consent/:id/withdraw', requireStaff('consent.edit'), async 
   done(res, storyId ? `/office/stories/${storyId}` : '/office/stories', 'consent-withdrawn');
 });
 
-router.post('/office/consent/photos/:key/withdraw', requireStaff('consent.edit'), (req, res, next) => {
-  if (!demo.listSitePhotos().some((photo) => photo.key === req.params.key)) return next();
-  demo.withdrawSitePhoto(req.staffUser.id, req.params.key, text(req.body.reason, 300));
+router.post('/office/consent/photos/:key/withdraw', requireStaff('consent.edit'), photoFormGuard, async (req, res, next) => {
+  const photo = await findSitePhoto(req.params.key);
+  if (!photo) return next();
+  if (photoResult(req, res, photo, await sitePhotos.change(req.staffUser.id, photo.key, photoVersion(req), 'withdrawn', { reason: text(req.body.reason, 300) }))) return;
   done(res, `/office/consent/photos/${req.params.key}`, 'photo-withdrawn');
 });
 
-router.post('/office/consent/photos/:key/restore', requireStaff('consent.edit'), (req, res, next) => {
-  if (!findSitePhoto(req.params.key)) return next();
-  demo.restoreSitePhoto(req.staffUser.id, req.params.key);
+router.post('/office/consent/photos/:key/restore', requireStaff('consent.edit'), photoFormGuard, async (req, res, next) => {
+  const photo = await findSitePhoto(req.params.key);
+  if (!photo) return next();
+  if (photoResult(req, res, photo, await sitePhotos.change(req.staffUser.id, photo.key, photoVersion(req), 'restored'))) return;
   done(res, `/office/consent/photos/${req.params.key}`, 'photo-restored');
 });
 

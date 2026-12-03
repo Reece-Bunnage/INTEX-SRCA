@@ -37,7 +37,12 @@ configuration and operational details.
 The [VPC CloudFormation guide](docs/vpc-cloudformation.md) explains how to
 re-create the foundational network in another AWS account.
 
-Withdrawal requests and some consent workflows remain demos. The running
+The legacy withdrawal-request examples remain demos. Website photo details,
+consent edits, removals and restores are stored in PostgreSQL and audited.
+Apply [migration 016](sql/migrations/016_site_photo_permissions.sql) before
+deploying this feature. Removing a photo hides it from public pages and
+blocks its public JPEG URLs; staff retain authenticated previews. Existing
+downloads or previously cached copies cannot be recalled. The running
 Beanstalk environment and load balancer can incur AWS charges.
 
 ## Getting started
