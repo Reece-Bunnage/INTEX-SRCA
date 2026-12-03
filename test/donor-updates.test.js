@@ -261,3 +261,15 @@ test('Gemini errors leave the draft alone; without a key or edit rights there is
   assert.match(page, /Try again/);
   assert.equal((await post(`/office/updates/${id}/ai`, {}, await sessionCookie('viewer'))).status, 403);
 });
+
+test('donor updates open from a button at the bottom of Messages, not the menu', async () => {
+  const editor = await sessionCookie('editor');
+  const messages = await (await get('/office/messages', editor)).text();
+  const footer = messages.slice(messages.indexOf('class="msg-footer"'));
+  assert.match(footer, /<a class="check-footer-btn" href="\/office\/updates">[\s\S]*?Donor updates<\/a>/);
+  assert.doesNotMatch(messages.slice(0, messages.indexOf('class="msg-footer"')), /href="\/office\/updates"/, 'not in the menu');
+
+  const page = await (await get('/office/updates', editor)).text();
+  assert.match(page, /<a href="\/office\/messages" aria-current="page">/, 'Messages stays highlighted');
+  assert.match(page, /<a class="back-link" href="\/office\/messages">/);
+});

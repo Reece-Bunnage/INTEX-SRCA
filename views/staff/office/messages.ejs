@@ -78,6 +78,7 @@
 <div class="msg-footer">
   <% if (can('exports.csv')) { %><a class="check-footer-btn" href="<%= url({}, '/office/messages/download.csv') %>" download><%- include('../../partials/icon', { iconName: 'download', size: 20 }) %> Download as a spreadsheet (<%= messages.length %>)</a><% } %>
   <% if (can('supporters.edit')) { %><a class="check-footer-btn" href="/office/supporters/new"><%- include('../../partials/icon', { iconName: 'plus', size: 20 }) %> Add a person</a><% } %>
+  <% if (can('content.view')) { %><a class="check-footer-btn" href="/office/updates"><%- include('../../partials/icon', { iconName: 'mail', size: 20 }) %> Donor updates</a><% } %>
 </div>
 
 <%- include('../partials/end') %>
