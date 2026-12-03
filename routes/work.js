@@ -7,6 +7,7 @@ const path = require('node:path');
 const express = require('express');
 const records = require('../data/work-records');
 const options = require('../data/work-options');
+const content = require('../data/content');
 const staff = require('../data/staff');
 const { loadStaff, requireStaff } = require('../lib/staff-session');
 const { flashFromQuery } = require('../lib/staff-flash');
@@ -91,7 +92,7 @@ router.get('/work/records/:id', requireStaff('work.use'), async (req, res) => {
 });
 
 router.get('/work/help', requireStaff('work.use'), (req, res) => {
-  page(res, 'help', { pageTitle: 'Help' });
+  page(res, 'help', { pageTitle: 'Help', contactDetails: content.contactDetails });
 });
 
 // ------------------------------------------------- Database sync API

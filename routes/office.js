@@ -13,7 +13,6 @@ const records = require('../data/work-records');
 const supporters = require('../data/supporters');
 const stories = require('../data/stories');
 const staff = require('../data/staff');
-const audit = require('../data/audit');
 const mock = require('../data/work-options');
 const { loadStaff, requireStaff } = require('../lib/staff-session');
 const { flashFromQuery } = require('../lib/staff-flash');
@@ -49,13 +48,25 @@ const done = (res, path, key) => res.redirect(303, `${path}${path.includes('?') 
 
 // ---------------------------------------------------------------- Home
 
+/** Working days (Monday to Friday) between a date and now. */
+function workingDaysSince(iso) {
+  let days = 0;
+  const day = new Date(iso);
+  day.setUTCHours(0, 0, 0, 0);
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+  while (day < today) {
+    day.setUTCDate(day.getUTCDate() + 1);
+    if (day.getUTCDay() !== 0 && day.getUTCDay() !== 6) days += 1;
+  }
+  return days;
+}
+
 router.get('/office', requireStaff('office.use'), async (req, res) => {
-  const [inquirySummary, storyList, mine, due, history] = await Promise.all([
+  const [inquirySummary, storyList, newInquiries] = await Promise.all([
     supporters.summary(req.staffUser.id),
     stories.listStories(),
-    supporters.listInquiries({ assigned: 'me', userId: req.staffUser.id }),
-    supporters.listInquiries({ followUp: 'due' }),
-    audit.recent(8),
+    supporters.listInquiries({ status: 'New' }),
   ]);
   page(res, 'dashboard', {
     pageTitle: 'Office',
@@ -64,14 +75,13 @@ router.get('/office', requireStaff('office.use'), async (req, res) => {
       ...await records.summary(),
       ...inquirySummary,
       unpublishedChanges: storyList.filter((story) => story.status.tone === 'warning' || story.status.label === 'Draft').length,
+      // Still "New" (no staff reply recorded) after more than 5 working days.
+      waitingForReply: newInquiries.filter((inquiry) => workingDaysSince(inquiry.createdAt) > 5).length,
     },
-    myInquiries: mine.filter((item) => item.status !== 'Closed').slice(0, 5),
-    dueFollowUps: due.slice(0, 5),
-    activity: [...history, ...demo.recentActivity(8)].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 8),
   });
 });
 
-// ------------------------------------------------- Reports to check
+// ------------------------------------------------- Check reports
 
 const visibleRecord = (user, record) => can(user, 'records.evidence') ? record :
   { ...record, title: record.kindLabel, details: {}, location: null, photos: [], openConflicts: [], history: [], reviewNote: null };
@@ -83,16 +93,26 @@ router.get('/office/evidence/:id', requireStaff('records.evidence'), async (req,
   res.type('image/jpeg').send(photo.jpeg_bytes);
 });
 
+// Opening the page goes straight to the oldest report waiting, so staff check
+// one at a time. When none are waiting it says "All done". Reports already
+// checked are on one list (?view=checked) instead of tabs.
 router.get('/office/checks', requireStaff('records.view'), async (req, res) => {
-  const tab = req.query.tab === 'changes' ? 'changes' : req.query.tab === 'accepted' ? 'accepted' : 'to-check';
-  const status = { 'to-check': 'submitted', changes: 'changes_requested', accepted: 'accepted' }[tab];
-  const summary = await records.summary();
-  page(res, 'checks', {
-    pageTitle: 'Reports to check',
-    tab,
-    records: (await records.listRecords({ status })).map((record) => visibleRecord(req.staffUser, record)),
-    counts: { toCheck: summary.toCheck, changes: summary.needingChanges },
-  });
+  const waiting = await records.listRecords({ status: 'submitted' });
+  if (req.query.view === 'checked') {
+    const visible = (list) => list.map((record) => visibleRecord(req.staffUser, record));
+    return page(res, 'checks', {
+      pageTitle: 'Reports you already checked',
+      view: 'checked',
+      sentBack: visible(await records.listRecords({ status: 'changes_requested' })),
+      approved: visible(await records.listRecords({ status: 'accepted' })),
+      waitingCount: waiting.length,
+    });
+  }
+  if (waiting.length) {
+    const doneKey = typeof req.query.done === 'string' ? `?done=${encodeURIComponent(req.query.done)}` : '';
+    return res.redirect(303, `/office/checks/${waiting[0].id}${doneKey}`);
+  }
+  return page(res, 'checks', { pageTitle: 'Check reports', view: 'all-done' });
 });
 
 async function renderCheck(req, res, record, extra = {}) {
@@ -101,7 +121,12 @@ async function renderCheck(req, res, record, extra = {}) {
   page(res, 'check', {
     pageTitle: visibleRecord(req.staffUser, record).title,
     record: visibleRecord(req.staffUser, record),
-    queuePosition: position >= 0 ? { index: position + 1, total: queue.length } : null,
+    queuePosition: position >= 0 ? {
+      index: position + 1,
+      total: queue.length,
+      prevId: position > 0 ? queue[position - 1].id : null,
+      nextId: position < queue.length - 1 ? queue[position + 1].id : null,
+    } : null,
     showEvidence: can(req.staffUser, 'records.evidence'),
     canReview: can(req.staffUser, 'records.review'),
     ...extra,

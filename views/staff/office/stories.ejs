@@ -16,7 +16,6 @@
         <%- include('../partials/status', { tone: story.status.tone, label: story.status.label }) %>
         <span><%= story.pillarLabel %></span>
         <span>Version <%= story.latest.versionNo %> · <%= story.latest.authorName || '' %> <%= fmt.day(story.latest.createdAt) %></span>
-        <% if (story.latest.isDemo) { %><span class="status status--neutral">Fictional demo story</span><% } %>
         <% if (story.consent) { %><span><%- include('../../partials/icon', { iconName: 'shield', size: 18 }) %> Consent: <%= story.consent.subjectName %></span><% } else { %><span>Anonymous</span><% } %>
       </div>
     </li>

@@ -143,7 +143,6 @@ const toVersion = (row) => ({
   createdBy: row.created_by,
   authorName: row.author_name || (row.created_by ? 'Unknown' : 'Website baseline'),
   createdAt: row.created_at,
-  isDemo: false,
 });
 
 async function loadStories(where, knex = db) {

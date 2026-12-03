@@ -18,7 +18,9 @@
  * what to do. A record keeps its id on every attempt, so retries never make
  * duplicates.
  *
- * The backend saves records in PostgreSQL. Browsers
+ * The backend saves records in PostgreSQL. If the office's list doesn't have
+ * a record this phone sent (for example, one sent before records moved to
+ * the database), it is queued again with its photos and re-sent. Browsers
  * can't be relied on to send while the app is closed (Background Sync isn't
  * everywhere), so the app says "when you open the app with internet".
  */
@@ -204,6 +206,7 @@ export async function refreshFromOffice() {
     const response = await send(API, { headers: { Accept: 'application/json' } }, RECORD_TIMEOUT_MS);
     if (!response.ok) return null;
     const { records, serverTime, storage } = await response.json();
+    if (!Array.isArray(records)) return null;
     store.cacheServerRecords(records, serverTime);
     if (storage === 'postgresql') {
       const ids = new Set(records.map((record) => record.id));
@@ -290,7 +293,7 @@ export const pendingPhotoCount = async (record) =>
 export const rejectedPhotoCount = async (record) =>
   (await photosOf(record)).filter((photo) => photo.uploadError === 'rejected').length;
 
-// Send whenever the connection comes back, the app returns to the screen, or the app returns to the screen.
+// Send whenever the connection comes back or the app returns to the screen.
 window.addEventListener('online', () => syncAll());
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && isOnline()) syncAll();
