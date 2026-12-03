@@ -155,27 +155,19 @@ body.staff {
 .proto-bar input[type='checkbox'] { width: 18px; height: 18px; }
 
 /* --------------------------------------------------------- App header */
-.staff-header { background: var(--srca-forest); color: var(--srca-on-primary); position: relative; }
-/* A narrow woven band under the header: decoration only, no text on it. */
-.staff-header::after {
-  content: '';
-  display: block;
-  height: 6px;
-  background:
-    repeating-linear-gradient(90deg, var(--srca-terracotta) 0 10px, transparent 10px 20px),
-    repeating-linear-gradient(90deg, var(--srca-sun) 0 4px, var(--srca-forest-dark) 4px 20px);
-  opacity: 0.85;
-}
+/* Warm Professional on every staff page: a light bar, the forest mark and
+   serif brand. The office hides the brand here (its sidebar shows it). */
+.staff-header { background: var(--srca-paper); color: var(--srca-forest); border-bottom: 1px solid var(--srca-line); position: relative; }
 .staff-header__inner { max-width: 1200px; margin: 0 auto; padding: 0.6rem 1rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .staff-brand { display: flex; align-items: center; gap: 0.6rem; color: inherit; text-decoration: none; }
-.staff-brand:hover, .staff-brand:focus-visible { color: var(--srca-on-primary); }
+.staff-brand:hover, .staff-brand:focus-visible { color: var(--srca-forest); }
 .staff-brand svg { width: 40px; height: 40px; }
-.staff-brand__name { display: block; font-weight: 700; font-size: 1.1rem; line-height: 1.1; }
-.staff-brand__space { display: block; font-size: 0.95rem; opacity: 0.9; }
+.staff-brand__name { display: block; font-family: var(--srca-font-heading); font-weight: 600; font-size: 1.25rem; line-height: 1.1; letter-spacing: -0.025em; }
+.staff-brand__space { display: block; font-size: 0.95rem; color: var(--srca-muted); }
 .staff-header__user { display: flex; align-items: center; gap: 0.75rem; }
 .staff-header__name { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 1rem; }
-.btn-header { color: var(--srca-forest); background: var(--srca-cream); border: 0; min-height: 44px; font-weight: 600; }
-.btn-header:hover { background: #fff; color: var(--srca-forest-dark); }
+.btn-header { color: var(--srca-forest); background: var(--srca-sage); border: 1px solid var(--srca-line); min-height: 44px; font-weight: 600; }
+.btn-header:hover { background: var(--srca-cream); color: var(--srca-forest-dark); }
 
 .office-nav { background: var(--srca-forest-dark); }
 .office-nav ul { max-width: 1200px; margin: 0 auto; padding: 0.25rem 0.5rem; list-style: none; display: flex; flex-wrap: wrap; gap: 0.25rem; }
@@ -387,6 +379,8 @@ legend { font-size: 1.125rem; font-weight: 600; margin-bottom: 0.4rem; }
 
 .help-contact { display: flex; gap: 1rem; align-items: center; }
 .help-contact__avatar { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--srca-sage); color: var(--srca-forest); flex: none; }
+.help-contact > div { min-width: 0; }
+.help-contact a { overflow-wrap: anywhere; }
 
 /* Office: a calm workspace with the charity's forest, clay and cream palette.
    Scoped to office pages so phone reporting and the public site stay familiar. */
@@ -412,15 +406,10 @@ body.staff--office { --staff-control: 44px; font-size: 1rem; background: color-m
 .staff--office h2 { font-size: 1.125rem; }
 .staff--office h3 { font-size: 1rem; }
 .staff--office .muted, .staff--office small, .staff--office .small { font-size: 0.875rem; }
-.staff--office .staff-header { background: var(--srca-paper); color: var(--srca-forest); border-bottom: 1px solid var(--srca-line); }
-.staff--office .staff-header::after { display: none; }
 .staff--office .staff-header__inner { max-width: none; padding: 0.65rem 2rem; min-height: 68px; }
-.staff--office .staff-brand, .staff--office .staff-brand:hover, .staff--office .staff-brand:focus-visible { color: var(--srca-forest); }
 .staff--office .staff-brand svg { width: 46px; height: 46px; }
-.staff--office .staff-brand__name { font-family: var(--srca-font-heading); font-size: 1.25rem; font-weight: 600; letter-spacing: -0.025em; }
 .staff--office .staff-brand__space { font-size: 0.875rem; }
 .staff--office .staff-header__name { font-size: 0.875rem; }
-.staff--office .btn-header { background: var(--srca-sage); border: 1px solid var(--srca-line); }
 .office-sidebar { background: color-mix(in srgb, var(--srca-sage) 55%, var(--srca-paper)); color: var(--srca-ink); border-right: 1px solid var(--srca-line); }
 .office-menu > summary { display: flex; align-items: center; gap: 0.6rem; padding: 1rem; cursor: pointer; font-weight: 600; list-style: none; }
 .office-menu > summary::-webkit-details-marker { display: none; }

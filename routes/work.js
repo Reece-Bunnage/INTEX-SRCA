@@ -10,6 +10,7 @@ const path = require('node:path');
 const express = require('express');
 const demo = require('../data/office-demo');
 const mock = require('../data/mock/work-records');
+const content = require('../data/content');
 const staff = require('../data/staff');
 const { loadStaff, requireStaff } = require('../lib/staff-session');
 const { flashFromQuery } = require('../lib/staff-flash');
@@ -93,7 +94,7 @@ router.get('/work/records/:id', requireStaff('work.use'), (req, res) => {
 });
 
 router.get('/work/help', requireStaff('work.use'), (req, res) => {
-  page(res, 'help', { pageTitle: 'Help' });
+  page(res, 'help', { pageTitle: 'Help', contactDetails: content.contactDetails });
 });
 
 // ------------------------------------------------- Demo API (stand-in)
