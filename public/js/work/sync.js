@@ -18,6 +18,12 @@
  * what to do. A record keeps its id on every attempt, so retries never make
  * duplicates.
  *
+ * If the office's list no longer has a record this phone sent (the server
+ * keeps field records in memory, so a restart or deploy loses them), the
+ * record and its photos are queued again and re-sent. That happens at most
+ * once per record each time the app is opened, so a server problem can't
+ * cause an endless loop.
+ *
  * TODO: Send records to the backend API instead of /work/demo-api. Browsers
  * can't be relied on to send while the app is closed (Background Sync isn't
  * everywhere), so the app says "when you open the app with internet".
@@ -86,6 +92,11 @@ async function doSync() {
   }
   window.dispatchEvent(new CustomEvent('records-changed', { detail: summary }));
   scheduleRetry(!summary.signedOut && (summary.failed || summary.photoFailures > 0));
+  // Records the office lost were queued again: send them straight away.
+  if (requeuedSinceSync) {
+    requeuedSinceSync = false;
+    setTimeout(() => syncAll(), 0);
+  }
   return summary;
 }
 
@@ -200,6 +211,30 @@ async function sendPhotos(record) {
   return { failures, signedOut: false };
 }
 
+// Records already queued again during this visit (see the top of this file).
+const requeuedOnce = new Set();
+let requeuedSinceSync = false;
+
+/**
+ * Queues again any record this phone sent that the office no longer has,
+ * with its photos, so the next send restores it.
+ */
+async function requeueLostRecords(serverRecords) {
+  const onServer = new Set(serverRecords.map((record) => record.id));
+  for (const local of await store.listRecords()) {
+    if (!['sent', 'conflict'].includes(local.state) || onServer.has(local.id) || requeuedOnce.has(local.id)) continue;
+    requeuedOnce.add(local.id);
+    // The office lost the photos it had too; only the ones on this phone can be sent again.
+    await store.putRecord({ ...local, state: 'queued', lastError: null, attempts: 0, baseVersion: 0, serverPhotoIds: [] });
+    for (const photo of await store.photosFor(local.id)) {
+      if (photo.uploaded) await store.putPhoto({ ...photo, uploaded: false, uploadError: null });
+    }
+    // Send them now: after the current send finishes, or straight away.
+    if (syncing) requeuedSinceSync = true;
+    else setTimeout(() => syncAll(), 0);
+  }
+}
+
 /** Fetches the office's statuses (accepted, change requested…) for this worker. */
 export async function refreshFromOffice() {
   if (!isOnline()) return null;
@@ -207,7 +242,9 @@ export async function refreshFromOffice() {
     const response = await send(API, { headers: { Accept: 'application/json' } }, RECORD_TIMEOUT_MS);
     if (!response.ok) return null;
     const { records, serverTime } = await response.json();
+    if (!Array.isArray(records)) return null;
     store.cacheServerRecords(records, serverTime);
+    await requeueLostRecords(records);
     for (const server of records) {
       const local = await store.getRecord(server.id);
       if (!local) continue;
