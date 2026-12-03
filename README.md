@@ -86,6 +86,16 @@ linked. Only totals reach the text, never names, notes or receipts. A plain
 text version is ready to copy into an email or newsletter. Needs
 `sql/migrations/012_donor_updates.sql`.
 
+**Improve the wording with AI** (optional, needs `GEMINI_API_KEY`): Google
+Gemini rewrites the draft more warmly. It is sent only the totals with their
+`{{key}}` markers, the period and the published story excerpts, never names or
+reports. Its text is checked before staff see it, and again when it is saved:
+only known markers, every story kept, and no numbers of its own, in digits
+(headings included) or words such as "dozens". Anything else is rejected and
+the current text stays. Staff see the suggestion beside their text and choose
+**Use this wording** or keep theirs; using it is recorded in the history with
+the model name.
+
 ### Inquiry triage (Google Gemini)
 
 Each new inquiry is triaged in the background after it is saved, so the

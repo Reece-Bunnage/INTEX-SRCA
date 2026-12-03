@@ -22,6 +22,7 @@ const stories = require('./stories');
 const records = require('./work-records');
 const { pillars } = require('./content');
 const { currencies, visitNeeds } = require('./work-options');
+const gemini = require('../lib/gemini');
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const TOKEN = /\{\{\s*([a-z0-9:-]+)\s*\}\}/g;
@@ -257,13 +258,14 @@ function untracedNumbers(body) {
   return [...new Set(text.match(/\d[\d,.]*/g) || [])];
 }
 
-async function saveUpdate(actorId, id, { title, body }) {
+/** Saves new wording. `summary` describes it in the history (default: edited by hand). */
+async function saveUpdate(actorId, id, { title, body }, summary = 'Edited the donor update') {
   const update = await getUpdate(id);
   if (!update) return { error: 'not-found' };
   const problem = tokenProblems(body, update);
   if (problem) return { error: problem };
   await db('donor_update').where({ update_id: update.id }).update({ title, body, updated_by: actorId, updated_at: db.fn.now() });
-  await audit.log(db, actorId, 'donor_update', update.id, 'edited', 'Edited the donor update');
+  await audit.log(db, actorId, 'donor_update', update.id, 'edited', summary);
   return { ok: true };
 }
 
@@ -338,7 +340,79 @@ function toText(update, siteUrl) {
   return [update.title, ...body].join('\n\n');
 }
 
+// ------------------------------------------------- Better wording (Gemini)
+//
+// Optional: Gemini rewrites the draft's wording. It is given only the
+// figures (with their {{key}} markers), the period, published story excerpts
+// and the current text: totals and public text, nothing personal. Its answer
+// is checked here before staff see it, and staff choose whether to use it.
+
+const AI_PROMPT_VERSION = 1;
+const NUMBER_WORDS = /\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|millions?|dozens?|twice|double|triple|half)\b/gi;
+
+const AI_SYSTEM = `You help Solomon Rise & Care Association (SR&C), a nonprofit in the Solomon Islands, write a short, warm update for its donors.
+
+You are given the period, a list of facts, published stories and a plain first draft. Write a fresh, warmer version for donors: do not copy the draft's sentences. Open with a short, human line of thanks, group the facts under friendly headings, say briefly why each kind of help matters (school, safe water, a home visit, a job), and end with gratitude. Plain English, about 150 to 300 words plus the stories.
+
+Strict rules:
+- Every number must come from a fact, written ONLY as that fact's marker, for example {{people-served}}. Never write a number yourself, in digits or in words (no "two", "dozens", "hundreds", "half"). Never do arithmetic or combine facts.
+- Only describe what the facts and stories say. Do not invent activities, places, people, quotes or results.
+- Write {{period}} where you mention the period.
+- Keep every story marker such as {{story:12}} exactly as it is, alone in its own paragraph.
+- Use "## " at the start of a line for a heading. Leave a blank line between paragraphs. No other formatting, links or HTML.
+- Do not name any person or family.
+- Thank donors, and end with a short thank-you from "The SR&C team".`;
+
+const AI_SCHEMA = { type: 'OBJECT', properties: { body: { type: 'STRING' } }, required: ['body'] };
+
+/** What Gemini sees: totals, the period, public story excerpts and the current text. */
+function aiInput(update) {
+  return JSON.stringify({
+    period: { marker: '{{period}}', text: update.periodLabel },
+    facts: update.figures.map((figure) => ({ marker: `{{${figure.key}}}`, meaning: figure.label, value: figure.display })),
+    stories: update.stories.map((story) => ({ marker: `{{story:${story.id}}}`, title: story.title, opening: story.excerpt })),
+    first_draft_for_reference_only: update.body,
+  });
+}
+
+/** Reasons Gemini's text can't be offered to staff, or [] when it passes. */
+function aiProblems(body, update) {
+  const problems = [];
+  if (typeof body !== 'string' || !body.trim()) return ['It came back empty.'];
+  if (body.length > 8000) problems.push('It was much too long.');
+  const unknown = tokenProblems(body, update);
+  if (unknown) problems.push(unknown);
+  const outside = body.replace(TOKEN, ' ');
+  const digits = [...new Set(outside.match(/\d[\d,.]*/g) || [])];
+  if (digits.length) problems.push(`It wrote numbers that aren’t linked to a field report: ${digits.join(', ')}.`);
+  const words = [...new Set((outside.match(NUMBER_WORDS) || []).map((word) => word.toLowerCase()))];
+  if (words.length) problems.push(`It wrote amounts in words that aren’t linked to a field report: ${words.join(', ')}.`);
+  const blocks = body.split(/\n{2,}/).map((block) => block.trim());
+  const missing = update.stories.filter((story) => !blocks.includes(`{{story:${story.id}}}`));
+  if (missing.length) problems.push(`It left out or changed ${missing.length === 1 ? 'a story' : `${missing.length} stories`}: ${missing.map((story) => story.title).join('; ')}.`);
+  if (/<[a-z/][^>]*>|https?:\/\//i.test(outside)) problems.push('It added HTML or links.');
+  return problems;
+}
+
+/**
+ * Asks Gemini for better wording. Returns { body, model } when it passes
+ * every check, or { error, problems } when it doesn't. Saves nothing.
+ */
+async function suggestWording(update) {
+  let answer;
+  try {
+    answer = await gemini.gemini.generateJson({ system: AI_SYSTEM, input: aiInput(update), schema: AI_SCHEMA, temperature: 0.7 });
+  } catch (error) {
+    return { error: `Gemini didn’t answer: ${error.message}`, problems: [] };
+  }
+  const body = String((answer.data && answer.data.body) || '').replace(/\r\n/g, '\n').trim();
+  const problems = aiProblems(body, update);
+  if (problems.length) return { error: 'Gemini’s wording didn’t pass the checks, so your current text is unchanged.', problems, model: answer.model };
+  return { body, model: answer.model };
+}
+
 module.exports = {
   periodLabel, checkPeriod, buildFigures, buildStories, draftBody, createUpdate, listUpdates, getUpdate,
   saveUpdate, deleteUpdate, figureSources, tokenProblems, untracedNumbers, toHtml, toText,
+  AI_PROMPT_VERSION, AI_SYSTEM, aiInput, aiProblems, suggestWording, aiConfigured: gemini.isConfigured,
 };

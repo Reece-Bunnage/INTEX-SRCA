@@ -58,6 +58,36 @@
   </aside>
 </div>
 
+<% if (canEdit && aiEnabled) { %>
+  <section class="panel mt-4" id="ai" aria-labelledby="ai-title">
+    <h2 id="ai-title" class="h5">Improve the wording with AI</h2>
+    <% if (locals.aiSuggestion) { %>
+      <p>Google Gemini suggests this wording. The numbers are the same linked figures; it passed the checks (every number comes from a figure, no new numbers, all stories kept). Read it before you use it.</p>
+      <div class="update-preview__body mb-3"><h2 class="h3"><%= update.title %></h2><%- aiSuggestion.html %></div>
+      <form method="post" action="/office/updates/<%= update.id %>" class="d-inline">
+        <input type="hidden" name="source" value="ai">
+        <input type="hidden" name="model" value="<%= aiSuggestion.model %>">
+        <input type="hidden" name="title" value="<%= update.title %>">
+        <textarea name="body" hidden aria-hidden="true">
+<%= aiSuggestion.body %></textarea>
+        <button class="btn btn-primary" type="submit">Use this wording</button>
+      </form>
+      <a class="btn btn-outline-primary" href="/office/updates/<%= update.id %>">Keep my wording</a>
+      <p class="muted small mt-2 mb-0">Suggested by <%= aiSuggestion.model %>. Using it replaces the current text; the change is recorded in the history.</p>
+    <% } else { %>
+      <% if (locals.aiError) { %>
+        <div class="notice notice--warning" role="status"><%- include('../../partials/icon', { iconName: 'alert', size: 22 }) %>
+          <div><p class="mb-1"><%= aiError.error %></p><% if (aiError.problems.length) { %><ul class="mb-0"><% aiError.problems.forEach((problem) => { %><li><%= problem %></li><% }) %></ul><% } %></div>
+        </div>
+      <% } %>
+      <p class="muted small">Google Gemini rewrites the text to read more warmly. It sees only the totals, the period and the published stories, never names or reports. Every number must stay a linked figure; anything else is rejected. Nothing changes until you choose to use it.</p>
+      <form method="post" action="/office/updates/<%= update.id %>/ai#ai">
+        <button class="btn btn-outline-primary" type="submit"><%= locals.aiError ? 'Try again' : 'Suggest better wording' %></button>
+      </form>
+    <% } %>
+  </section>
+<% } %>
+
 <% if (canEdit) { %>
   <section class="panel mt-4" aria-labelledby="edit-title">
     <h2 id="edit-title" class="h5">Edit the wording</h2>

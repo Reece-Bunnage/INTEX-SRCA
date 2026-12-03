@@ -164,3 +164,100 @@ test('an empty period says so; periods are checked', async () => {
   assert.equal(updates.periodLabel('2026-12-02', '2026-12-03'), '2–3 December 2026');
   assert.equal(updates.periodLabel('2026-10-15', '2026-12-03'), '15 October to 3 December 2026');
 });
+
+// ------------------------------------------- Better wording (fake Gemini)
+
+const gemini = require('../lib/gemini');
+
+/** Turns Gemini on with a fake that returns this text (or throws). */
+function fakeGemini(t, body, { error } = {}) {
+  const real = gemini.gemini.generateJson;
+  const calls = [];
+  process.env.GEMINI_API_KEY = 'test-key';
+  gemini.gemini.generateJson = async (request) => {
+    calls.push(request);
+    if (error) throw error;
+    return { model: 'fake-gemini', data: { body } };
+  };
+  t.after(() => {
+    gemini.gemini.generateJson = real;
+    delete process.env.GEMINI_API_KEY;
+  });
+  return calls;
+}
+
+const GOOD = 'Thank you! In {{period}} your gifts reached {{families-visited}} families on home visits.\n\n## Clean water\n\nOur crews worked with {{water-households}} households, and these stations now serve {{people-served}} people.\n\nWith gratitude,\nThe SR&C team';
+
+test('Gemini suggests wording from totals only; staff see it checked, then choose to use it', async (t) => {
+  await seedMarch();
+  const id = await updates.createUpdate(1, { start: '2025-03-01', end: '2025-03-31' });
+  const before = (await updates.getUpdate(id)).body;
+  const calls = fakeGemini(t, GOOD);
+  const editor = await sessionCookie('editor');
+
+  let page = await (await get(`/office/updates/${id}`, editor)).text();
+  assert.match(page, /Suggest better wording/);
+  let res = await post(`/office/updates/${id}/ai`, {}, editor);
+  assert.equal(res.status, 200);
+  page = await res.text();
+  assert.match(page, /Google Gemini suggests this wording/);
+  assert.match(page, new RegExp(`your gifts reached <a class="update-figure" href="/office/updates/${id}/figures/families-visited"[^>]*>2</a> families`));
+  assert.match(page, /Use this wording/);
+  assert.equal((await updates.getUpdate(id)).body, before, 'nothing is saved yet');
+
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].system, /Never write a number yourself/);
+  const sent = JSON.parse(calls[0].input);
+  assert.ok(sent.facts.some((fact) => fact.marker === '{{people-served}}' && fact.value === '9'));
+  assert.doesNotMatch(calls[0].input.replace(sent.first_draft_for_reference_only, ''), NAMES, 'no names go to Gemini');
+  assert.doesNotMatch(calls[0].input, NAMES);
+
+  res = await post(`/office/updates/${id}`, { source: 'ai', model: 'fake-gemini', title: 'SR&C update: March 2025', body: GOOD }, editor);
+  assert.equal(res.headers.get('location'), `/office/updates/${id}?done=update-ai-used`);
+  assert.equal((await updates.getUpdate(id)).body, GOOD);
+  assert.ok((await query("SELECT 1 FROM audit_event WHERE record_type = 'donor_update' AND summary = 'Used wording suggested by Google Gemini (fake-gemini)'")).length);
+});
+
+test('Gemini wording with its own numbers, missing stories or unknown figures is rejected', async (t) => {
+  await seedMarch();
+  const [story] = await query('SELECT story_id::int AS id FROM story WHERE published_version IS NOT NULL ORDER BY story_id LIMIT 1');
+  await query("UPDATE story SET published_at = '2025-03-15T10:00:00Z' WHERE story_id = ?", [story.id]);
+  const id = await updates.createUpdate(1, { start: '2025-03-01', end: '2025-03-31' });
+  const update = await updates.getUpdate(id);
+  const withStory = (text) => `${text}\n\n{{story:${story.id}}}`;
+
+  assert.deepEqual(updates.aiProblems(withStory(GOOD), update), []);
+  assert.match(updates.aiProblems(withStory('We helped 12 families and {{people-served}} people.'), update).join(' '), /numbers that aren’t linked to a field report: 12/);
+  assert.match(updates.aiProblems(withStory('We helped dozens of families, about two hundred people.'), update).join(' '), /amounts in words.*dozens, two, hundred/);
+  assert.match(updates.aiProblems(GOOD, update).join(' '), /left out or changed a story/);
+  assert.match(updates.aiProblems(withStory('{{volunteers}} helped.'), update).join(' '), /These aren’t figures in this update: \{\{volunteers\}\}/);
+  assert.match(updates.aiProblems(withStory('See <b>this</b> at https://evil.example'), update).join(' '), /HTML or links/);
+  assert.match(updates.aiProblems(withStory('## 5 stations\n\nDone.'), update).join(' '), /numbers that aren’t linked.*5/, 'headings too');
+
+  fakeGemini(t, 'We helped 40 families in {{period}}.');
+  const editor = await sessionCookie('editor');
+  let res = await post(`/office/updates/${id}/ai`, {}, editor);
+  let page = await res.text();
+  assert.match(page, /Gemini’s wording didn’t pass the checks, so your current text is unchanged/);
+  assert.match(page, /numbers that aren’t linked to a field report: 40/);
+  assert.doesNotMatch(page, /Use this wording/);
+
+  // Tampering with the suggestion before saving is caught too.
+  res = await post(`/office/updates/${id}`, { source: 'ai', model: 'fake-gemini', title: 'x', body: withStory('We helped 40 families.') }, editor);
+  assert.equal(res.status, 422);
+  assert.equal((await updates.getUpdate(id)).body, update.body);
+});
+
+test('Gemini errors leave the draft alone; without a key or edit rights there is no AI', async (t) => {
+  await seedMarch();
+  const id = await updates.createUpdate(1, { start: '2025-03-01', end: '2025-03-31' });
+  const editor = await sessionCookie('editor');
+  assert.doesNotMatch(await (await get(`/office/updates/${id}`, editor)).text(), /Suggest better wording/);
+  assert.equal((await post(`/office/updates/${id}/ai`, {}, editor)).status, 404, 'no key: no AI');
+
+  fakeGemini(t, '', { error: new Error('Gemini error 503: busy') });
+  const page = await (await post(`/office/updates/${id}/ai`, {}, editor)).text();
+  assert.match(page, /Gemini didn’t answer: Gemini error 503: busy/);
+  assert.match(page, /Try again/);
+  assert.equal((await post(`/office/updates/${id}/ai`, {}, await sessionCookie('viewer'))).status, 403);
+});

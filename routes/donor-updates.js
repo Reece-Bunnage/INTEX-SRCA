@@ -69,6 +69,7 @@ async function renderUpdate(req, res, update, extra = {}) {
     values: { title: update.title, body: update.body },
     canEdit: can(req.staffUser, 'content.edit'),
     canDelete: can(req.staffUser, 'content.delete'),
+    aiEnabled: updates.aiConfigured(),
     ...extra,
   });
 }
@@ -90,9 +91,27 @@ router.post('/office/updates/:id', requireStaff('content.edit'), async (req, res
     const problem = updates.tokenProblems(values.body, update);
     if (problem) errors.body = problem;
   }
+  // Wording from Gemini is checked again when it is saved.
+  const fromAi = req.body.source === 'ai';
+  if (fromAi && !errors.body) {
+    const problems = updates.aiProblems(values.body, update);
+    if (problems.length) errors.body = problems.join(' ');
+  }
   if (Object.keys(errors).length) return renderUpdate(req, res, update, { status: 422, values, errors });
-  await updates.saveUpdate(req.staffUser.id, update.id, values);
-  res.redirect(303, `/office/updates/${update.id}?done=update-saved`);
+  const model = text(req.body.model, 60).replace(/[^\w.-]/g, '');
+  await updates.saveUpdate(req.staffUser.id, update.id, values,
+    fromAi ? `Used wording suggested by Google Gemini (${model || 'unknown model'})` : 'Edited the donor update');
+  res.redirect(303, `/office/updates/${update.id}?done=${fromAi ? 'update-ai-used' : 'update-saved'}`);
+});
+
+// Better wording from Gemini: shown next to the current text; nothing is
+// saved unless staff choose to use it.
+router.post('/office/updates/:id/ai', requireStaff('content.edit'), async (req, res, next) => {
+  const update = await updates.getUpdate(req.params.id);
+  if (!update || !updates.aiConfigured()) return next();
+  const result = await updates.suggestWording(update);
+  if (result.error) return renderUpdate(req, res, update, { aiError: result });
+  renderUpdate(req, res, update, { aiSuggestion: { ...result, html: updates.toHtml({ ...update, body: result.body }) } });
 });
 
 router.post('/office/updates/:id/delete', requireStaff('content.delete'), async (req, res, next) => {
