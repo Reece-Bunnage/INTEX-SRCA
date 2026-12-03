@@ -31,7 +31,7 @@ const projects = [
     name: 'School-fee support',
     location: 'Run from Honiara · school locations to be added',
     coords: { lat: -9.43, lon: 159.99 },
-    photo: 'children-hammock',
+    photo: 'girls-at-school-desk',
     image: '/img/scene-pavilion.svg',
     imageAlt: 'Illustration of two adults at a community learning pavilion.',
     summary:
