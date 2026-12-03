@@ -273,7 +273,7 @@ const stories = [
       'SR&C has built 105 WASH stations at members’ homes. Each one has a water tank, a toilet, a shower and a sink, and together they give more than 450 people safe water and sanitation.',
       'Local SR&C crews do the building, so the work also creates jobs.',
     ],
-    photoKey: 'water-tank-installed',
+    photoKey: 'donated-water-tanks',
     source: PROGRAM_DATA,
   },
   {
