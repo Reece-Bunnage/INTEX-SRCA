@@ -39,6 +39,7 @@ let photos = [];             // this record's photos on the phone
 const thumbs = new Map();    // photo id -> data URL for previews
 let current = 1;
 let locating = false;
+let locationError = null;     // code from the last failed location request (not saved)
 
 // ---------------------------------------------------------------- Start
 
@@ -394,29 +395,57 @@ function renderLocation() {
     optional.hidden = true;
     const retry = el('button', { class: 'btn btn-sm btn-outline-primary mt-2', type: 'button' }, 'Try again');
     retry.addEventListener('click', () => { record.locationStatus = null; renderLocation(); });
-    box.replaceChildren(el('p', { class: 'mb-0' }, icon('pin'), ' ', el('strong', {}, 'We could not find your location.'), ' Add the community name below.'), 'geolocation' in navigator ? retry : '');
+    box.replaceChildren(
+      el('p', { class: 'mb-0' }, icon('pin'), ' ', el('strong', {}, 'We could not find your location.'), ' Add the community name below.'),
+      locationHelp(),
+      'geolocation' in navigator ? retry : '');
     return;
   }
   optional.hidden = false;
   box.replaceChildren(el('p', { class: 'mb-0' }, icon('pin'), ' Finding your location…'));
   if (locating) return;
   locating = true;
+  const found = (position) => {
+    locating = false;
+    locationError = null;
+    record.location = { lat: Number(position.coords.latitude.toFixed(5)), lon: Number(position.coords.longitude.toFixed(5)), accuracy: position.coords.accuracy };
+    record.locationStatus = 'found';
+    saveDraft();
+    if (current === 2) renderLocation();
+  };
+  const failed = (error) => {
+    locating = false;
+    locationError = error ? { code: error.code, message: error.message || '' } : null;
+    record.locationStatus = 'failed';
+    saveDraft();
+    if (current === 2) renderLocation();
+  };
+  // GPS first. Indoors it often times out or finds nothing, so then ask once
+  // more for the phone's rougher Wi-Fi and mobile network location.
   navigator.geolocation.getCurrentPosition(
-    (position) => {
-      locating = false;
-      record.location = { lat: Number(position.coords.latitude.toFixed(5)), lon: Number(position.coords.longitude.toFixed(5)), accuracy: position.coords.accuracy };
-      record.locationStatus = 'found';
-      saveDraft();
-      if (current === 2) renderLocation();
-    },
-    () => {
-      locating = false;
-      record.locationStatus = 'failed';
-      saveDraft();
-      if (current === 2) renderLocation();
+    found,
+    (error) => {
+      if (error?.code === 1) return failed(error);
+      navigator.geolocation.getCurrentPosition(found, failed, { enableHighAccuracy: false, timeout: 15000, maximumAge: 10 * 60 * 1000 });
     },
     { enableHighAccuracy: true, timeout: 12000, maximumAge: 5 * 60 * 1000 },
   );
+}
+
+// The browser fails at once, without asking, when location is blocked for
+// this site or for the browser app, so "Try again" alone changes nothing.
+// Say what to change on the phone.
+function locationHelp() {
+  if (!locationError) return '';
+  const note = (text) => el('p', { class: 'small text-body-secondary mt-2 mb-0' }, text);
+  const advice = {
+    1: 'Location is blocked for this site. Tap the icon to the left of the web address, then Permissions (or Site settings), then Location, and choose Allow. If you can’t find it there, open the browser menu, then Settings, then Site settings, then All sites, choose this site, and tap Clear and reset. Then reload this page and tap Try again.',
+    2: 'Your phone could not get a location. Check that Location is on in your phone’s quick settings, then tap Try again.',
+    3: 'Finding your location took too long. Try again outside or near a window.',
+  }[locationError.code];
+  // The browser's own words help the office work out what went wrong.
+  const detail = `Phone said: ${locationError.message || 'no reason given'} (code ${locationError.code})`;
+  return el('div', {}, advice ? note(advice) : '', note(detail));
 }
 
 // ---------------------------------------------------------- Evidence
