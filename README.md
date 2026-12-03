@@ -10,6 +10,8 @@ See the [project handoff](docs/handoff.md) for the pending SRCA domain and email
 
 Administrators have a read-only **Audit log** at `/office/audit`, with staff, action, record-type, and UTC date filters. Messages CSV issuance records the actor, filters, count, and included record IDs; private search text is withheld. Apply [migration 014](sql/migrations/014_admin_audit.sql) as schema owner before deploying this feature. See the [short threat model](docs/threat-model.md) for protections, the optional MFA decision, and remaining security risks.
 
+**University projects** at `/office/university` is available only to admins. Admins can save a team's name, university, six rubric scores and notes, then reopen and update the review. Totals are calculated from the scores. Each save records the admin, time and review version in the audit log; conflicting edits require reopening the latest version. Apply [migration 015](sql/migrations/015_university_reviews.sql) as schema owner before deploying this feature. The emailed PDF pitches remain in the email inbox.
+
 The current course-hosted site is at **https://srca-5.4-01.is404.net**.
 This is an `is404.net` course subdomain, not an SRCA-owned domain. Keep both
 the application CNAME and the ACM validation CNAME in the course DNS portal;

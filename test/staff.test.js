@@ -54,6 +54,59 @@ const putPhoto = (recordId, photoId, cookie, { body = JPEG, info = { kind: 'rece
   });
 const storyId = async (slug) => (await query('SELECT story_id::int AS id FROM story WHERE slug = ?', [slug]))[0].id;
 
+test('University projects tab and office page are restricted to admins', async () => {
+  for (const role of ['admin', 'editor', 'viewer', 'field_worker']) {
+    const cookie = await signInAs(role);
+    const response = await get('/office/university', cookie);
+    assert.equal(response.status, role === 'admin' ? 200 : 403, role);
+    if (role !== 'admin') {
+      assert.equal((await post('/office/university', {}, cookie)).status, 403);
+      assert.equal((await get('/office/university/reviews/1', cookie)).status, 403);
+      assert.equal((await post('/office/university/reviews/1', {}, cookie)).status, 403);
+    }
+    if (role !== 'field_worker') {
+      const home = await (await get('/office', cookie)).text();
+      assert.equal(home.includes('href="/office/university"'), role === 'admin', `${role} navigation`);
+    }
+  }
+});
+
+test('University reviews save, reopen and update with audit history and conflict protection', async () => {
+  const admin = await signInAs('admin');
+  const html = await (await get('/office/university', admin)).text();
+  const formToken = html.match(/name="formToken" value="([a-f0-9]+)"/)[1];
+  const fields = { formToken, team: 'Island <Team>', school: 'Example University', notes: 'Good fit <script>',
+    person: '1', problem: '2', solution: '3', fit: '4', sustain: '3', srcRole: '4' };
+  assert.equal((await post('/office/university', { ...fields, formToken: '' }, admin)).status, 403);
+  assert.equal((await post('/office/university', { ...fields, fit: '5' }, admin)).status, 422);
+  assert.equal((await post('/office/university', { ...fields, team: '' }, admin)).status, 422);
+  assert.equal((await query('SELECT * FROM university_review')).length, 0);
+  const created = await post('/office/university', fields, admin);
+  assert.equal(created.status, 303);
+  const location = created.headers.get('location');
+  const page = await (await get(location, admin)).text();
+  assert.match(page, /Review saved/);
+  assert.match(page, /Island &lt;Team&gt;/);
+  assert.match(page, /Good fit &lt;script&gt;/);
+  assert.match(page, /data-rubric-total>17</);
+  const [{ review_id: id, version }] = await query('SELECT review_id,version FROM university_review');
+  assert.equal(version, 1);
+  assert.equal((await post(`/office/university/reviews/${id}`, { ...fields, version: '1', person: '4', notes: 'Revised' }, admin)).status, 303);
+  assert.equal((await post(`/office/university/reviews/${id}`, { ...fields, version: '1', notes: 'Stale change' }, admin)).status, 409);
+  assert.equal((await post(`/office/university/reviews/${id}`, { ...fields, version: '999999999999999999999' }, admin)).status, 422);
+  const [stored] = await query('SELECT * FROM university_review WHERE review_id = ?', [id]);
+  assert.equal(stored.notes, 'Revised');
+  assert.equal(stored.version, 2);
+  assert.equal(stored.updated_by, 1);
+  const events = await query("SELECT action,staff_id,details FROM audit_event WHERE record_type='university_review' ORDER BY audit_event_id");
+  assert.deepEqual(events.map(e => e.action), ['created', 'updated']);
+  assert.ok(events.every(e => e.staff_id === 1));
+  assert.equal(events[1].details.total, 20);
+  assert.ok(!JSON.stringify(events).includes('Good fit'), 'audit excludes private notes');
+  assert.match(await (await get('/office/university', admin)).text(), new RegExp(`/office/university/reviews/${id}`));
+  assert.equal((await get('/office/university/reviews/999999', admin)).status, 404);
+});
+
 // ---------------------------------------------------------------- Sign-in
 
 test('staff sign in with their password; wrong passwords and inactive accounts are refused', async () => {

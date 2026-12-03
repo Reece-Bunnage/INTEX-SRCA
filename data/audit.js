@@ -68,7 +68,7 @@ async function eventsPage(filters, pageNumber) {
   const events = rows.map((row) => {
     const event = toEntry(row);
     const paths = { inquiry: '/office/messages/', contact: '/office/contacts/', staff: '/office/staff',
-      story: '/office/stories/', consent: '/office/consent', donor_update: '/office/updates/' };
+      story: '/office/stories/', consent: '/office/consent', donor_update: '/office/updates/', university_review: '/office/university/reviews/' };
     const prefix = paths[event.entityType];
     event.href = prefix ? prefix + (['staff', 'consent'].includes(event.entityType) ? '' : event.entityId) : null;
     if (event.entityType === 'field_entry' && fieldLinks.get(event.entityId)) event.href = `/office/checks/${fieldLinks.get(event.entityId)}`;

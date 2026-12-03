@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-03T22:47:33.690Z",
+  "checked_at": "2026-12-03T23:08:18.468Z",
   "identity": {
     "database": "srca_db",
     "connection_role": "query_editor_admin",
@@ -20,7 +20,8 @@
     "sql/migrations/011_inquiry_triage.sql",
     "sql/migrations/012_donor_updates.sql",
     "sql/migrations/013_site_management.sql",
-    "sql/migrations/014_admin_audit.sql"
+    "sql/migrations/014_admin_audit.sql",
+    "sql/migrations/015_university_reviews.sql"
   ],
   "scope": "Catalog metadata only; no application rows read or AWS changes made. Constraint names and column order excluded; definitions compared.",
   "differences": {
@@ -310,6 +311,16 @@
         "relrowsecurity": false
       },
       {
+        "name": "university_review",
+        "relkind": "r",
+        "relrowsecurity": false
+      },
+      {
+        "name": "university_review_review_id_seq",
+        "relkind": "S",
+        "relrowsecurity": false
+      },
+      {
         "name": "work_item",
         "relkind": "r",
         "relrowsecurity": false
@@ -2518,6 +2529,141 @@
         "generated": ""
       },
       {
+        "table_name": "university_review",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "default_value": "now()",
+        "identity": "",
+        "generated": ""
+      },
+      {
+        "table_name": "university_review",
+        "name": "created_by",
+        "type": "bigint",
+        "not_null": false,
+        "default_value": null,
+        "identity": "",
+        "generated": ""
+      },
+      {
+        "table_name": "university_review",
+        "name": "fit",
+        "type": "smallint",
+        "not_null": true,
+        "default_value": null,
+        "identity": "",
+        "generated": ""
+      },
+      {
+        "table_name": "university_review",
+        "name": "notes",
+        "type": "character varying(1000)",
+        "not_null": true,
+        "default_value": "''::character varying",
+        "identity": "",
+        "generated": ""
+      },
+      {
+        "table_name": "university_review",
+        "name": "person",
+        "type": "smallint",
+        "not_null": true,
+        "default_value": null,
+        "identity": "",
+        "generated": ""
+      },
+      {
+        "table_name": "university_review",
+        "name": "problem",
+        "type": "smallint",
+        "not_null": true,
+        "default_value": null,
+        "identity": "",
+        "generated": ""
+      },
+      {
+        "table_name": "university_review",
+        "name": "review_id",
+        "type": "bigint",
+        "not_null": true,
+        "default_value": null,
+        "identity": "a",
+        "generated": ""
+      },
+      {
+        "table_name": "university_review",
+        "name": "solution",
+        "type": "smallint",
+        "not_null": true,
+        "default_value": null,
+        "identity": "",
+        "generated": ""
+      },
+      {
+        "table_name": "university_review",
+        "name": "src_role",
+        "type": "smallint",
+        "not_null": true,
+        "default_value": null,
+        "identity": "",
+        "generated": ""
+      },
+      {
+        "table_name": "university_review",
+        "name": "sustain",
+        "type": "smallint",
+        "not_null": true,
+        "default_value": null,
+        "identity": "",
+        "generated": ""
+      },
+      {
+        "table_name": "university_review",
+        "name": "team_name",
+        "type": "character varying(120)",
+        "not_null": true,
+        "default_value": null,
+        "identity": "",
+        "generated": ""
+      },
+      {
+        "table_name": "university_review",
+        "name": "university",
+        "type": "character varying(120)",
+        "not_null": true,
+        "default_value": "''::character varying",
+        "identity": "",
+        "generated": ""
+      },
+      {
+        "table_name": "university_review",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "default_value": "now()",
+        "identity": "",
+        "generated": ""
+      },
+      {
+        "table_name": "university_review",
+        "name": "updated_by",
+        "type": "bigint",
+        "not_null": false,
+        "default_value": null,
+        "identity": "",
+        "generated": ""
+      },
+      {
+        "table_name": "university_review",
+        "name": "version",
+        "type": "integer",
+        "not_null": true,
+        "default_value": "1",
+        "identity": "",
+        "generated": ""
+      },
+      {
         "table_name": "work_item",
         "name": "active",
         "type": "boolean",
@@ -3246,6 +3392,72 @@
         "validated": true
       },
       {
+        "table_name": "university_review",
+        "type": "c",
+        "definition": "CHECK ((btrim((team_name)::text) <> ''::text))",
+        "validated": true
+      },
+      {
+        "table_name": "university_review",
+        "type": "c",
+        "definition": "CHECK (((fit >= 1) AND (fit <= 4)))",
+        "validated": true
+      },
+      {
+        "table_name": "university_review",
+        "type": "c",
+        "definition": "CHECK (((person >= 1) AND (person <= 4)))",
+        "validated": true
+      },
+      {
+        "table_name": "university_review",
+        "type": "c",
+        "definition": "CHECK (((problem >= 1) AND (problem <= 4)))",
+        "validated": true
+      },
+      {
+        "table_name": "university_review",
+        "type": "c",
+        "definition": "CHECK (((solution >= 1) AND (solution <= 4)))",
+        "validated": true
+      },
+      {
+        "table_name": "university_review",
+        "type": "c",
+        "definition": "CHECK (((src_role >= 1) AND (src_role <= 4)))",
+        "validated": true
+      },
+      {
+        "table_name": "university_review",
+        "type": "c",
+        "definition": "CHECK (((sustain >= 1) AND (sustain <= 4)))",
+        "validated": true
+      },
+      {
+        "table_name": "university_review",
+        "type": "c",
+        "definition": "CHECK ((version > 0))",
+        "validated": true
+      },
+      {
+        "table_name": "university_review",
+        "type": "f",
+        "definition": "FOREIGN KEY (created_by) REFERENCES staff_user(staff_id) ON DELETE SET NULL",
+        "validated": true
+      },
+      {
+        "table_name": "university_review",
+        "type": "f",
+        "definition": "FOREIGN KEY (updated_by) REFERENCES staff_user(staff_id) ON DELETE SET NULL",
+        "validated": true
+      },
+      {
+        "table_name": "university_review",
+        "type": "p",
+        "definition": "PRIMARY KEY (review_id)",
+        "validated": true
+      },
+      {
         "table_name": "work_item",
         "type": "f",
         "definition": "FOREIGN KEY (pillar_id) REFERENCES pillar(pillar_id)",
@@ -3543,6 +3755,16 @@
         "table_name": "university_application",
         "name": "university_application_problem_slug_idx",
         "definition": "CREATE INDEX university_application_problem_slug_idx ON public.university_application USING btree (problem_slug)"
+      },
+      {
+        "table_name": "university_review",
+        "name": "university_review_pkey",
+        "definition": "CREATE UNIQUE INDEX university_review_pkey ON public.university_review USING btree (review_id)"
+      },
+      {
+        "table_name": "university_review",
+        "name": "university_review_updated_idx",
+        "definition": "CREATE INDEX university_review_updated_idx ON public.university_review USING btree (updated_at DESC, review_id DESC)"
       },
       {
         "table_name": "work_item",
@@ -4637,6 +4859,41 @@
         "allowed": false
       },
       {
+        "table_name": "university_review",
+        "permission": "DELETE",
+        "allowed": false
+      },
+      {
+        "table_name": "university_review",
+        "permission": "INSERT",
+        "allowed": true
+      },
+      {
+        "table_name": "university_review",
+        "permission": "REFERENCES",
+        "allowed": false
+      },
+      {
+        "table_name": "university_review",
+        "permission": "SELECT",
+        "allowed": true
+      },
+      {
+        "table_name": "university_review",
+        "permission": "TRIGGER",
+        "allowed": false
+      },
+      {
+        "table_name": "university_review",
+        "permission": "TRUNCATE",
+        "allowed": false
+      },
+      {
+        "table_name": "university_review",
+        "permission": "UPDATE",
+        "allowed": true
+      },
+      {
         "table_name": "work_item",
         "permission": "DELETE",
         "allowed": false
@@ -4957,6 +5214,21 @@
         "name": "university_application_application_id_seq",
         "permission": "USAGE",
         "allowed": false
+      },
+      {
+        "name": "university_review_review_id_seq",
+        "permission": "SELECT",
+        "allowed": true
+      },
+      {
+        "name": "university_review_review_id_seq",
+        "permission": "UPDATE",
+        "allowed": false
+      },
+      {
+        "name": "university_review_review_id_seq",
+        "permission": "USAGE",
+        "allowed": true
       },
       {
         "name": "work_item_work_item_id_seq",
@@ -5230,6 +5502,16 @@
         "relrowsecurity": false
       },
       {
+        "name": "university_review",
+        "relkind": "r",
+        "relrowsecurity": false
+      },
+      {
+        "name": "university_review_review_id_seq",
+        "relkind": "S",
+        "relrowsecurity": false
+      },
+      {
         "name": "work_item",
         "relkind": "r",
         "relrowsecurity": false
@@ -7438,6 +7720,141 @@
         "generated": ""
       },
       {
+        "table_name": "university_review",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "default_value": "now()",
+        "identity": "",
+        "generated": ""
+      },
+      {
+        "table_name": "university_review",
+        "name": "created_by",
+        "type": "bigint",
+        "not_null": false,
+        "default_value": null,
+        "identity": "",
+        "generated": ""
+      },
+      {
+        "table_name": "university_review",
+        "name": "fit",
+        "type": "smallint",
+        "not_null": true,
+        "default_value": null,
+        "identity": "",
+        "generated": ""
+      },
+      {
+        "table_name": "university_review",
+        "name": "notes",
+        "type": "character varying(1000)",
+        "not_null": true,
+        "default_value": "''::character varying",
+        "identity": "",
+        "generated": ""
+      },
+      {
+        "table_name": "university_review",
+        "name": "person",
+        "type": "smallint",
+        "not_null": true,
+        "default_value": null,
+        "identity": "",
+        "generated": ""
+      },
+      {
+        "table_name": "university_review",
+        "name": "problem",
+        "type": "smallint",
+        "not_null": true,
+        "default_value": null,
+        "identity": "",
+        "generated": ""
+      },
+      {
+        "table_name": "university_review",
+        "name": "review_id",
+        "type": "bigint",
+        "not_null": true,
+        "default_value": null,
+        "identity": "a",
+        "generated": ""
+      },
+      {
+        "table_name": "university_review",
+        "name": "solution",
+        "type": "smallint",
+        "not_null": true,
+        "default_value": null,
+        "identity": "",
+        "generated": ""
+      },
+      {
+        "table_name": "university_review",
+        "name": "src_role",
+        "type": "smallint",
+        "not_null": true,
+        "default_value": null,
+        "identity": "",
+        "generated": ""
+      },
+      {
+        "table_name": "university_review",
+        "name": "sustain",
+        "type": "smallint",
+        "not_null": true,
+        "default_value": null,
+        "identity": "",
+        "generated": ""
+      },
+      {
+        "table_name": "university_review",
+        "name": "team_name",
+        "type": "character varying(120)",
+        "not_null": true,
+        "default_value": null,
+        "identity": "",
+        "generated": ""
+      },
+      {
+        "table_name": "university_review",
+        "name": "university",
+        "type": "character varying(120)",
+        "not_null": true,
+        "default_value": "''::character varying",
+        "identity": "",
+        "generated": ""
+      },
+      {
+        "table_name": "university_review",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "not_null": true,
+        "default_value": "now()",
+        "identity": "",
+        "generated": ""
+      },
+      {
+        "table_name": "university_review",
+        "name": "updated_by",
+        "type": "bigint",
+        "not_null": false,
+        "default_value": null,
+        "identity": "",
+        "generated": ""
+      },
+      {
+        "table_name": "university_review",
+        "name": "version",
+        "type": "integer",
+        "not_null": true,
+        "default_value": "1",
+        "identity": "",
+        "generated": ""
+      },
+      {
         "table_name": "work_item",
         "name": "active",
         "type": "boolean",
@@ -8166,6 +8583,72 @@
         "validated": true
       },
       {
+        "table_name": "university_review",
+        "type": "c",
+        "definition": "CHECK (((fit >= 1) AND (fit <= 4)))",
+        "validated": true
+      },
+      {
+        "table_name": "university_review",
+        "type": "c",
+        "definition": "CHECK (((person >= 1) AND (person <= 4)))",
+        "validated": true
+      },
+      {
+        "table_name": "university_review",
+        "type": "c",
+        "definition": "CHECK (((problem >= 1) AND (problem <= 4)))",
+        "validated": true
+      },
+      {
+        "table_name": "university_review",
+        "type": "c",
+        "definition": "CHECK (((solution >= 1) AND (solution <= 4)))",
+        "validated": true
+      },
+      {
+        "table_name": "university_review",
+        "type": "c",
+        "definition": "CHECK (((src_role >= 1) AND (src_role <= 4)))",
+        "validated": true
+      },
+      {
+        "table_name": "university_review",
+        "type": "c",
+        "definition": "CHECK (((sustain >= 1) AND (sustain <= 4)))",
+        "validated": true
+      },
+      {
+        "table_name": "university_review",
+        "type": "c",
+        "definition": "CHECK ((btrim((team_name)::text) <> ''::text))",
+        "validated": true
+      },
+      {
+        "table_name": "university_review",
+        "type": "c",
+        "definition": "CHECK ((version > 0))",
+        "validated": true
+      },
+      {
+        "table_name": "university_review",
+        "type": "f",
+        "definition": "FOREIGN KEY (created_by) REFERENCES staff_user(staff_id) ON DELETE SET NULL",
+        "validated": true
+      },
+      {
+        "table_name": "university_review",
+        "type": "f",
+        "definition": "FOREIGN KEY (updated_by) REFERENCES staff_user(staff_id) ON DELETE SET NULL",
+        "validated": true
+      },
+      {
+        "table_name": "university_review",
+        "type": "p",
+        "definition": "PRIMARY KEY (review_id)",
+        "validated": true
+      },
+      {
         "table_name": "work_item",
         "type": "f",
         "definition": "FOREIGN KEY (pillar_id) REFERENCES pillar(pillar_id)",
@@ -8463,6 +8946,16 @@
         "table_name": "university_application",
         "name": "university_application_problem_slug_idx",
         "definition": "CREATE INDEX university_application_problem_slug_idx ON public.university_application USING btree (problem_slug)"
+      },
+      {
+        "table_name": "university_review",
+        "name": "university_review_pkey",
+        "definition": "CREATE UNIQUE INDEX university_review_pkey ON public.university_review USING btree (review_id)"
+      },
+      {
+        "table_name": "university_review",
+        "name": "university_review_updated_idx",
+        "definition": "CREATE INDEX university_review_updated_idx ON public.university_review USING btree (updated_at DESC, review_id DESC)"
       },
       {
         "table_name": "work_item",
@@ -9557,6 +10050,41 @@
         "allowed": false
       },
       {
+        "table_name": "university_review",
+        "permission": "DELETE",
+        "allowed": false
+      },
+      {
+        "table_name": "university_review",
+        "permission": "INSERT",
+        "allowed": true
+      },
+      {
+        "table_name": "university_review",
+        "permission": "REFERENCES",
+        "allowed": false
+      },
+      {
+        "table_name": "university_review",
+        "permission": "SELECT",
+        "allowed": true
+      },
+      {
+        "table_name": "university_review",
+        "permission": "TRIGGER",
+        "allowed": false
+      },
+      {
+        "table_name": "university_review",
+        "permission": "TRUNCATE",
+        "allowed": false
+      },
+      {
+        "table_name": "university_review",
+        "permission": "UPDATE",
+        "allowed": true
+      },
+      {
         "table_name": "work_item",
         "permission": "DELETE",
         "allowed": false
@@ -9877,6 +10405,21 @@
         "name": "university_application_application_id_seq",
         "permission": "USAGE",
         "allowed": false
+      },
+      {
+        "name": "university_review_review_id_seq",
+        "permission": "SELECT",
+        "allowed": true
+      },
+      {
+        "name": "university_review_review_id_seq",
+        "permission": "UPDATE",
+        "allowed": false
+      },
+      {
+        "name": "university_review_review_id_seq",
+        "permission": "USAGE",
+        "allowed": true
       },
       {
         "name": "work_item_work_item_id_seq",

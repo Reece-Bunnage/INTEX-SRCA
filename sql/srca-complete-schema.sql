@@ -1,6 +1,6 @@
 -- SRCA COMPLETE DATABASE SCHEMA
 -- Deliverable: PostgreSQL 17 schema matching AWS srca_db, verified 2026-12-03.
--- Includes the original schema and migrations 001-014 in order.
+-- Includes the original schema and migrations 001-015 in order.
 --
 -- RUN ONLY against a NEW, EMPTY database as a schema owner with permission
 -- to create roles (or have an administrator create srca_app beforehand).
@@ -746,4 +746,32 @@ CREATE INDEX IF NOT EXISTS audit_event_staff_time_idx
 -- Audit history is append-only for the application role.
 REVOKE UPDATE, DELETE ON public.audit_event FROM srca_app;
 GRANT SELECT, INSERT ON public.audit_event TO srca_app;
+COMMIT;
+
+-- ============================================================================
+-- SOURCE: sql/migrations/015_university_reviews.sql
+-- ============================================================================
+
+-- Saved admin reviews of the university challenge's emailed pitches.
+BEGIN;
+CREATE TABLE public.university_review (
+  review_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  team_name varchar(120) NOT NULL CHECK (btrim(team_name) <> ''),
+  university varchar(120) NOT NULL DEFAULT '',
+  person smallint NOT NULL CHECK (person BETWEEN 1 AND 4),
+  problem smallint NOT NULL CHECK (problem BETWEEN 1 AND 4),
+  solution smallint NOT NULL CHECK (solution BETWEEN 1 AND 4),
+  fit smallint NOT NULL CHECK (fit BETWEEN 1 AND 4),
+  sustain smallint NOT NULL CHECK (sustain BETWEEN 1 AND 4),
+  src_role smallint NOT NULL CHECK (src_role BETWEEN 1 AND 4),
+  notes varchar(1000) NOT NULL DEFAULT '',
+  version integer NOT NULL DEFAULT 1 CHECK (version > 0),
+  created_by bigint REFERENCES public.staff_user(staff_id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_by bigint REFERENCES public.staff_user(staff_id) ON DELETE SET NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX university_review_updated_idx ON public.university_review (updated_at DESC, review_id DESC);
+GRANT SELECT, INSERT, UPDATE ON public.university_review TO srca_app;
+GRANT USAGE, SELECT ON SEQUENCE public.university_review_review_id_seq TO srca_app;
 COMMIT;

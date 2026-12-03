@@ -1,21 +1,23 @@
 # AWS schema verification
 
-Checked **2026-12-03 at 22:47 UTC** against the live `srca_db` database, connected as `query_editor_admin` through the local tunnel with certificate verification enabled.
+Checked **2026-12-03 at 23:08 UTC** against the live `srca_db` database, connected as `query_editor_admin` through the local tunnel with certificate verification enabled.
 
-**Result: no differences found** between AWS and a fresh, isolated PostgreSQL database built from `sql/test/base-schema.sql`, followed by every migration from `001` through `014` in filename order.
+**Result: no differences found** between AWS and a fresh, isolated PostgreSQL database built from `sql/test/base-schema.sql`, followed by every migration from `001` through `015` in filename order.
 
 | Check | AWS | Rebuilt SQL | Differences |
 | --- | ---: | ---: | ---: |
-| Tables | 32 | 32 | 0 |
-| Sequences | 20 | 20 | 0 |
-| Columns, including types, nullability, defaults and identity settings | 254 | 254 | 0 |
-| Constraints, including definitions and validation status | 108 | 108 | 0 |
-| Indexes | 58 | 58 | 0 |
-| Effective table permission checks for `srca_app` | 224 | 224 | 0 |
-| Effective sequence permission checks for `srca_app` | 60 | 60 | 0 |
+| Tables | 33 | 33 | 0 |
+| Sequences | 21 | 21 | 0 |
+| Columns, including types, nullability, defaults and identity settings | 269 | 269 | 0 |
+| Constraints, including definitions and validation status | 119 | 119 | 0 |
+| Indexes | 60 | 60 | 0 |
+| Effective table permission checks for `srca_app` | 231 | 231 | 0 |
+| Effective sequence permission checks for `srca_app` | 63 | 63 | 0 |
 | Custom triggers / row security policies | 0 / 0 | 0 / 0 | 0 |
 
-Migration 014 is confirmed: `audit_event.details` is non-null JSONB with an empty-object default, both audit indexes match, and `srca_app` can SELECT and INSERT audit events but cannot UPDATE, DELETE or TRUNCATE them.
+Migration 015 adds saved university reviews and is applied to AWS. The standalone migrations and combined deliverable both match the resulting live schema.
+
+Migration 014 is also confirmed: `audit_event.details` is non-null JSONB with an empty-object default, both audit indexes match, and `srca_app` can SELECT and INSERT audit events but cannot UPDATE, DELETE or TRUNCATE them.
 
 The AWS catalog queries ran in a read-only transaction. No application records were read or AWS schema/data changes made. The local comparison cluster was stopped afterward. AWS runs PostgreSQL 17.9; the local comparison used PostgreSQL 17.11. Constraint names and column ordering were excluded from comparison; constraint definitions were compared.
 

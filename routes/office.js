@@ -27,6 +27,9 @@ const { ROLES, can } = require('../lib/permissions');
 const { toCsv } = require('../lib/csv');
 const { pillarPageData } = require('./pages');
 const projectBoard = require('../data/university-projects');
+const universityReviews = require('../data/university-reviews');
+const { createHash, timingSafeEqual } = require('node:crypto');
+const { readCookie } = require('../lib/staff-session');
 const { CATEGORIES, QUEUES, categoryFor, inQueue } = require('../lib/form-inbox');
 
 const router = express.Router();
@@ -450,15 +453,45 @@ router.post('/office/messages/:id/notes', requireStaff('supporters.edit'), async
   done(res, `/office/messages/${inquiry.id}#notes`, 'note-added');
 });
 
-// University projects: how to find the emailed PDF pitches, and a rubric
-// to score each one. Scores are not saved yet (a printable score sheet).
-router.get('/office/university', requireStaff('supporters.view'), (req, res) => {
+// A session-bound form token protects review writes from cross-site requests.
+const reviewToken = (req) => createHash('sha256').update(`university-review:${readCookie(req, 'srca_session')}`).digest('hex');
+function validReviewToken(req) {
+  const token = req.body.formToken;
+  return typeof token === 'string' && /^[a-f0-9]{64}$/.test(token)
+    && timingSafeEqual(Buffer.from(token), Buffer.from(reviewToken(req)));
+}
+async function universityPage(req, res, review = null, extra = {}) {
+  res.set('Cache-Control', 'private, no-store');
   page(res, 'university', {
     pageTitle: 'University projects',
     challenge: projectBoard.challenge,
     pageScripts: ['/js/staff/rubric.js'],
+    ...await universityReviews.list(req.query.page), review,
+    values: review || {}, formToken: reviewToken(req), saved: req.query.done === 'review-saved',
+    ...extra,
   });
+}
+router.get('/office/university', requireStaff('university.view'), async (req, res) => {
+  await universityPage(req, res);
 });
+router.get('/office/university/reviews/:id', requireStaff('university.view'), async (req, res, next) => {
+  const review = await universityReviews.get(req.params.id);
+  if (!review) return next();
+  await universityPage(req, res, review);
+});
+async function saveUniversityReview(req, res, next) {
+  if (!validReviewToken(req)) return res.status(403).send('Reload the review page and try saving again.');
+  const review = req.params.id ? await universityReviews.get(req.params.id) : null;
+  if (req.params.id && !review) return next();
+  const { values, errors } = universityReviews.validate(req.body);
+  if (review && !values.version) errors.form = 'Reload the saved review before making changes.';
+  if (hasErrors(errors)) return universityPage(req, res, review, { values, errors, status: 422 });
+  const id = await universityReviews.save(review?.id, values, req.staffUser.id);
+  if (!id) return universityPage(req, res, review, { values, errors: { form: 'Another admin saved this review. Your edits are shown below. Reopen the latest saved review before updating it.' }, status: 409 });
+  done(res, `/office/university/reviews/${id}`, 'review-saved');
+}
+router.post('/office/university', requireStaff('university.view'), saveUniversityReview);
+router.post('/office/university/reviews/:id', requireStaff('university.view'), saveUniversityReview);
 
 router.get('/office/forms/applications', requireStaff('supporters.view'), async (req, res) => {
   // TODO: Load project applications and review decisions from the backend API.
