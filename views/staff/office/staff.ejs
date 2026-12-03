@@ -42,8 +42,9 @@
         <div class="row g-3 mt-1">
           <form method="post" action="/office/staff/<%= person.id %>" class="col-md-6">
             <%- include('../partials/field', { name: 'role', id: `role-${person.id}`, label: 'Role', value: person.role, options: roleOptions }) %>
+            <%# Keep this outside the fieldset: the first checkbox must follow the legend, or Bootstrap's floated legend pushes it sideways. %>
+            <input type="hidden" name="updateKinds" value="yes">
             <fieldset><legend>Assigned work</legend>
-              <input type="hidden" name="updateKinds" value="yes">
               <% recordKinds.forEach((kind) => { %>
                 <div class="form-check"><input class="form-check-input" type="checkbox" name="assignedKinds" id="kind-<%= person.id %>-<%= kind.value %>" value="<%= kind.value %>"<%= person.assignedKinds.includes(kind.value) ? ' checked' : '' %>><label class="form-check-label" for="kind-<%= person.id %>-<%= kind.value %>"><%= kind.label %></label></div>
               <% }) %>
