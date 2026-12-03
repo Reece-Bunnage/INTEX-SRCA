@@ -19,6 +19,9 @@ app.set('views', path.join(__dirname, 'views'));
 app.locals.cmsSectionTypes = require('./data/site-sections').types;
 app.locals.getSitePhoto = require('./data/photos').getPhoto;
 
+// Beanstalk can check the web process without querying Aurora.
+app.get('/health', (_req, res) => res.status(200).type('text/plain').send('ok'));
+
 // Security headers. upgrade-insecure-requests is turned off so the site still
 // loads its CSS/JS when served over plain HTTP (local network, or a host
 // before HTTPS is set up).

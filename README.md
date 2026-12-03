@@ -4,6 +4,31 @@ Public website and staff office for **Solomon Rise & Care Association (SRCA)**, 
 
 Stack: **PostgreSQL · Express · Node** with EJS templates, Bootstrap 5 and plain CSS design tokens. The visual style is **Design 1, "Island journal"** (forest green, cream and terracotta), chosen in the Figma evaluation.
 
+## Deployed site
+
+The current course-hosted site is at **https://srca-5.4-01.is404.net**.
+This is an `is404.net` course subdomain, not an SRCA-owned domain. Keep both
+the application CNAME and the ACM validation CNAME in the course DNS portal;
+the validation record is needed for certificate renewal. The separate
+Elastic Beanstalk environment is `srca-site-env` in `us-east-1`.
+
+The site currently runs a version of the `deploy/elastic-beanstalk` branch.
+[Pull request #1](https://github.com/Reece-Bunnage/INTEX-SRCA/pull/1) prepares
+deployment from GitHub: after the PR is merged, changes pushed to `main` will
+run tests against an isolated PostgreSQL service and then deploy to Beanstalk.
+The automated GitHub-to-AWS deployment has not yet been verified end to end.
+
+Beanstalk connects to Aurora using the limited `srca_app` account and a
+password supplied from AWS Secrets Manager. The local tunnel and local
+`.env` paths are not used by the cloud environment. `/health` checks the web
+process only; the load balancer redirects HTTP to HTTPS. The workflow does not
+run SQL migrations. See [deployment notes](docs/beanstalk-deployment.md) for
+configuration and operational details.
+
+Field-work records and photos, the email outbox and some consent workflows
+remain demos; staff two-factor sign-in has not been implemented. The running
+Beanstalk environment and load balancer can incur AWS charges.
+
 ## Getting started
 
 ```bash
@@ -84,12 +109,12 @@ The public site follows the INTEX brief. Navigation is grouped the way the home 
 | | Our Work › Our businesses | `/our-work#our-businesses` | One profile per SRCA business: what it does, people employed, start date, progress toward self-sustaining |
 | | Impact Map | `/impact` | Map of projects and businesses with filters, details of each, and a list view |
 | **Get Involved** | Get Involved | `/get-involved` | Current inquiry form; old donor/business URLs redirect here with prefilled choices. University inquiries remain at `/get-involved/universities`. |
-| | University Projects | `/university-projects`, `/university-projects/:slug` | Open problems, how it works, milestone funding, team application form |
+| | University Projects | `/university-projects` | Anyone, Anywhere challenge; teams submit their pitch by email |
 | | Accountability | `/accountability` | Where the money goes, annual reports, governance documents, how results are checked |
-| | Contact Us | `/contact` | Named contact (placeholder until confirmed) and the inquiry form |
+| | Contact Us | `/contact` | Contact details and ways to reach SR&C |
 | | Privacy Policy | `/privacy` | Draft policy for SRCA review |
 
-**The inquiry form** (`views/partials/inquiry-form.ejs`) is shared by Get Involved, the three paths and Contact. Its fields follow the brief: inquiry type (who's asking), name, email, phone (optional), organization and role, country, pillars of interest, type of support, giving range (donors and funders), university and program (universities), message, newsletter opt-in, consent, and the source page. Each path fills in the inquiry type. Validation is server-side in `lib/validation.js`. **No payment details are ever collected.**
+**The inquiry form** (`views/partials/inquiry-form.ejs`) is used on Get Involved and the university path. Its fields follow the brief: inquiry type (who's asking), name, email, phone (optional), organization and role, country, pillars of interest, type of support, giving range (donors and funders), university and program (universities), message, newsletter opt-in, consent, and the source page. Each path fills in the inquiry type. Validation is server-side in `lib/validation.js`. **No payment details are ever collected.**
 
 **Results are calculated, not typed.** Headline results (977 children kept in school, 105 WASH stations, 110 local employees), business numbers and map places come from `data/impact.js`, which totals SR&C's *approved program reports* (SR&C program data, November 2026) and reports an as-of month. When the field app and PostgreSQL exist, `approvedEntries` becomes a database query, field-app entries add to the totals, and nothing else changes. Places use real coordinates for approximate areas (most program sites aren't recorded yet, so they sit at SR&C's Honiara base); the illustrated fallback spreads overlapping markers for readability, while the real map groups nearby locations without moving their coordinates.
 
