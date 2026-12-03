@@ -103,8 +103,8 @@ test('home shows the interactive map, headline results and the About SR&C group'
   for (const place of impact.getPlaces()) {
     assert.ok(page.includes(`data-place="${place.slug}"`), `marker for ${place.slug}`);
   }
-  assert.ok(page.includes('No approved entries yet'), 'as-of date');
-  assert.ok(page.includes('From field entries approved by SR&amp;C staff.'), 'source of the results');
+  assert.ok(page.includes('As of 1 November 2026'), 'as-of date of SR&C’s November 2026 totals');
+  assert.ok(page.includes('From SR&amp;C’s approved program reports'), 'source of the results');
   const strip = page.slice(page.indexOf('class="results-strip"'), page.indexOf('results-strip__meta'));
   assert.ok(!strip.includes('Demo data'), 'real results are not labelled as demo');
   for (const href of ['/about', '/our-work/education']) {

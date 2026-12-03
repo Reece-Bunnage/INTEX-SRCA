@@ -253,7 +253,7 @@ async function publicSnapshot(pageKey) {
     businesses: [...businesses.values()].map((item) => ({ ...item, kind: 'business', pillar: 'job-creation',
       coords: { lat: item.latitude, lon: item.longitude }, image: '/img/scene-market.svg',
       imageAlt: 'Illustration of a small market stall.', started: item.started || null })),
-    report: reports[0] || initial, fieldResults: await require('./field-results').publicFieldResults() };
+    report: reports[0] || initial, fieldResults: await require('./field-results').publicFieldResults(reports[0] || initial) };
 }
 
 module.exports = { definition, baseline, history, revision, latest, list, photoOptions, validate, save,

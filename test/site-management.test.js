@@ -82,7 +82,7 @@ test('business profiles remain private until published and can be withdrawn with
   assert.equal((await request('/office/website/businesses/community-bakery')).status, 200);
 });
 
-test('manual results remain available for preview without overriding approved field headlines', async () => {
+test('the newest published results report is the public baseline that field entries add to', async () => {
   const key = 'results:2026-12';
   const fields = { ...pages.baseline(key), children: 1000, washStations: 110, peopleServed: 500, employees: 120, source: 'December approved totals' };
   assert.equal((await request('/office/website/results', 'editor', fields)).status, 303);
@@ -92,8 +92,9 @@ test('manual results remain available for preview without overriding approved fi
   assert.equal((await pages.publicSnapshot()).report.children, 1000);
   for (const path of ['/', '/our-work/education']) {
     const html = await (await request(path, null)).text();
-    assert.doesNotMatch(html, /1000/);
-    assert.match(html, /[Nn]o approved entries yet/);
+    assert.match(html, /1,?000/, 'the published December total is public');
+    assert.match(html, /December approved totals/);
+    assert.doesNotMatch(html, /977/);
   }
   await save('results:2026-10', { children: 20, source: 'October totals' });
   assert.equal((await publish('results:2026-10')).status, 200);

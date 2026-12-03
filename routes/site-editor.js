@@ -125,7 +125,11 @@ router.get(paths('/preview'), requireStaff('content.view'), async (req, res, nex
   let data;
   if (config.kind) {
     const snapshot = await pages.publicSnapshot('home');
-    if (config.kind === 'results') { delete snapshot.fieldResults; snapshot.report = draft.content; }
+    // A results preview shows the draft report plus approved field entries after its month.
+    if (config.kind === 'results') {
+      snapshot.report = draft.content;
+      snapshot.fieldResults = await require('../data/field-results').publicFieldResults(draft.content);
+    }
     else snapshot.businesses = [...snapshot.businesses.filter((item) => item.slug !== config.id), {
       ...draft.content, kind: 'business', pillar: 'job-creation',
       coords: { lat: draft.content.latitude, lon: draft.content.longitude },

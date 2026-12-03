@@ -145,7 +145,14 @@ const reportEntries = (report) => report ? [
   { place: 'wash-stations', metric: 'wash-stations', count: report.washStations, peopleServed: report.peopleServed, date: `${report.period}-01` },
   { place: null, metric: 'local-employees', count: report.employees, date: `${report.period}-01` },
 ] : approvedEntries;
-const resultEntries = (state) => state.fieldResults?.entries || reportEntries(state.report).map((entry) => state.report ? entry : { ...entry, count: 0, peopleServed: 0, date: null });
+// The published report's totals, plus approved field entries dated after
+// that report's month (data/field-results.js): approving an entry adds to the
+// public numbers instead of replacing SR&C's program totals.
+const resultEntries = (state) => [
+  ...reportEntries(state.report).map((entry) => state.report ? entry : { ...entry, count: 0, peopleServed: 0, date: null }),
+  ...(state.fieldResults?.entries || []),
+];
+const fieldAdditions = (state) => (state.fieldResults?.entries || []).some((entry) => entry.count > 0);
 const entriesFor = (slug, state = {}) => resultEntries(state).filter((entry) => entry.place === slug);
 const byMetric = (metric, state = {}) => resultEntries(state).filter((entry) => entry.metric === metric);
 const sumCounts = (entries) => entries.reduce((total, entry) => total + (entry.count || 0), 0);
@@ -180,7 +187,10 @@ function getHeadlineResults(state = {}) {
   };
   return {
     asOf: asOfDate(state),
-    source: state.fieldResults?.source || (state.report ? state.report.source : 'From field entries approved by SR&C staff'),
+    source: !state.report ? 'From field entries approved by SR&C staff'
+      : fieldAdditions(state)
+        ? `${state.report.source}, plus field entries approved by SR&C staff${state.fieldResults.since ? ` since ${formatDate(state.fieldResults.since)}` : ''}`
+        : state.report.source,
     stats: [
       {
         pillar: 'education',
