@@ -99,19 +99,6 @@ test('the thank-you fits what the person offered', () => {
   assert.match(templates.thankYou({ ...base, supportType: 'skills', pillars: ['not-sure'] }).body, /Association \(SR&C\)\. We received/, 'no interest line for "not sure"');
 });
 
-test('a handled withdrawal request has its reply ready to send', async () => {
-  const [open] = (await demo.listWithdrawalRequests()).filter((request) => request.status === 'open');
-  let page = await (await get('/office/consent', 'editor')).text();
-  assert.doesNotMatch(page, new RegExp(`Email ${open.name.split(' ')[0]}</a>`), 'not before it’s handled');
-  await post(`/office/consent/requests/${open.id}`, { outcome: 'withdrawn', note: '' }, 'editor');
-  page = await (await get('/office/consent', 'editor')).text();
-  const gmail = [...decode(page).matchAll(/href="(https:\/\/mail\.google\.com\/mail\/\?[^"]+)"/g)].map((m) => new URL(m[1]))
-    .find((url) => url.searchParams.get('to') === open.email);
-  assert.ok(gmail, 'an email to the person');
-  assert.equal(gmail.searchParams.get('su'), 'Your request to Solomon Rise & Care');
-  assert.match(gmail.searchParams.get('body'), /We have removed "A photo of the work crew/);
-});
-
 test('there is no Emails tab any more', async () => {
   assert.equal((await get('/office/emails', 'admin')).status, 404);
   const home = await (await get('/office', 'admin')).text();

@@ -25,6 +25,7 @@ function resetDemo() {
     withdrawalRequests: clone(mockContent.withdrawalRequests),
     activity: [],
     photoWithdrawals: {},
+    photoEdits: {},
     nextId: 1000,
     startedAt: now(),
   };
@@ -71,6 +72,8 @@ async function listWithdrawalRequests() {
   const requests = await Promise.all(state.withdrawalRequests.map(async (request) => ({
     ...request,
     story: request.storyId ? await stories.getStory(request.storyId) : null,
+    // The website photo the request is about, once staff have chosen it.
+    photo: request.photoKey ? listSitePhotos().find((photo) => photo.key === request.photoKey) || null : null,
     handledByName: getStaff(request.handledBy)?.name || request.handledByName || null,
   })));
   return requests.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -81,10 +84,15 @@ async function listWithdrawalRequests() {
  * the site and withdraws the consent its latest version links; declining
  * puts a paused story back.
  */
-async function handleWithdrawalRequest(actorId, id, outcome, note) {
+async function handleWithdrawalRequest(actorId, id, outcome, note, photoKey) {
   const stories = require('./stories');
   const request = state.withdrawalRequests.find((item) => item.id === Number(id));
   if (!request || request.status !== 'open') return null;
+  if (photoKey !== undefined) request.photoKey = photoKey || null;
+  // Taking a photo request down takes that exact website photo down too.
+  if (outcome === 'withdrawn' && request.photoKey && !state.photoWithdrawals[request.photoKey]) {
+    withdrawSitePhoto(actorId, request.photoKey, `Take-down request from ${request.name}`);
+  }
   const story = request.storyId ? await stories.getStory(request.storyId) : null;
   if (story && outcome === 'withdrawn') {
     await stories.setHidden(actorId, story.id, 'withdrawal');
@@ -106,15 +114,39 @@ async function handleWithdrawalRequest(actorId, id, outcome, note) {
  */
 function listSitePhotos() {
   const { photos } = require('./photos');
-  return Object.values(photos).map((photo) => ({
-    key: photo.name,
-    src: `/img/photos/${photo.name}-640.jpg`,
-    alt: photo.alt,
-    caption: photo.caption,
-    consent: photo.consent,
-    children: Boolean(photo.includesChildren),
-    withdrawal: state.photoWithdrawals[photo.name] || null,
-  }));
+  return Object.values(photos).map((photo) => {
+    const changes = state.photoEdits[photo.name] || {};
+    const children = changes.children ?? Boolean(photo.includesChildren);
+    return {
+      key: photo.name,
+      src: `/img/photos/${photo.name}-640.jpg`,
+      large: `/img/photos/${photo.name}-1280.jpg`,
+      alt: photo.alt,
+      caption: changes.caption || photo.caption,
+      consent: {
+        ...photo.consent,
+        ...(changes.confirmedBy ? { confirmedBy: changes.confirmedBy } : {}),
+        ...(changes.confirmedOn ? { confirmedOn: changes.confirmedOn } : {}),
+        ...(changes.guardianConsent !== undefined ? { guardianConsent: changes.guardianConsent } : {}),
+        ...(changes.guardianName !== undefined ? { guardianName: changes.guardianName } : {}),
+      },
+      children,
+      editedBy: changes.editedBy || null,
+      editedAt: changes.editedAt || null,
+      withdrawal: state.photoWithdrawals[photo.name] || null,
+    };
+  });
+}
+
+/** Staff corrections to a photo's details (practice only: kept in memory). */
+function editSitePhoto(actorId, key, fields) {
+  state.photoEdits[key] = { ...fields, editedBy: getStaff(actorId)?.name, editedAt: now() };
+  logActivity(actorId, 'photo', key, `Edited the details of site photo “${key}”`);
+}
+
+function restoreSitePhoto(actorId, key) {
+  delete state.photoWithdrawals[key];
+  logActivity(actorId, 'photo', key, `Put site photo “${key}” back`);
 }
 
 function withdrawSitePhoto(actorId, key, reason) {
@@ -140,6 +172,6 @@ module.exports = {
   pillarLabel,
   recentActivity,
   // withdrawal requests and site photos
-  listWithdrawalRequests, handleWithdrawalRequest, listSitePhotos, withdrawSitePhoto,
+  listWithdrawalRequests, handleWithdrawalRequest, listSitePhotos, withdrawSitePhoto, editSitePhoto, restoreSitePhoto,
   officeSummary,
 };

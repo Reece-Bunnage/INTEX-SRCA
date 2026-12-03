@@ -641,30 +641,56 @@ router.get('/office/stories/:id/preview', requireStaff('content.view'), async (r
 
 const METHODS = ['Signed form', 'Verbal, witnessed', 'Online form', 'Other'];
 
-// Photo permission: three views (take-down requests, people who said yes,
-// website photos) chosen with big buttons, like Messages.
-const CONSENT_VIEWS = ['requests', 'people', 'photos'];
+// Photo permission: every website photo in a grid, with who said yes, when,
+// and a parent or guardian's yes for children. One page per photo to edit
+// its details or take it off the site.
+const PHOTO_FILTERS = ['all', 'children', 'removed'];
 
-async function renderConsent(req, res, extra = {}) {
+router.get('/office/consent', requireStaff('consent.view'), (req, res) => {
+  const filter = PHOTO_FILTERS.includes(req.query.show) ? req.query.show : 'all';
+  const photos = demo.listSitePhotos();
   page(res, 'consent', {
     pageTitle: 'Photo permission',
-    view: CONSENT_VIEWS.includes(req.query.view) ? req.query.view : 'requests',
-    childrenOnly: req.query.children === '1',
-    consents: await stories.listConsents(),
-    // A handled request comes with the reply to send, written and signed.
-    requests: (await demo.listWithdrawalRequests()).map((request) => ({
-      ...request,
-      replyEmail: request.status === 'open' || !request.email ? null : emailTemplates.composeLinks({ to: request.email, ...emailTemplates.withdrawalOutcome(request) }, req.staffUser.name),
-    })),
-    sitePhotos: demo.listSitePhotos(),
-    methods: METHODS,
+    filter,
+    counts: { all: photos.length, children: photos.filter((p) => p.children).length, removed: photos.filter((p) => p.withdrawal).length },
+    photos: photos.filter((p) => filter === 'children' ? p.children : filter === 'removed' ? p.withdrawal : true),
+  });
+});
+
+function renderPhoto(req, res, photo, extra = {}) {
+  page(res, 'photo', {
+    pageTitle: photo.caption,
+    photo,
     canEdit: can(req.staffUser, 'consent.edit'),
-    values: { method: 'Signed form', givenOn: new Date().toISOString().slice(0, 10) },
+    values: { caption: photo.caption, confirmedBy: photo.consent.confirmedBy, confirmedOn: photo.consent.confirmedOn, children: photo.children, guardianConsent: Boolean(photo.consent.guardianConsent), guardianName: photo.consent.guardianName || '' },
     ...extra,
   });
 }
+const findSitePhoto = (key) => demo.listSitePhotos().find((photo) => photo.key === key);
 
-router.get('/office/consent', requireStaff('consent.view'), (req, res) => renderConsent(req, res));
+router.get('/office/consent/photos/:key', requireStaff('consent.view'), (req, res, next) => {
+  const photo = findSitePhoto(req.params.key);
+  if (!photo) return next();
+  renderPhoto(req, res, photo);
+});
+
+router.post('/office/consent/photos/:key', requireStaff('consent.edit'), (req, res, next) => {
+  const photo = findSitePhoto(req.params.key);
+  if (!photo) return next();
+  const values = {
+    caption: text(req.body.caption, 150), confirmedBy: text(req.body.confirmedBy, 150), confirmedOn: text(req.body.confirmedOn, 10),
+    children: req.body.children === 'yes', guardianConsent: req.body.guardianConsent === 'yes', guardianName: text(req.body.guardianName, 120),
+  };
+  const errors = {};
+  if (!values.caption) errors.caption = 'Write a short description of the photo.';
+  if (!values.confirmedBy) errors.confirmedBy = 'Write who said yes to using this photo.';
+  if (!ISO_DATE.test(values.confirmedOn)) errors.confirmedOn = 'Choose the date they said yes.';
+  else if (values.confirmedOn > new Date().toISOString().slice(0, 10)) errors.confirmedOn = 'This date is in the future. Check the date.';
+  if (values.children && values.guardianConsent && !values.guardianName) errors.guardianName = 'Write the parent or guardian’s name.';
+  if (hasErrors(errors)) return renderPhoto(req, res, photo, { status: 422, values, errors, openEdit: true });
+  demo.editSitePhoto(req.staffUser.id, photo.key, { ...values, guardianName: values.children ? values.guardianName : '' });
+  done(res, `/office/consent/photos/${photo.key}`, 'photo-saved');
+});
 
 /** Checks the "record consent" form (Photo permission page and story page). */
 function consentFields(body) {
@@ -689,42 +715,24 @@ function consentFields(body) {
   return { values, errors };
 }
 
-/** The short form leaves out who gave it, how and when: fill those in. */
-function shortConsentBody(body) {
-  const isChild = body.subjectIsChild === 'yes';
-  return {
-    ...body,
-    givenBy: text(body.givenBy, 120) || (isChild ? text(body.guardianName, 120) : text(body.subjectName, 120)) || '',
-    method: body.method || 'Signed form',
-    givenOn: text(body.givenOn, 10) || new Date().toISOString().slice(0, 10),
-  };
-}
-
-router.post('/office/consent', requireStaff('consent.edit'), async (req, res) => {
-  const { values, errors } = consentFields(shortConsentBody(req.body));
-  if (req.body.subjectIsChild === 'yes' && !text(req.body.guardianName, 120)) delete errors.givenBy;
-  // Show the form again, with its errors, on the "People who said yes" view.
-  if (hasErrors(errors)) return renderConsent(req, res, { status: 422, view: 'people', values, errors, openForm: true });
-  await stories.addConsent(req.staffUser.id, { ...values, guardianName: values.subjectIsChild ? values.guardianName : null });
-  done(res, '/office/consent?view=people', 'consent-added');
-});
-
 router.post('/office/consent/:id/withdraw', requireStaff('consent.edit'), async (req, res, next) => {
   // The public site checks consent on every request, so linked stories leave it at once.
   if (!(await stories.withdrawConsent(req.staffUser.id, req.params.id, text(req.body.reason, 300)))) return next();
-  done(res, '/office/consent?view=people', 'consent-withdrawn');
-});
-
-router.post('/office/consent/requests/:id', requireStaff('consent.edit'), async (req, res, next) => {
-  const outcome = req.body.outcome === 'withdrawn' ? 'withdrawn' : 'declined';
-  if (!await demo.handleWithdrawalRequest(req.staffUser.id, req.params.id, outcome, text(req.body.note, 500))) return next();
-  done(res, '/office/consent?view=requests', 'request-handled');
+  // Sent from a story's Permission box: go back to that story.
+  const storyId = /^\d{1,9}$/.test(req.body.storyId || '') ? req.body.storyId : null;
+  done(res, storyId ? `/office/stories/${storyId}` : '/office/stories', 'consent-withdrawn');
 });
 
 router.post('/office/consent/photos/:key/withdraw', requireStaff('consent.edit'), (req, res, next) => {
   if (!demo.listSitePhotos().some((photo) => photo.key === req.params.key)) return next();
   demo.withdrawSitePhoto(req.staffUser.id, req.params.key, text(req.body.reason, 300));
-  done(res, '/office/consent?view=photos', 'photo-withdrawn');
+  done(res, `/office/consent/photos/${req.params.key}`, 'photo-withdrawn');
+});
+
+router.post('/office/consent/photos/:key/restore', requireStaff('consent.edit'), (req, res, next) => {
+  if (!findSitePhoto(req.params.key)) return next();
+  demo.restoreSitePhoto(req.staffUser.id, req.params.key);
+  done(res, `/office/consent/photos/${req.params.key}`, 'photo-restored');
 });
 
 // ----------------------------------------------------------------- Staff

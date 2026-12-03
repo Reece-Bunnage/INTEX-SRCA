@@ -797,25 +797,47 @@ test('withdrawing consent takes dependent stories off the public site at once', 
   assert.ok(story.history.some((entry) => entry.summary === 'Taken off the site: Agnes N. withdrew consent'));
 });
 
-test('the consent register is saved, and a child needs a guardian', async () => {
+test('permission added on a story is saved, and a child needs a guardian', async () => {
   const editor = await signInAs('editor');
-  let res = await post('/office/consent', { subjectName: 'Child A', subjectIsChild: 'yes', givenBy: 'Parent', method: 'Signed form', covers: 'story', givenOn: '2026-11-01' }, editor);
+  const id = await storyId('agnes-water-at-home');
+  let res = await post(`/office/stories/${id}/consent`, { subjectName: 'Child A', subjectIsChild: 'yes', givenBy: 'Parent', method: 'Signed form', covers: 'story', givenOn: '2026-11-01' }, editor);
   assert.equal(res.status, 422);
   assert.match(await res.text(), /A child needs a parent or guardian’s consent/);
 
-  res = await post('/office/consent', { subjectName: 'Child A', subjectIsChild: 'yes', guardianName: 'Parent A', givenBy: 'Parent A (mother)', method: 'Signed form', covers: ['story', 'photo'], givenOn: '2026-11-01' }, editor);
+  res = await post(`/office/stories/${id}/consent`, { subjectName: 'Child A', subjectIsChild: 'yes', guardianName: 'Parent A', givenBy: 'Parent A (mother)', method: 'Signed form', covers: ['story', 'photo'], givenOn: '2026-11-01' }, editor);
   assert.equal(res.status, 303);
   const saved = (await stories.listConsents()).find((consent) => consent.subjectName === 'Child A');
   assert.equal(saved.guardianName, 'Parent A');
   assert.deepEqual(saved.covers, { photo: true, story: true, name: false });
   assert.equal(saved.givenOn, '2026-11-01');
   assert.equal(saved.recordedByName, 'Daniel M.');
+  assert.equal((await stories.getStory(id)).latest.consentId, saved.id, 'linked to the story');
+});
 
-  const open = (await demo.listWithdrawalRequests()).find((request) => request.status === 'open');
-  await post(`/office/consent/requests/${open.id}`, { outcome: 'withdrawn', note: 'Photo removed' }, editor);
-  assert.equal((await demo.listWithdrawalRequests()).find((r) => r.id === open.id).status, 'withdrawn');
-  const consentPage = await (await get('/office/consent', editor)).text();
-  assert.match(consentPage, new RegExp(`Email ${open.name.split(' ')[0]}</a>`), 'the reply is ready to send from the request');
+test('the photo grid lists every site photo, and staff can edit, remove and put back a photo', async () => {
+  const editor = await signInAs('editor');
+  const grid = await (await get('/office/consent', editor)).text();
+  assert.ok(grid.includes('/img/photos/crew-at-tank-640.jpg'), 'photos in the grid');
+  assert.ok(grid.includes('href="/office/consent/photos/crew-at-tank"'), 'each photo opens its own page');
+
+  const photoPage = await (await get('/office/consent/photos/crew-at-tank', editor)).text();
+  assert.match(photoPage, /Who said yes/);
+  assert.match(photoPage, /Remove from the site/);
+
+  let res = await post('/office/consent/photos/crew-at-tank', { caption: '', confirmedBy: '', confirmedOn: '' }, editor);
+  assert.equal(res.status, 422);
+  res = await post('/office/consent/photos/crew-at-tank', { caption: 'Crew at a new tank', confirmedBy: 'Site manager', confirmedOn: '2026-11-20', children: 'no' }, editor);
+  assert.equal(res.status, 303);
+  const edited = demo.listSitePhotos().find((photo) => photo.key === 'crew-at-tank');
+  assert.equal(edited.caption, 'Crew at a new tank');
+  assert.equal(edited.consent.confirmedBy, 'Site manager');
+
+  await post('/office/consent/photos/crew-at-tank/withdraw', {}, editor);
+  assert.ok(demo.listSitePhotos().find((photo) => photo.key === 'crew-at-tank').withdrawal);
+  await post('/office/consent/photos/crew-at-tank/restore', {}, editor);
+  assert.equal(demo.listSitePhotos().find((photo) => photo.key === 'crew-at-tank').withdrawal, null);
+
+  assert.equal((await post('/office/consent/photos/crew-at-tank', { caption: 'x', confirmedBy: 'x', confirmedOn: '2026-11-20' }, await signInAs('viewer'))).status, 403);
 });
 
 // --------------------------------------------------------- Staff, exports

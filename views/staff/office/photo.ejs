@@ -1,0 +1,78 @@
+<%- include('../partials/start') %>
+<%
+  // One website photo: big picture, who said yes and when (and a parent or
+  // guardian's yes for children), Change details, and Remove from the site.
+  const c = photo.consent;
+  const needsGuardian = photo.children && !c.guardianConsent;
+  const v = values || {};
+%>
+
+<a class="back-link" href="/office/consent"><%- include('../../partials/icon', { iconName: 'back', size: 22 }) %> Back</a>
+
+<div class="photo-page">
+  <figure class="photo-page__img">
+    <img src="<%= photo.large %>" alt="<%= photo.alt %>">
+  </figure>
+
+  <div class="photo-page__info">
+    <h1><%= photo.caption %></h1>
+
+    <% if (photo.withdrawal) { %>
+      <p class="msg-tag story-tag--problem photo-page__status">Removed from the site</p>
+      <p class="muted">By <%= photo.withdrawal.withdrawnBy %> on <%= fmt.day(photo.withdrawal.withdrawnAt) %>.</p>
+    <% } else if (needsGuardian) { %>
+      <p class="msg-tag story-tag--problem photo-page__status">Needs a parent or guardian’s yes</p>
+    <% } else { %>
+      <p class="msg-tag story-tag--live photo-page__status">On the site</p>
+    <% } %>
+
+    <dl class="photo-facts">
+      <div><dt>Who said yes</dt><dd><%= c.confirmedBy %></dd></div>
+      <div><dt>When</dt><dd><%= fmt.day(c.confirmedOn) %></dd></div>
+      <div><dt>Children in the photo?</dt><dd><%= photo.children ? 'Yes' : 'No' %></dd></div>
+      <% if (photo.children) { %>
+        <div><dt>Parent or guardian said yes?</dt><dd><%= c.guardianConsent ? `Yes${c.guardianName ? ` (${c.guardianName})` : ''}` : 'No, not yet' %></dd></div>
+      <% } %>
+    </dl>
+    <% if (photo.editedBy) { %><p class="muted small">Last changed by <%= photo.editedBy %> on <%= fmt.day(photo.editedAt) %>.</p><% } %>
+
+    <% if (canEdit) { %>
+      <details class="photo-edit"<%= locals.openEdit ? ' open' : '' %>>
+        <summary class="check-footer-btn"><%- include('../../partials/icon', { iconName: 'edit', size: 20 }) %> Change details</summary>
+        <%- include('../../partials/error-summary') %>
+        <form method="post" action="/office/consent/photos/<%= photo.key %>" novalidate class="panel mt-3">
+          <%- include('../partials/field', { name: 'caption', label: 'Short description', value: v.caption, error: errors.caption, maxlength: 150 }) %>
+          <%- include('../partials/field', { name: 'confirmedBy', label: 'Who said yes?', value: v.confirmedBy, error: errors.confirmedBy, maxlength: 150 }) %>
+          <%- include('../partials/field', { name: 'confirmedOn', label: 'When did they say yes?', type: 'date', value: v.confirmedOn, error: errors.confirmedOn }) %>
+          <fieldset id="f-children"><legend>Are there children in this photo?</legend>
+            <div class="pill-options">
+              <span class="pill-option"><input type="radio" name="children" id="ph-child-no" value="no"<%= !v.children ? ' checked' : '' %>><label for="ph-child-no">No</label></span>
+              <span class="pill-option"><input type="radio" name="children" id="ph-child-yes" value="yes"<%= v.children ? ' checked' : '' %>><label for="ph-child-yes">Yes</label></span>
+            </div></fieldset>
+          <div class="photo-edit__guardian">
+            <fieldset id="f-guardianConsent"><legend>Did a parent or guardian say yes?</legend>
+              <div class="pill-options">
+                <span class="pill-option"><input type="radio" name="guardianConsent" id="ph-g-no" value="no"<%= !v.guardianConsent ? ' checked' : '' %>><label for="ph-g-no">No</label></span>
+                <span class="pill-option"><input type="radio" name="guardianConsent" id="ph-g-yes" value="yes"<%= v.guardianConsent ? ' checked' : '' %>><label for="ph-g-yes">Yes</label></span>
+              </div></fieldset>
+            <%- include('../partials/field', { name: 'guardianName', label: 'Parent or guardian’s name', optional: true, value: v.guardianName, error: errors.guardianName, maxlength: 120, hint: 'Needed if they said yes.' }) %>
+          </div>
+          <button class="btn btn-primary w-100" type="submit">Save</button>
+        </form>
+      </details>
+
+      <% if (photo.withdrawal) { %>
+        <form method="post" action="/office/consent/photos/<%= photo.key %>/restore">
+          <button class="check-btn check-btn--approve" type="submit"><%- include('../../partials/icon', { iconName: 'refresh', size: 22 }) %> Put it back on the site</button>
+        </form>
+      <% } else { %>
+        <form method="post" action="/office/consent/photos/<%= photo.key %>/withdraw" data-confirm="Remove this photo from the website?">
+          <input type="hidden" name="reason" value="Removed from the Photo permission page">
+          <button class="check-btn check-btn--fix" type="submit"><%- include('../../partials/icon', { iconName: 'x', size: 22 }) %> Remove from the site</button>
+        </form>
+      <% } %>
+    <% } %>
+  </div>
+</div>
+
+<%- include('../partials/end') %>

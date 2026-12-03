@@ -74,7 +74,18 @@
           <dt>Covers</dt><dd><%= [story.consent.covers.story && 'Their story', story.consent.covers.name && 'Their name', story.consent.covers.photo && 'Photos of them'].filter(Boolean).join(', ') %></dd>
           <dt>Date</dt><dd><%= fmt.day(story.consent.givenOn) %></dd>
         </dl>
-        <p class="muted mb-0">To change it, add new permission below, or choose another record in “Permission (consent)” on the left.</p>
+        <p class="muted">To change it, add new permission below, or choose another record in “Permission (consent)” on the left.</p>
+        <% if (story.consent.status === 'active' && can('consent.edit')) { %>
+          <details class="story-consent__more">
+            <summary>Take back permission</summary>
+            <p class="muted">Use this if <%= story.consent.subjectName %> no longer wants their story used. Any story that uses this permission comes off the website.</p>
+            <form method="post" action="/office/consent/<%= story.consent.id %>/withdraw" data-confirm="Take back <%= story.consent.subjectName %>’s permission? Any story that uses it comes off the website.">
+              <input type="hidden" name="storyId" value="<%= story.id %>">
+              <%- include('../partials/field', { name: 'reason', id: 'withdraw-reason', label: 'Why? (optional)', optional: true, maxlength: 300 }) %>
+              <button class="btn btn-outline-danger" type="submit">Take back permission</button>
+            </form>
+          </details>
+        <% } %>
       <% } else { %>
         <p>No permission linked. That’s fine for a story that doesn’t name or show anyone. To name someone or tell a specific family’s story, add their permission here.</p>
       <% } %>

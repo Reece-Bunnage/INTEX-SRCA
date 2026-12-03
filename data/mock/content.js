@@ -11,6 +11,7 @@ const withdrawalRequests = [
     name: 'Moses T.',
     email: 'moses.t@example.org',
     storyId: null,
+    photoKey: 'crew-at-tank',
     itemDescription: 'A photo of the work crew beside a washroom and water tank (Our Work page)',
     details: 'I am in this photo and would prefer it is not online.',
     status: 'open',

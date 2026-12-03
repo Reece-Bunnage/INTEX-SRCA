@@ -8,7 +8,7 @@
     { href: '/office/messages', label: 'Messages', text: 'Read and answer people who wrote to us.', icon: 'people', permission: 'supporters.view', count: summary.newInquiries, countLabel: 'new' },
     { href: '/office/stories', label: 'Stories', text: 'Write stories and share them on the website.', icon: 'book', permission: 'content.view', count: summary.unpublishedChanges, countLabel: 'not published' },
     { href: '/office/website', label: 'Website', text: 'Change the words and photos on the website.', icon: 'globe', permission: 'content.view' },
-    { href: '/office/consent', label: 'Photo permission', text: 'See who said yes to photos, or take one down.', icon: 'shield', permission: 'consent.view', count: summary.openWithdrawals, countLabel: summary.openWithdrawals === 1 ? 'request' : 'requests' },
+    { href: '/office/consent', label: 'Photo permission', text: 'See who said yes to each photo, or remove one.', icon: 'shield', permission: 'consent.view' },
     { href: '/office/staff', label: 'Staff', text: 'Add workers and choose what they can do.', icon: 'user', permission: 'staff.manage' },
     { href: '/office/exports', label: 'Download lists', text: 'Save a list of people to your computer.', icon: 'download', permission: 'exports.csv' },
     { href: '/work', label: 'My work', text: 'Send in your own reports from the field.', icon: 'phone', permission: 'work.use' },
@@ -18,7 +18,6 @@
   const urgent = [
     can('supporters.view') && summary.waitingForReply && { href: '/office/messages', text: `${plural(summary.waitingForReply, 'person has', 'people have')} waited more than 5 working days for a reply` },
     can('supporters.view') && summary.followUpsDue && { href: '/office/messages?view=all&followUp=due', text: `${plural(summary.followUpsDue, 'follow-up is', 'follow-ups are')} due today or late` },
-    can('consent.view') && summary.openWithdrawals && { href: '/office/consent?view=requests', text: `${plural(summary.openWithdrawals, 'person wants', 'people want')} a photo or story taken down` },
   ].filter(Boolean);
 %>
 

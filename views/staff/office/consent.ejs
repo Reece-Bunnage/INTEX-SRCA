@@ -1,196 +1,35 @@
 <%- include('../partials/start') %>
-<%
-  // Photo permission: three big buttons (like Messages) show one part at a time.
-  const open = requests.filter((r) => r.status === 'open');
-  const done = requests.filter((r) => r.status !== 'open');
-  const views = [
-    { value: 'requests', label: 'Take-down requests', icon: 'alert', count: open.length },
-    { value: 'people', label: 'People who said yes', icon: 'people', count: null },
-    { value: 'photos', label: 'Website photos', icon: 'image', count: null },
-  ];
-  const canUse = (c) => [c.covers.story && 'their story', c.covers.name && 'their name', c.covers.photo && 'photos of them'].filter(Boolean).join(', ');
-  const cv = locals.values || {};
-  const shownPhotos = childrenOnly ? sitePhotos.filter((p) => p.children) : sitePhotos;
-%>
+<%# Photo permission: every website photo as a square, with a short description.
+    Click a photo to see who said yes, edit it, or remove it from the site. %>
 
 <h1 class="msg-title">Photo permission</h1>
-<p class="site-note"><%- include('../../partials/icon', { iconName: 'alert', size: 18 }) %> Practice only for now: taking a photo down changes these office screens, not the public website yet. Taking back permission for a story does take that story off the website.</p>
+<p class="muted">Every photo on the website, and who said yes to using it. Click a photo to see its details, change them, or remove it from the site.</p>
+<p class="site-note"><%- include('../../partials/icon', { iconName: 'alert', size: 18 }) %> Practice only for now: changes here are not saved for good, and removing a photo does not change the public website yet.</p>
 
-<nav class="msg-views" aria-label="Which part">
-  <% views.forEach((item) => { %>
-    <a class="msg-view" href="/office/consent?view=<%= item.value %>"<%- view === item.value ? ' aria-current="page"' : '' %>>
-      <%- include('../../partials/icon', { iconName: item.icon, size: 24 }) %>
-      <span><%= item.label %></span>
-      <% if (item.count) { %><span class="msg-view__count"><%= item.count %></span><% } %>
-    </a>
-  <% }) %>
+<nav class="perm-filter" aria-label="Which photos">
+  <a href="/office/consent"<%- filter === 'all' ? ' aria-current="page"' : '' %>>All photos (<%= counts.all %>)</a>
+  <a href="/office/consent?show=children"<%- filter === 'children' ? ' aria-current="page"' : '' %>>With children (<%= counts.children %>)</a>
+  <% if (counts.removed) { %><a href="/office/consent?show=removed"<%- filter === 'removed' ? ' aria-current="page"' : '' %>>Removed (<%= counts.removed %>)</a><% } %>
 </nav>
 
-<% if (view === 'requests') { %>
-  <!-- Take-down requests -->
-  <section id="requests" aria-label="Take-down requests">
-    <p class="muted">People asking for a photo or story about them to come off the website.</p>
-    <% if (open.length) { %>
-      <ul class="msg-list">
-        <% open.forEach((request) => { %>
-          <li class="msg-card msg-card--late perm-card">
-            <span class="msg-card__top"><strong class="msg-card__name"><%= request.name %></strong><span class="msg-card__when"><%= fmt.day(request.createdAt) %></span></span>
-            <span class="msg-card__type">Wants this taken down: <strong><%= request.itemDescription %></strong></span>
-            <% if (request.details) { %><span class="msg-card__text">“<%= request.details %>”</span><% } %>
-            <% if (request.story) { %><span class="msg-card__who"><a href="/office/stories/<%= request.story.id %>">Open the story: <%= request.story.latest.title %></a></span><% } %>
-            <% if (canEdit) { %>
-              <form method="post" action="/office/consent/requests/<%= request.id %>" class="perm-decide">
-                <div class="perm-decide__buttons">
-                  <button class="check-btn check-btn--approve" name="outcome" value="withdrawn" type="submit"><%- include('../../partials/icon', { iconName: 'checkCircle', size: 24 }) %> Take it down</button>
-                  <button class="check-btn check-btn--fix" name="outcome" value="declined" type="submit"><%- include('../../partials/icon', { iconName: 'x', size: 22 }) %> Keep it up</button>
-                </div>
-                <details class="story-consent__more">
-                  <summary>Add a note (optional)</summary>
-                  <%- include('../partials/field', { name: 'note', id: `note-${request.id}`, label: 'Note', hint: 'Kept with the record, and used in the email to them.', maxlength: 500 }) %>
-                </details>
-                <p class="muted mb-0">After you choose, an email to let them know is ready to send from here.<% if (!request.story) { %> For a website photo, also take the photo down under Website photos.<% } %></p>
-              </form>
-            <% } %>
-          </li>
-        <% }) %>
-      </ul>
-    <% } else { %>
-      <div class="msg-empty"><%- include('../../partials/icon', { iconName: 'checkCircle', size: 36 }) %><p>No one is waiting. Well done.</p></div>
-    <% } %>
-
-    <% if (done.length) { %>
-      <details class="check-more"<%= open.length ? '' : ' open' %>>
-        <summary>Finished requests (<%= done.length %>)</summary>
-        <ul class="msg-list mt-3">
-          <% done.forEach((request) => { %>
-            <li class="msg-card perm-card <%= request.status === 'withdrawn' ? 'story-card--live' : 'story-card--draft' %>">
-              <span class="msg-card__top"><strong class="msg-card__name"><%= request.name %></strong><span class="msg-card__when"><%= fmt.day(request.handledAt || request.createdAt) %></span></span>
-              <span class="msg-card__type"><%= request.itemDescription %></span>
-              <span class="msg-card__tags">
-                <span class="msg-tag <%= request.status === 'withdrawn' ? 'story-tag--live' : 'story-tag--draft' %>"><%= request.status === 'withdrawn' ? 'Taken down' : 'Kept up' %></span>
-                <span class="msg-card__who">by <%= request.handledByName || 'staff' %><%= request.outcomeNote ? ` · ${request.outcomeNote}` : '' %></span>
-              </span>
-              <% if (request.replyEmail && canEdit) { %>
-                <div class="btn-row mt-2">
-                  <a class="btn btn-sm btn-primary" href="<%= request.replyEmail.gmail %>" target="_blank" rel="noopener"><%- include('../../partials/icon', { iconName: 'mail', size: 18 }) %> Email <%= request.name.split(' ')[0] %></a>
-                </div>
-                <p class="msg-reply__alt">Don’t use Gmail? <a href="<%= request.replyEmail.mailto %>">Open it in your email app</a> instead.</p>
-                <details class="mt-1"><summary>Read the email first</summary><pre class="email-body"><%= request.replyEmail.text %></pre></details>
-              <% } %>
-            </li>
-          <% }) %>
-        </ul>
-      </details>
-    <% } %>
-  </section>
-
-<% } else if (view === 'people') { %>
-  <!-- People who said yes -->
-  <section aria-label="People who said yes">
-    <p class="muted">Everyone who said SR&amp;C may use their story, name or photos.</p>
-
-    <% if (canEdit) { %>
-      <details class="story-consent-form perm-add"<%= locals.openForm ? ' open' : '' %>>
-        <summary class="check-footer-btn"><%- include('../../partials/icon', { iconName: 'plus', size: 20 }) %> Add permission</summary>
-        <%- include('../../partials/error-summary') %>
-        <form method="post" action="/office/consent" novalidate class="panel mt-3 narrow">
-          <%- include('../partials/field', { name: 'subjectName', label: 'Who is it about?', value: cv.subjectName, error: errors.subjectName, maxlength: 120 }) %>
-          <fieldset id="f-subjectIsChild"><legend>Is this person under 18?</legend>
-            <div class="pill-options">
-              <span class="pill-option"><input type="radio" name="subjectIsChild" id="sc-child-no" value="no"<%= !cv.subjectIsChild ? ' checked' : '' %>><label for="sc-child-no">No</label></span>
-              <span class="pill-option"><input type="radio" name="subjectIsChild" id="sc-child-yes" value="yes"<%= cv.subjectIsChild ? ' checked' : '' %>><label for="sc-child-yes">Yes</label></span>
-            </div></fieldset>
-          <div class="story-consent__guardian">
-            <%- include('../partials/field', { name: 'guardianName', label: 'Parent or guardian’s name', value: cv.guardianName, error: errors.guardianName, hint: 'For a child, permission must come from a parent or guardian.' }) %>
-          </div>
-          <fieldset id="f-covers"<%- errors.covers ? ' class="field--error"' : '' %>><legend>What can we use?</legend>
-            <% [['story', 'Their story'], ['name', 'Their name'], ['photo', 'Photos of them']].forEach(([value, label]) => { %>
-              <div class="form-check"><input class="form-check-input" type="checkbox" name="covers" id="covers-<%= value %>" value="<%= value %>"<%= cv.covers && cv.covers[value] ? ' checked' : '' %>><label class="form-check-label" for="covers-<%= value %>"><%= label %></label></div>
-            <% }) %>
-            <% if (errors.covers) { %><p class="field-error"><%= errors.covers %></p><% } %>
-          </fieldset>
-          <details class="story-consent__more"<%= errors.method || errors.givenOn ? ' open' : '' %>>
-            <summary>More details (optional)</summary>
-            <p class="muted">If you skip these, we record a signed form, given today.</p>
-            <%- include('../partials/field', { name: 'method', label: 'How was it given?', value: cv.method, error: errors.method, options: methods.map((m) => ({ value: m, label: m })) }) %>
-            <%- include('../partials/field', { name: 'givenOn', label: 'Date given', type: 'date', value: cv.givenOn, error: errors.givenOn }) %>
-            <%- include('../partials/field', { name: 'notes', label: 'Notes', optional: true, multiline: true, rows: 2, value: cv.notes, maxlength: 500 }) %>
-          </details>
-          <button class="btn btn-primary w-100" type="submit">Save permission</button>
-        </form>
-      </details>
-    <% } %>
-
-    <% if (consents.length) { %>
-      <ul class="msg-list">
-        <% consents.forEach((consent) => { const active = consent.status === 'active'; %>
-          <li class="msg-card perm-card <%= active ? 'story-card--live' : 'story-card--problem' %>">
-            <span class="msg-card__top">
-              <strong class="msg-card__name"><%= consent.subjectName %><%= consent.subjectIsChild ? ' (child)' : '' %></strong>
-              <span class="msg-card__when"><%= fmt.day(consent.givenOn) %></span>
-            </span>
-            <span class="msg-card__text">Can use: <strong><%= canUse(consent) || 'nothing' %></strong></span>
-            <span class="msg-card__tags">
-              <span class="msg-tag <%= active ? 'story-tag--live' : 'story-tag--problem' %>"><%= active ? 'Said yes' : 'Took it back' %></span>
-              <span class="msg-card__who"><%= consent.subjectIsChild ? `Parent or guardian: ${consent.guardianName}` : `Given by ${consent.givenBy}` %> · <%= consent.method %></span>
-            </span>
-            <% if (consent.stories.length) { %><span class="msg-card__who">Used in: <% consent.stories.forEach((s, i) => { %><%= i ? ', ' : '' %><a href="/office/stories/<%= s.id %>"><%= s.title %></a><% }) %></span><% } %>
-            <% if (!active) { %>
-              <span class="msg-card__who">Taken back <%= fmt.day(consent.withdrawnAt) %><%= consent.withdrawnByName ? ` by ${consent.withdrawnByName}` : '' %><%= consent.withdrawalReason ? `: ${consent.withdrawalReason}` : '' %></span>
-            <% } %>
-            <% if (consent.notes || (active && canEdit)) { %>
-              <details class="story-consent__more perm-more">
-                <summary>More options</summary>
-                <% if (consent.notes) { %><p class="mb-2"><strong>Notes:</strong> <%= consent.notes %></p><% } %>
-                <p class="muted mb-2">Recorded by <%= consent.recordedByName %>.</p>
-                <% if (active && canEdit) { %>
-                  <form method="post" action="/office/consent/<%= consent.id %>/withdraw" data-confirm="Take back <%= consent.subjectName %>’s permission? Any story that uses it comes off the website.">
-                    <%- include('../partials/field', { name: 'reason', id: `reason-${consent.id}`, label: 'Why? (optional)', optional: true, maxlength: 300 }) %>
-                    <button class="btn btn-outline-danger" type="submit">Take back permission</button>
-                  </form>
-                <% } %>
-              </details>
-            <% } %>
-          </li>
-        <% }) %>
-      </ul>
-    <% } else { %>
-      <div class="msg-empty"><%- include('../../partials/icon', { iconName: 'people', size: 36 }) %><p>No one yet. Press “Add permission” to add someone.</p></div>
-    <% } %>
-  </section>
-
+<% if (photos.length) { %>
+  <ul class="photo-grid">
+    <% photos.forEach((photo) => { const needsGuardian = photo.children && !photo.consent.guardianConsent; %>
+      <li>
+        <a class="photo-tile<%= photo.withdrawal ? ' photo-tile--removed' : '' %>" href="/office/consent/photos/<%= photo.key %>">
+          <span class="photo-tile__img">
+            <img src="<%= photo.src %>" alt="<%= photo.alt %>" loading="lazy">
+            <% if (photo.withdrawal) { %><span class="photo-tile__flag photo-tile__flag--removed">Removed</span>
+            <% } else if (needsGuardian) { %><span class="photo-tile__flag photo-tile__flag--removed">Needs guardian’s yes</span>
+            <% } else if (photo.children) { %><span class="photo-tile__flag">Children</span><% } %>
+          </span>
+          <span class="photo-tile__caption"><%= photo.caption %></span>
+        </a>
+      </li>
+    <% }) %>
+  </ul>
 <% } else { %>
-  <!-- Website photos -->
-  <section id="site-photos" aria-label="Website photos">
-    <p class="muted">The photos on the public website. Photos of children are only used with a parent or guardian’s permission. Take one down if someone in it asks.</p>
-    <nav class="perm-filter" aria-label="Which photos">
-      <a href="/office/consent?view=photos"<%- !childrenOnly ? ' aria-current="page"' : '' %>>All photos (<%= sitePhotos.length %>)</a>
-      <a href="/office/consent?view=photos&amp;children=1"<%- childrenOnly ? ' aria-current="page"' : '' %>>Photos with children (<%= sitePhotos.filter((p) => p.children).length %>)</a>
-    </nav>
-    <ul class="perm-photos">
-      <% shownPhotos.forEach((photo) => { %>
-        <li class="perm-photo<%= photo.withdrawal ? ' perm-photo--down' : '' %>">
-          <img src="<%= photo.src %>" alt="<%= photo.alt %>" loading="lazy">
-          <div class="perm-photo__body">
-            <strong><%= photo.caption %></strong>
-            <% if (photo.children) { %><span class="msg-tag story-tag--changes">Children</span><% } %>
-            <% if (photo.withdrawal) { %>
-              <span class="msg-tag story-tag--problem">Taken down</span>
-              <span class="perm-photo__who"><%= photo.withdrawal.withdrawnBy %> · <%= fmt.day(photo.withdrawal.withdrawnAt) %></span>
-            <% } else { %>
-              <span class="perm-photo__who">Who said yes: <%= photo.consent.confirmedBy %></span>
-              <% if (canEdit) { %>
-                <form method="post" action="/office/consent/photos/<%= photo.key %>/withdraw" data-confirm="Take this photo down from the website?">
-                  <input type="hidden" name="reason" value="Taken down from the Photo permission page">
-                  <button class="btn btn-sm btn-outline-danger" type="submit">Take it down</button>
-                </form>
-              <% } %>
-            <% } %>
-          </div>
-        </li>
-      <% }) %>
-    </ul>
-  </section>
+  <div class="msg-empty"><%- include('../../partials/icon', { iconName: 'image', size: 36 }) %><p>No photos here.</p></div>
 <% } %>
 
 <%- include('../partials/end') %>
