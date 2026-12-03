@@ -9,7 +9,7 @@
     <p>There are no reports to check right now.</p>
     <p><a class="btn btn-primary" href="/office">Back to Home</a></p>
   </section>
-  <p class="check-footer-link"><a href="/office/checks?view=checked">See reports you already checked</a></p>
+  <p class="check-footer-link"><a class="check-footer-btn" href="/office/checks?view=checked"><%- include('../../partials/icon', { iconName: 'review', size: 20 }) %> See reports you already checked</a></p>
 <% } else { %>
   <% if (waitingCount) { %>
     <a class="back-link" href="/office/checks"><%- include('../../partials/icon', { iconName: 'back', size: 22 }) %> Back to checking (<%= waitingCount %> waiting)</a>
@@ -18,23 +18,36 @@
   <% } %>
   <h1>Reports you already checked</h1>
 
-  <% [
-    { title: 'Sent back to the worker', hint: 'Waiting for the worker to fix them. They come back to you when the worker sends them again.', records: sentBack },
-    { title: 'Approved', hint: null, records: approved },
-  ].forEach((group) => { %>
-    <section class="checked-group">
-      <h2><%= group.title %> <span class="count"><%= group.records.length %></span></h2>
+  <%
+    const kindIcons = { school_payment: 'cap', water_station: 'water', home_visit: 'home', business_update: 'briefcase' };
+    const groups = [
+      { key: 'sent-back', title: 'Sent back to the worker', icon: 'edit', hint: 'Waiting for the worker to fix them. They come back to you when the worker sends them again.', records: sentBack },
+      { key: 'approved', title: 'Approved', icon: 'checkCircle', hint: null, records: approved },
+    ];
+  %>
+  <% groups.forEach((group) => { %>
+    <section class="checked-group checked-group--<%= group.key %>">
+      <h2><span class="checked-group__icon"><%- include('../../partials/icon', { iconName: group.icon, size: 20 }) %></span> <%= group.title %></h2>
       <% if (group.hint) { %><p class="muted"><%= group.hint %></p><% } %>
       <% if (group.records.length) { %>
-        <ul class="card-list">
-          <% group.records.forEach((record) => { %>
-            <li class="item-card">
-              <a class="item-card__link" href="/office/checks/<%= record.id %>"><%= record.title %></a>
-              <div class="item-card__meta">
-                <span>By <%= record.worker ? record.worker.name : 'Unknown' %></span>
-                <span>Work done <%= fmt.day(record.occurredOn) %></span>
-              </div>
-              <% if (record.status === 'changes_requested' && record.reviewNote) { %><p class="item-card__note">Your note: “<%= record.reviewNote %>”</p><% } %>
+        <ul class="checked-cards">
+          <% group.records.forEach((record) => {
+            const [, ...rest] = record.title.split(' — ');
+            const photo = showEvidence && record.photos && record.photos[0]; // receipts and photos are private to checkers
+          %>
+            <li>
+              <a class="checked-card" href="/office/checks/<%= record.id %>">
+                <span class="checked-card__thumb">
+                  <% if (photo) { %><img src="<%= photo.src %>" alt="" loading="lazy">
+                  <% } else { %><%- include('../../partials/icon', { iconName: kindIcons[record.kind] || 'review', size: 24 }) %><% } %>
+                </span>
+                <span class="checked-card__body">
+                  <span class="checked-card__type"><%= record.kindLabel %></span>
+                  <span class="checked-card__title"><%= rest.join(' — ') || record.title %></span>
+                  <span class="checked-card__meta">By <%= record.worker ? record.worker.name : 'Unknown' %> · Work done <%= fmt.day(record.occurredOn) %></span>
+                </span>
+                <span class="checked-card__go" aria-hidden="true"><%- include('../../partials/icon', { iconName: 'arrow', size: 20 }) %></span>
+              </a>
             </li>
           <% }) %>
         </ul>

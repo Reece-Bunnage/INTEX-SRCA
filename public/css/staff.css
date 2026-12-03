@@ -715,14 +715,49 @@ a.check-nav__arrow:hover, a.check-nav__arrow:focus-visible { background: var(--s
 .check-more > summary { cursor: pointer; font-weight: 700; color: var(--srca-forest); min-height: 44px; display: flex; align-items: center; gap: 0.5rem; list-style: none; }
 .check-more > summary::-webkit-details-marker { display: none; }
 .check-more > summary::before { content: '+'; display: inline-grid; place-items: center; width: 28px; height: 28px; border: 2px solid currentColor; border-radius: 50%; font-size: 1.1rem; line-height: 1; }
-.check-more[open] > summary::before { content: '2'; }
+.check-more[open] > summary::before { content: '\2212'; }
 .check-more__part { margin-top: 1rem; padding: 1.1rem; border: 1px solid var(--srca-line); border-radius: 14px; background: var(--srca-paper); }
 .check-more__part h2 { margin-top: 0; font-size: 1.15rem; }
 .check-footer-link { margin-top: 1.5rem; }
-.check-footer-link a { font-weight: 600; }
+.check-footer-btn {
+  display: inline-flex; align-items: center; gap: 0.5rem; min-height: 48px; padding: 0.6rem 1.2rem;
+  border: 2px solid var(--srca-forest); border-radius: 12px; background: var(--srca-paper);
+  color: var(--srca-forest); font-weight: 700; text-decoration: none;
+}
+.check-footer-btn:hover, .check-footer-btn:focus-visible { background: var(--srca-forest); color: #fffdf5; }
 
 .check-done { max-width: 34rem; margin: 2rem auto 0; padding: 2rem 1.5rem; text-align: center; border: 2px solid var(--srca-line); border-radius: 20px; background: var(--srca-paper); }
 .check-done__icon { display: inline-grid; place-items: center; width: 80px; height: 80px; border-radius: 50%; background: var(--srca-sage); color: var(--srca-forest); }
 .check-done h1 { margin: 0.75rem 0 0.25rem; }
-.checked-group { margin-top: 1.5rem; }
-.checked-group h2 { font-size: 1.2rem; display: flex; align-items: center; gap: 0.5rem; }
+.checked-group { margin-top: 2rem; }
+.checked-group h2 { font-size: 1.25rem; display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem; }
+.checked-group__icon { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; }
+.checked-group--sent-back .checked-group__icon { background: #fbeee6; color: #8f3a24; }
+.checked-group--approved .checked-group__icon { background: var(--srca-sage); color: var(--srca-forest); }
+
+/* Each checked report is its own card, spaced apart, with a small photo. */
+.checked-cards { display: grid; gap: 0.6rem; margin: 0.75rem 0 0; padding: 0; list-style: none; }
+.checked-card {
+  display: flex; align-items: center; gap: 0.85rem; padding: 0.55rem 0.8rem 0.55rem 0.55rem;
+  border: 1px solid var(--srca-line); border-left-width: 4px; border-radius: 12px;
+  background: var(--srca-paper); color: var(--srca-ink); text-decoration: none;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.checked-group--sent-back .checked-card { border-left-color: #c25b3f; }
+.checked-group--approved .checked-card { border-left-color: var(--srca-forest); }
+.checked-card:hover, .checked-card:focus-visible { box-shadow: 0 6px 18px rgb(22 59 35 / 0.12); transform: translateY(-2px); }
+.checked-card__thumb {
+  flex: none; display: grid; place-items: center; width: 52px; height: 52px; overflow: hidden;
+  border-radius: 8px; background: var(--srca-sage); color: var(--srca-forest);
+}
+.checked-card__thumb img { width: 100%; height: 100%; object-fit: cover; }
+.checked-card__body { display: grid; gap: 0; min-width: 0; flex: 1; }
+.checked-card__type { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--srca-muted); }
+.checked-card__title { font-size: 1.02rem; font-weight: 700; line-height: 1.3; }
+.checked-card__meta { color: var(--srca-muted); font-size: 0.92rem; }
+.checked-card__go { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: var(--srca-forest); background: var(--srca-sage); }
+@media (max-width: 520px) {
+  .checked-card { gap: 0.7rem; }
+  .checked-card__thumb { width: 44px; height: 44px; }
+  .checked-card__go { display: none; }
+}

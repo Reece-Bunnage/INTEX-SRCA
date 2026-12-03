@@ -106,6 +106,7 @@ router.get('/office/checks', requireStaff('records.view'), async (req, res) => {
       sentBack: visible(await records.listRecords({ status: 'changes_requested' })),
       approved: visible(await records.listRecords({ status: 'accepted' })),
       waitingCount: waiting.length,
+      showEvidence: can(req.staffUser, 'records.evidence'),
     });
   }
   if (waiting.length) {

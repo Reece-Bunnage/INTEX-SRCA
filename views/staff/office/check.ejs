@@ -10,7 +10,7 @@
 
   // A plain sentence that says what the report is about.
   const summary = {
-    school_payment: () => `Paid ${d.amount} ${d.currency || ''} to ${d.school} for ${d.student}${d.paidFor ? ` (${d.paidFor})` : ''}.`,
+    school_payment: () => `Paid ${d.amount} ${d.currency || ''}${d.paidFor ? ` for ${String(d.paidFor).replace(/^(?!Term )[A-Z](?=[a-z])/, (c) => c.toLowerCase())}` : ''} at ${d.school}. Student: ${d.student}.`,
     water_station: () => `${d.stage || 'Water station work'} for the ${String(d.household || 'family').replace(/^Family/, 'family')}.${d.peopleServed ? ` ${d.peopleServed} people will use it.` : ''}`,
     home_visit: () => `Visited the ${String(d.household || 'family').replace(/^Family/, 'family')}.${show(d.needs) ? ` They need: ${show(d.needs)}.` : ''}`,
     business_update: () => `${d.business}: ${d.employees} people working${d.sales ? `, sales this month ${d.sales} ${d.currency || d.salesCurrency || ''}` : ''}.`,
@@ -172,6 +172,6 @@
   <% } %>
 </details>
 
-<p class="check-footer-link"><a href="/office/checks?view=checked">See reports you already checked</a></p>
+<p class="check-footer-link"><a class="check-footer-btn" href="/office/checks?view=checked"><%- include('../../partials/icon', { iconName: 'review', size: 20 }) %> See reports you already checked</a></p>
 
 <%- include('../partials/end') %>
