@@ -1,6 +1,6 @@
-// Website editor: after adding or moving a section, the page opens at that
-// section, with a note saying what happened (it used to jump to the top of
-// the list, leaving a new section closed and off screen).
+// Website editor sections: closed until clicked; adding, moving or removing a
+// section changes the form on screen only (no version is saved), opens and
+// focuses the section concerned, and says Save draft is still needed.
 
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
@@ -35,30 +35,34 @@ async function pressSectionButton(action, cookie) {
     headers: { 'Content-Type': 'application/x-www-form-urlencoded', cookie } });
 }
 
-test('adding a section opens the editor at the new section, open, with a note', async () => {
-  const cookie = await sessionCookie('editor');
-  const res = await pressSectionButton('add:text-photo', cookie);
-  assert.equal(res.status, 303);
-  const location = res.headers.get('location');
-  const added = (await pages.latest('about')).content.sections.at(-1);
-  assert.equal(added.type, 'text-photo');
-  assert.equal(location, `/office/website/about?saved=1&section=${added.id}&sectionDone=add#section-${added.id}`);
-
-  const page = await (await fetch(baseUrl + location, { headers: { cookie } })).text();
-  assert.match(page, new RegExp(`<details class="cms-editor-section" id="section-${added.id}" open>`));
-  assert.match(page, /Section added as number 7\. Fill it in, then choose Save draft\./);
+test('no section is open when the editor first loads', async () => {
+  const page = await (await fetch(`${baseUrl}/office/website/about`, { headers: { cookie: await sessionCookie('editor') } })).text();
+  assert.equal((page.match(/<details class="cms-editor-section"/g) || []).length, 6);
+  assert.doesNotMatch(page, /<details class="cms-editor-section"[^>]*\bopen\b/);
+  assert.doesNotMatch(page, /unsaved changes to the page sections/);
 });
 
-test('moving a section follows it; removing one returns to the list', async () => {
+test('adding a section saves nothing, and opens and focuses the new section', async () => {
+  const res = await pressSectionButton('add:text-photo', await sessionCookie('editor'));
+  assert.equal(res.status, 200);
+  assert.equal((await pages.latest('about')).version, 1, 'no new version');
+  const page = await res.text();
+  const [, id] = page.match(/<details class="cms-editor-section" id="section-([0-9a-f-]{36})" open>/) || [];
+  assert.ok(id, 'the new section is open');
+  assert.match(page, new RegExp(`id="section-${id}" open>\\s*<summary autofocus>7\\. Text and photo`));
+  assert.match(page, /Section added as number 7\. It isn’t saved yet: fill it in, then choose Save draft\./);
+  assert.match(page, /You have unsaved changes to the page sections\. Choose Save draft to keep them\./);
+  assert.equal((page.match(/<details class="cms-editor-section"[^>]*\bopen\b/g) || []).length, 1, 'only that section is open');
+});
+
+test('moving follows the section; removing says so; neither saves', async () => {
   const cookie = await sessionCookie('editor');
-  let res = await pressSectionButton('down:about-1', cookie);
-  assert.equal(res.headers.get('location'), '/office/website/about?saved=1&section=about-1&sectionDone=down#section-about-1');
-  const page = await (await fetch(baseUrl + res.headers.get('location'), { headers: { cookie } })).text();
-  assert.match(page, /<details class="cms-editor-section" id="section-about-1" open>[\s\S]*?Section moved to number 2\. The draft is saved\./);
+  let page = await (await pressSectionButton('down:about-1', cookie)).text();
+  assert.match(page, /<details class="cms-editor-section" id="section-about-1" open>\s*<summary autofocus>2\./);
+  assert.match(page, /Section moved to number 2\. Choose Save draft to keep this order\./);
 
-  res = await pressSectionButton('remove:about-6', cookie);
-  assert.equal(res.headers.get('location'), '/office/website/about?saved=1#f-sections');
-
-  const plain = await (await fetch(`${baseUrl}/office/website/about?saved=1&section=<script>&sectionDone=hack`, { headers: { cookie } })).text();
-  assert.doesNotMatch(plain, /Section added|Section moved|<script>/, 'unknown values in the address are ignored');
+  page = await (await pressSectionButton('remove:about-6', cookie)).text();
+  assert.match(page, /Section removed\. Choose Save draft to keep this change\./);
+  assert.doesNotMatch(page, /id="section-about-6"/);
+  assert.equal((await pages.latest('about')).version, 1, 'still nothing saved');
 });
