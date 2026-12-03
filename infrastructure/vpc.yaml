@@ -1,0 +1,147 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  SRCA foundational network - two public subnets and security groups model the
+  existing Beanstalk and Aurora connectivity without creating the application.
+
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
+  com.aws.cloudformation.Context:
+    ref: [{ at: docs/vpc-cloudformation.md, has: network architecture and deployment instructions }]
+    must:
+      - Keep the VPC and subnet ranges disjoint from 10.10.0.0/16.
+      - Attach the database client group to application instances before using the database group.
+
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 172.31.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-vpc' }]
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-igw' }]
+
+  GatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref InternetGateway
+
+  PublicSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Select [0, !GetAZs '']
+      CidrBlock: 172.31.0.0/20
+      MapPublicIpOnLaunch: true
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-public-a' }]
+
+  PublicSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Select [1, !GetAZs '']
+      CidrBlock: 172.31.80.0/20
+      MapPublicIpOnLaunch: true
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-public-b' }]
+
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-public-routes' }]
+
+  InternetRoute:
+    Type: AWS::EC2::Route
+    DependsOn: GatewayAttachment
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+
+  PublicSubnetARouteAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      SubnetId: !Ref PublicSubnetA
+
+  PublicSubnetBRouteAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      SubnetId: !Ref PublicSubnetB
+
+  # Attach this additional group to Beanstalk instances that need database access.
+  DatabaseClientSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Application instances allowed to reach the database
+      VpcId: !Ref Vpc
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-db-client' }]
+
+  # Optional Systems Manager tunnel hosts use this group; no public ingress.
+  TunnelSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Systems Manager tunnel access to the database
+      VpcId: !Ref Vpc
+      SecurityGroupEgress:
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+          Description: HTTPS access to Systems Manager endpoints
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-ssm-tunnel' }]
+
+  DatabaseSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: PostgreSQL access from approved application and tunnel hosts
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 5432
+          ToPort: 5432
+          SourceSecurityGroupId: !Ref DatabaseClientSecurityGroup
+          Description: PostgreSQL from application instances
+        - IpProtocol: tcp
+          FromPort: 5432
+          ToPort: 5432
+          SourceSecurityGroupId: !Ref TunnelSecurityGroup
+          Description: PostgreSQL from Systems Manager tunnel hosts
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-database' }]
+
+  TunnelDatabaseEgress:
+    Type: AWS::EC2::SecurityGroupEgress
+    Properties:
+      GroupId: !Ref TunnelSecurityGroup
+      IpProtocol: tcp
+      FromPort: 5432
+      ToPort: 5432
+      DestinationSecurityGroupId: !Ref DatabaseSecurityGroup
+      Description: PostgreSQL to the database security group
+
+Outputs:
+  VpcId:
+    Description: VPC to select when creating the Beanstalk environment and database
+    Value: !Ref Vpc
+  PublicSubnetAId:
+    Description: First public subnet for the load balancer and application instances
+    Value: !Ref PublicSubnetA
+  PublicSubnetBId:
+    Description: Second public subnet for the load balancer and application instances
+    Value: !Ref PublicSubnetB
+  DatabaseClientSecurityGroupId:
+    Description: Additional security group for application instances
+    Value: !Ref DatabaseClientSecurityGroup
+  DatabaseSecurityGroupId:
+    Description: Security group for the separately created PostgreSQL database
+    Value: !Ref DatabaseSecurityGroup
+  TunnelSecurityGroupId:
+    Description: Security group for an optional Systems Manager tunnel host
+    Value: !Ref TunnelSecurityGroup

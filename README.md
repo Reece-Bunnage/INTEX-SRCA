@@ -21,12 +21,15 @@ Local edits must be committed and pushed first. Check the
 [deployment workflow](https://github.com/Reece-Bunnage/INTEX-SRCA/actions/workflows/beanstalk.yml)
 for progress; the live site updates after deployment completes.
 
-Beanstalk connects to Aurora using the limited `srca_app` account and a
-password supplied from AWS Secrets Manager. The local tunnel and local
+Beanstalk connects to Aurora using the limited `srca_app` account; both its
+username and password are supplied from AWS Secrets Manager. The local tunnel and local
 `.env` paths are not used by the cloud environment. `/health` checks the web
 process only; the load balancer redirects HTTP to HTTPS. The workflow does not
 run SQL migrations. See [deployment notes](docs/beanstalk-deployment.md) for
 configuration and operational details.
+
+The [VPC CloudFormation guide](docs/vpc-cloudformation.md) explains how to
+re-create the foundational network in another AWS account.
 
 Withdrawal requests and some consent workflows remain demos. The running
 Beanstalk environment and load balancer can incur AWS charges.
