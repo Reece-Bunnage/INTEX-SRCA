@@ -1,0 +1,77 @@
+<%- include('../partials/start') %>
+<%
+  // Messages inbox: three big buttons, filters hidden under "More filters",
+  // then one card per message. Waiting longest for a reply comes first.
+  const ago = (iso) => {
+    const days = Math.floor((Date.now() - new Date(iso)) / 86400000);
+    return days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : days < 14 ? `${days} days ago` : fmt.day(iso);
+  };
+  const firstLine = (textValue) => {
+    const line = String(textValue || '').split(/\n/)[0].trim();
+    return line.length > 120 ? `${line.slice(0, 117)}…` : line;
+  };
+  const statusTone = (status) => status === 'New' ? 'new' : status === 'Closed' ? 'closed' : status === 'Partner/Donor' ? 'partner' : 'open';
+  const emptyText = { reply: 'Nobody is waiting for a reply. Well done.', mine: 'No messages are being looked after by you right now.', all: 'No messages yet.' }[view];
+%>
+
+<h1 class="msg-title">Messages</h1>
+
+<nav class="msg-views" aria-label="Which messages">
+  <% views.forEach((item) => { %>
+    <a class="msg-view" href="<%= url({ view: item.value }) %>"<%- view === item.value ? ' aria-current="page"' : '' %>>
+      <%- include('../../partials/icon', { iconName: item.icon, size: 24 }) %>
+      <span><%= item.label %></span>
+      <% if (item.count) { %><span class="msg-view__count"><%= item.count %></span><% } %>
+    </a>
+  <% }) %>
+</nav>
+
+<details class="msg-filters"<%= filtersUsed ? ' open' : '' %>>
+  <summary>More filters<% if (filtersUsed) { %> <span class="msg-filters__on">(on)</span><% } %></summary>
+  <form method="get" action="/office/messages" class="msg-filters__form">
+    <% if (view !== 'reply') { %><input type="hidden" name="view" value="<%= view %>"><% } %>
+    <%- include('../partials/field', { name: 'q', label: 'Search', value: filters.q, hint: 'A name, email or words from the message.' }) %>
+    <%- include('../partials/field', { name: 'type', label: 'Type of person', value: filters.type, options: [{ value: '', label: 'Any' }, ...inquiryTypes] }) %>
+    <%- include('../partials/field', { name: 'status', label: 'Status', value: filters.status, options: [{ value: '', label: 'Any' }, ...statuses.map((s) => ({ value: s, label: s }))] }) %>
+    <%- include('../partials/field', { name: 'pillar', label: 'Interested in', value: filters.pillar, options: [{ value: '', label: 'Anything' }, ...pillars.map((p) => ({ value: p.slug, label: p.title }))] }) %>
+    <%- include('../partials/field', { name: 'assigned', label: 'Looked after by', value: filters.assigned, options: [{ value: '', label: 'Anyone' }, { value: 'none', label: 'Nobody yet' }, ...staff.map((p) => ({ value: p.id, label: p.name }))] }) %>
+    <div class="msg-filters__buttons">
+      <button class="btn btn-primary" type="submit">Show messages</button>
+      <% if (filtersUsed) { %><a class="btn btn-outline-primary" href="<%= url({ type: '', status: '', pillar: '', assigned: '', followUp: '', q: '' }) %>">Clear filters</a><% } %>
+    </div>
+  </form>
+</details>
+
+<% if (messages.length) { %>
+  <ul class="msg-list">
+    <% messages.forEach((item) => { const late = item.waitingDays > waitLimit; %>
+      <li>
+        <a class="msg-card<%= late ? ' msg-card--late' : '' %><%= item.status === 'New' ? ' msg-card--new' : '' %>" href="/office/messages/<%= item.id %>">
+          <span class="msg-card__top">
+            <strong class="msg-card__name"><%= item.contact ? item.contact.name : 'Unknown' %></strong>
+            <span class="msg-card__when"><%= ago(item.createdAt) %></span>
+          </span>
+          <span class="msg-card__type"><%= item.inquiryTypeLabel %><% if (item.contact && item.contact.organization && item.contact.organization !== item.contact.name) { %> · <%= item.contact.organization %><% } %></span>
+          <span class="msg-card__text"><%= firstLine(item.message) %></span>
+          <span class="msg-card__tags">
+            <% if (late) { %><span class="msg-tag msg-tag--late"><%- include('../../partials/icon', { iconName: 'clock', size: 16 }) %> Waiting <%= item.waitingDays %> working days</span><% } %>
+            <span class="msg-tag msg-tag--<%= statusTone(item.status) %>"><%= item.status === 'New' ? 'Needs a reply' : item.status %></span>
+            <% if (item.followUpState === 'overdue' || item.followUpState === 'today') { %><span class="msg-tag msg-tag--remind">Reminder <%= item.followUpState === 'today' ? 'today' : 'is late' %></span><% } %>
+            <% if (item.assignee) { %><span class="msg-card__who">Looked after by <%= item.assignee.name %></span><% } %>
+          </span>
+        </a>
+      </li>
+    <% }) %>
+  </ul>
+<% } else { %>
+  <div class="msg-empty">
+    <%- include('../../partials/icon', { iconName: 'checkCircle', size: 36 }) %>
+    <p><%= filtersUsed ? 'No messages match these filters.' : emptyText %></p>
+  </div>
+<% } %>
+
+<div class="msg-footer">
+  <% if (can('supporters.edit')) { %><a class="check-footer-btn" href="/office/supporters/new"><%- include('../../partials/icon', { iconName: 'plus', size: 20 }) %> Add a person</a><% } %>
+</div>
+
+<%- include('../partials/end') %>

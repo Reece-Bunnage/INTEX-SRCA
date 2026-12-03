@@ -174,7 +174,7 @@ async function getInquiry(id) {
       body: row.note_text, createdAt: row.created_at, authorName: row.author_name || 'Unknown',
     })).sort(byNewest),
     history,
-    emails: emails.listEmails().filter((email) => email.relatedHref === `/office/supporters/${inquiry.id}`),
+    emails: emails.listEmails().filter((email) => email.relatedHref === `/office/messages/${inquiry.id}`),
   };
 }
 
@@ -215,10 +215,10 @@ async function updateInquiry(actorId, id, { status, assignedTo, followUpOn, foll
       emails.queueEmail({
         to: assignee.email,
         subject: `Assigned to you: message from ${row.contact_name}`,
-        body: `Hello ${assignee.name},\n\n${actor?.name || 'A colleague'} assigned you a supporter message from ${row.contact_name}.\nOpen it in the office workspace: /office/supporters/${row.inquiry_id}`,
+        body: `Hello ${assignee.name},\n\n${actor?.name || 'A colleague'} assigned you a supporter message from ${row.contact_name}.\nOpen it in the office workspace: /office/messages/${row.inquiry_id}`,
         kind: 'Staff notification',
         relatedLabel: `Inquiry from ${row.contact_name}`,
-        relatedHref: `/office/supporters/${row.inquiry_id}`,
+        relatedHref: `/office/messages/${row.inquiry_id}`,
       });
     }
   }
@@ -273,7 +273,7 @@ async function recordInquiryJourney(actorId, id, { stage, note, baseVersion, ...
  * person's message, so the form can't send spam to someone else's address.
  */
 async function notifyNewInquiry(record) {
-  const href = `/office/supporters/${record.id}`;
+  const href = `/office/messages/${record.id}`;
   emails.queueEmail({
     to: record.email,
     subject: 'Thank you for contacting SR&C',

@@ -1,6 +1,6 @@
 <%- include('../partials/start') %>
 
-<a class="back-link" href="<%= mode === 'edit' ? locals.returnToContact ? `/office/contacts/${inquiry.contactId}?inquiry=${inquiry.id}` : `/office/supporters/${inquiry.id}` : '/office/contacts' %>"><%- include('../../partials/icon', { iconName: 'back', size: 22 }) %> <%= mode === 'edit' ? locals.returnToContact ? 'Back to contact' : 'Back to the message' : 'Contacts' %></a>
+<a class="back-link" href="<%= mode === 'edit' ? locals.returnToContact ? `/office/contacts/${inquiry.contactId}?inquiry=${inquiry.id}` : `/office/messages/${inquiry.id}` : '/office/messages' %>"><%- include('../../partials/icon', { iconName: 'back', size: 22 }) %> <%= mode === 'edit' ? locals.returnToContact ? 'Back to contact' : 'Back to the message' : 'Messages' %></a>
 <h1><%= pageTitle %></h1>
 <% if (mode === 'new') { %><p>For someone you met in person or who contacted you another way. They’ll appear in Contacts with a staff-added inquiry assigned to you.</p><% } %>
 

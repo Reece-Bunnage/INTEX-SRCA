@@ -415,7 +415,7 @@ test('a public inquiry appears in the office from the database, with queued (not
   const [inquiry] = await supporters.listInquiries({ q: 'test.person' });
   assert.ok(inquiry, 'in the CRM');
   assert.equal(inquiry.contact.name, 'Test Person');
-  const emails = demo.listEmails().filter((email) => email.relatedHref === `/office/supporters/${inquiry.id}`);
+  const emails = demo.listEmails().filter((email) => email.relatedHref === `/office/messages/${inquiry.id}`);
   assert.ok(emails.some((email) => email.kind === 'Acknowledgment' && email.to === 'test.person@example.org'));
   assert.ok(emails.some((email) => email.kind === 'Staff notification' && email.to === 'daniel.m@example.org'));
   assert.ok(!emails.find((email) => email.kind === 'Acknowledgment').body.includes('Hello there'), 'acknowledgment never echoes the message');

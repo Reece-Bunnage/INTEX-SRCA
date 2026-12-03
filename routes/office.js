@@ -223,6 +223,118 @@ router.get(['/office/forms', '/office/supporters'], requireStaff('supporters.vie
   });
 });
 
+// ---------------------------------------------------------------- Messages
+// A simple inbox: three big buttons (Needs a reply / My messages / All),
+// the client's required filters under "More filters", and one message per
+// page. The older Contacts and Inquiries pages stay for full histories.
+
+const MESSAGE_VIEWS = [
+  { value: 'reply', label: 'Needs a reply', icon: 'inbox' },
+  { value: 'mine', label: 'My messages', icon: 'user' },
+  { value: 'all', label: 'All messages', icon: 'people' },
+];
+const WAIT_LIMIT = 5; // working days before a message is flagged
+
+router.get('/office/messages', requireStaff('supporters.view'), async (req, res) => {
+  const view = MESSAGE_VIEWS.some((item) => item.value === req.query.view) ? req.query.view : 'reply';
+  const filters = {
+    type: content.inquiryTypes.some((t) => t.value === req.query.type) ? req.query.type : '',
+    status: STATUSES.includes(req.query.status) ? req.query.status : '',
+    pillar: content.pillars.some((item) => item.slug === req.query.pillar) ? req.query.pillar : '',
+    assigned: /^(none|\d{1,9})$/.test(req.query.assigned || '') ? req.query.assigned : '',
+    followUp: req.query.followUp === 'due' ? 'due' : '',
+    q: text(req.query.q, 100),
+  };
+  const all = await supporters.listInquiries();
+  const inView = (item) => view === 'reply' ? item.status === 'New'
+    : view === 'mine' ? item.assignedTo === req.staffUser.id && item.status !== 'Closed' : true;
+  const listed = (await supporters.listInquiries({ ...filters, userId: req.staffUser.id }))
+    .filter(inView)
+    .filter((item) => !filters.pillar || item.pillars.includes(filters.pillar))
+    .map((item) => ({ ...item, waitingDays: item.status === 'New' ? workingDaysSince(item.createdAt) : 0 }))
+    // Waiting for a reply first (longest wait at the top), then newest.
+    .sort((a, b) => (b.status === 'New') - (a.status === 'New')
+      || (a.status === 'New' ? a.createdAt.localeCompare(b.createdAt) : b.createdAt.localeCompare(a.createdAt)));
+  const url = (changes) => {
+    const query = new URLSearchParams(Object.entries({ view, ...filters, ...changes }).filter(([key, value]) => value && !(key === 'view' && value === 'reply')));
+    return `/office/messages${query.size ? `?${query}` : ''}`;
+  };
+  page(res, 'messages', {
+    pageTitle: 'Messages',
+    view,
+    views: MESSAGE_VIEWS.map((item) => ({ ...item, count: item.value === 'reply' ? all.filter((i) => i.status === 'New').length : null })),
+    filters,
+    filtersUsed: Object.values(filters).some(Boolean),
+    messages: listed,
+    url,
+    waitLimit: WAIT_LIMIT,
+    inquiryTypes: content.inquiryTypes,
+    statuses: STATUSES,
+    pillars: content.pillars,
+    staff: await staff.reviewers(),
+  });
+});
+
+async function renderMessage(req, res, inquiry, extra = {}) {
+  page(res, 'message', {
+    pageTitle: inquiry.contact.name,
+    pageScripts: ['/js/copy-email.js'],
+    inquiry,
+    waitingDays: inquiry.status === 'New' ? workingDaysSince(inquiry.createdAt) : 0,
+    waitLimit: WAIT_LIMIT,
+    statuses: STATUSES,
+    staff: await staff.reviewers(),
+    canEdit: can(req.staffUser, 'supporters.edit'),
+    canDelete: can(req.staffUser, 'supporters.delete'),
+    ...extra,
+  });
+}
+
+router.get('/office/messages/:id', requireStaff('supporters.view'), async (req, res, next) => {
+  const inquiry = await supporters.getInquiry(req.params.id);
+  if (!inquiry) return next();
+  renderMessage(req, res, inquiry);
+});
+
+router.post('/office/messages/:id/replied', requireStaff('supporters.edit'), async (req, res, next) => {
+  const inquiry = await supporters.getInquiry(req.params.id);
+  if (!inquiry) return next();
+  // Whoever replies looks after the message, unless someone already does,
+  // so it shows under their "My messages".
+  if (inquiry.status === 'New') {
+    await supporters.updateInquiry(req.staffUser.id, inquiry.id, {
+      status: 'Contacted', ...(inquiry.assignedTo ? {} : { assignedTo: req.staffUser.id }),
+    });
+  }
+  done(res, `/office/messages/${inquiry.id}`, 'replied');
+});
+
+router.post('/office/messages/:id/update', requireStaff('supporters.edit'), async (req, res, next) => {
+  const inquiry = await supporters.getInquiry(req.params.id);
+  if (!inquiry) return next();
+  const values = {
+    status: text(req.body.status, 30), assignedTo: text(req.body.assignedTo, 10),
+    followUpOn: text(req.body.followUpOn, 10), followUpNote: text(req.body.followUpNote, 300),
+  };
+  const errors = {};
+  if (!STATUSES.includes(values.status)) errors.status = 'Choose where this message is at.';
+  const assignedTo = values.assignedTo ? Number(values.assignedTo) : null;
+  if (assignedTo && !(await staff.reviewers()).some((person) => person.id === assignedTo)) errors.assignedTo = 'Choose someone from the list.';
+  if (values.followUpOn && (!ISO_DATE.test(values.followUpOn) || !Number.isFinite(Date.parse(`${values.followUpOn}T00:00:00Z`)))) errors.followUpOn = 'Choose a date.';
+  if (hasErrors(errors)) return renderMessage(req, res, inquiry, { status: 422, errors, values });
+  await supporters.updateInquiry(req.staffUser.id, inquiry.id, { status: values.status, assignedTo, followUpOn: values.followUpOn || null, followUpNote: values.followUpNote });
+  done(res, `/office/messages/${inquiry.id}`, 'inquiry-updated');
+});
+
+router.post('/office/messages/:id/notes', requireStaff('supporters.edit'), async (req, res, next) => {
+  const inquiry = await supporters.getInquiry(req.params.id);
+  if (!inquiry) return next();
+  const body = text(req.body.note, 2000);
+  if (!body) return renderMessage(req, res, inquiry, { status: 422, errors: { note: 'Write the note before saving it.' }, openNote: true });
+  await supporters.addNote(req.staffUser.id, inquiry.id, body);
+  done(res, `/office/messages/${inquiry.id}#notes`, 'note-added');
+});
+
 router.get('/office/forms/applications', requireStaff('supporters.view'), async (req, res) => {
   // TODO: Load project applications and review decisions from the backend API.
   const applications = await projectBoard.listApplications();
@@ -266,7 +378,7 @@ router.post('/office/supporters', requireStaff('supporters.edit'), async (req, r
   if (hasErrors(errors)) return again();
   const result = await supporters.createContact(req.staffUser.id, values);
   if (result.error === 'email-taken') return again({ email: EMAIL_TAKEN });
-  done(res, `/office/contacts/${result.inquiry.contactId}?inquiry=${result.inquiry.id}`, 'contact-added');
+  done(res, `/office/messages/${result.inquiry.id}`, 'contact-added');
 });
 
 async function renderInquiry(req, res, inquiry, extra = {}) {
@@ -325,14 +437,14 @@ router.post('/office/supporters/:id/contact', requireStaff('supporters.edit'), a
   const result = await supporters.updateContact(req.staffUser.id, inquiry.contactId, values, inquiry.id);
   if (result.error === 'email-taken') return again({ email: EMAIL_TAKEN });
   if (result.error) return next();
-  done(res, req.body.crm === '1' ? `/office/contacts/${inquiry.contactId}?inquiry=${inquiry.id}` : `/office/supporters/${inquiry.id}`, 'contact-updated');
+  done(res, req.body.crm === '1' ? `/office/contacts/${inquiry.contactId}?inquiry=${inquiry.id}` : `/office/messages/${inquiry.id}`, 'contact-updated');
 });
 
 router.post('/office/supporters/:id/delete-contact', requireStaff('supporters.delete'), async (req, res, next) => {
   const inquiry = await supporters.getInquiry(req.params.id);
   if (!inquiry) return next();
   await supporters.deleteContact(req.staffUser.id, inquiry.contactId);
-  done(res, '/office/supporters', 'contact-deleted');
+  done(res, '/office/messages', 'contact-deleted');
 });
 
 // --------------------------------------------------------------- Stories

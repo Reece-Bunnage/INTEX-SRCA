@@ -1,0 +1,175 @@
+<%- include('../partials/start') %>
+<%
+  // One message per page: the message first, who sent it, then simple
+  // actions. History and rarely used tools are under "More options".
+  const c = inquiry.contact;
+  const v = Object.keys(locals.values || {}).length ? values : {
+    status: inquiry.status, assignedTo: inquiry.assignedTo || '', followUpOn: inquiry.followUpOn || '', followUpNote: inquiry.followUpNote || '',
+  };
+  const late = waitingDays > waitLimit;
+  // Use a person's first name; use an organization's full name.
+  const firstName = c.organization && c.organization === c.name ? c.name : c.name.split(/\s+/)[0];
+  const replied = inquiry.status !== 'New';
+  const mailto = c.email ? `mailto:${c.email}?subject=${encodeURIComponent('Your message to SR&C')}&body=${encodeURIComponent(`Hello ${firstName},
+
+Thank you for contacting Solomon Rise & Care.
+
+`)}` : '';
+  const interests = [
+    inquiry.pillarLabels.length && ['Interested in', inquiry.pillarLabels.join(', ')],
+    inquiry.supportType && inquiry.supportType !== 'not-sure' && ['How they want to help', inquiry.supportTypeLabel],
+    inquiry.givingRangeLabel && ['Giving range', inquiry.givingRangeLabel],
+    inquiry.university && ['University', [inquiry.university, inquiry.program].filter(Boolean).join(' · ')],
+    inquiry.equipmentDescription && ['Equipment', inquiry.equipmentDescription],
+  ].filter(Boolean);
+%>
+
+<a class="back-link" href="/office/messages"><%- include('../../partials/icon', { iconName: 'back', size: 22 }) %> All messages</a>
+
+<div class="msg-head">
+  <h1><%= c.name %></h1>
+  <p class="muted"><%= inquiry.inquiryTypeLabel %><% if (c.organization && c.organization !== c.name) { %> · <%= c.organization %><% } %> <% if (c.country) { %> · <%= c.country %><% } %> · wrote on <%= fmt.when(inquiry.createdAt) %></p>
+  <% if (late) { %><p class="msg-tag msg-tag--late msg-head__late"><%- include('../../partials/icon', { iconName: 'clock', size: 18 }) %> Waiting <%= waitingDays %> working days for a reply</p><% } %>
+</div>
+
+<div class="msg-layout">
+  <div class="msg-main">
+    <section class="msg-bubble" aria-label="Their message">
+      <p class="crm-preserve-lines"><%= inquiry.message %></p>
+      <% if (interests.length) { %>
+        <dl class="msg-interests"><% interests.forEach(([label, value]) => { %><div><dt><%= label %></dt><dd><%= value %></dd></div><% }) %></dl>
+      <% } %>
+    </section>
+
+
+  </div>
+
+  <aside class="msg-side" aria-label="Reply and keep track">
+    <section class="msg-reply" aria-labelledby="reply-title">
+      <h2 id="reply-title"><%= replied ? `You replied to ${firstName}` : `Reply to ${firstName}` %></h2>
+      <% if (!replied) { %>
+        <ol class="msg-steps">
+          <li>
+            <span class="msg-steps__num" aria-hidden="true">1</span>
+            <div>
+              <p class="msg-steps__text">Email or call <%= firstName %> from your own email or phone.</p>
+              <div class="msg-reply__ways">
+                <% if (c.email) { %><a class="msg-way" href="<%= mailto %>"><%- include('../../partials/icon', { iconName: 'mail', size: 24 }) %> Email <%= firstName %></a><% } %>
+                <% if (c.phone) { %><a class="msg-way" href="tel:<%= c.phone.replace(/[^\d+]/g, '') %>"><%- include('../../partials/icon', { iconName: 'phone', size: 24 }) %> Call <%= firstName %></a><% } %>
+              </div>
+              <% if (c.email) { %>
+                <p class="msg-reply__address"><%= c.email %>
+                  <button class="msg-copy" type="button" data-copy="<%= c.email %>" aria-describedby="copy-status" hidden><span data-copy-label>Copy</span></button>
+                </p>
+                <p class="visually-hidden" id="copy-status" role="status"></p>
+              <% } %>
+              <% if (c.phone) { %><p class="msg-reply__address"><%= c.phone %></p><% } %>
+            </div>
+          </li>
+          <li>
+            <span class="msg-steps__num" aria-hidden="true">2</span>
+            <div>
+              <p class="msg-steps__text">When you have replied, press this so everyone knows. It will move to your “My messages”.</p>
+              <% if (canEdit) { %>
+                <form method="post" action="/office/messages/<%= inquiry.id %>/replied">
+                  <button class="check-btn check-btn--approve" type="submit"><%- include('../../partials/icon', { iconName: 'checkCircle', size: 26 }) %> I replied</button>
+                </form>
+              <% } else { %><p class="muted mb-0">Only editors and admins can mark a message as replied.</p><% } %>
+            </div>
+          </li>
+        </ol>
+      <% } else { %>
+        <p class="msg-reply__done"><%- include('../../partials/icon', { iconName: 'checkCircle', size: 22 }) %> Status: <strong><%= inquiry.status %></strong><% if (inquiry.assignee) { %> · looked after by <%= inquiry.assignee.name %><% } %></p>
+        <p class="msg-steps__text">Need to send another reply?</p>
+        <div class="msg-reply__ways msg-reply__ways--small">
+          <% if (c.email) { %><a class="msg-way" href="<%= mailto %>"><%- include('../../partials/icon', { iconName: 'mail', size: 22 }) %> Email <%= firstName %></a><% } %>
+          <% if (c.phone) { %><a class="msg-way" href="tel:<%= c.phone.replace(/[^\d+]/g, '') %>"><%- include('../../partials/icon', { iconName: 'phone', size: 22 }) %> Call <%= firstName %></a><% } %>
+        </div>
+      <% } %>
+    </section>
+
+    <details class="msg-track"<%= Object.keys(errors).some((k) => k !== 'note') || (replied && !inquiry.assignedTo) ? ' open' : '' %>>
+      <summary>Keep track <span class="muted">(status, who is looking after it, reminder)</span></summary>
+      <% if (canEdit) { %>
+        <form class="msg-update" method="post" action="/office/messages/<%= inquiry.id %>/update" novalidate>
+          <%- include('../partials/field', { name: 'status', label: 'Status', hint: 'Where things are with this person.', value: v.status, error: errors.status, options: statuses.map((s) => ({ value: s, label: s })) }) %>
+          <%- include('../partials/field', { name: 'assignedTo', label: 'Who is looking after this?', value: v.assignedTo, error: errors.assignedTo, options: [{ value: '', label: 'Nobody yet' }, ...staff.map((p) => ({ value: p.id, label: p.name }))] }) %>
+          <%- include('../partials/field', { name: 'followUpOn', label: 'Remind me on', type: 'date', optional: true, value: v.followUpOn, error: errors.followUpOn }) %>
+          <%- include('../partials/field', { name: 'followUpNote', label: 'What to do then', optional: true, value: v.followUpNote, maxlength: 300 }) %>
+          <button class="btn btn-primary w-100" type="submit">Save</button>
+        </form>
+      <% } else { %>
+        <dl class="msg-readonly">
+          <dt>Status</dt><dd><%= inquiry.status %></dd>
+          <dt>Looked after by</dt><dd><%= inquiry.assignee ? inquiry.assignee.name : 'Nobody yet' %></dd>
+          <dt>Reminder</dt><dd><%= inquiry.followUpOn ? fmt.day(inquiry.followUpOn) : 'None' %><%= inquiry.followUpNote ? ` · ${inquiry.followUpNote}` : '' %></dd>
+        </dl>
+      <% } %>
+    </details>
+  </aside>
+
+  <section class="msg-notes" id="notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">Notes</h2>
+    <% if (inquiry.notes.length) { %>
+      <ul class="timeline"><% inquiry.notes.forEach((note) => { %><li><span class="crm-preserve-lines"><%= note.body %></span><time datetime="<%= note.createdAt %>"><%= note.authorName %> · <%= fmt.when(note.createdAt) %></time></li><% }) %></ul>
+    <% } else { %><p class="muted">No notes yet.</p><% } %>
+    <% if (canEdit) { %>
+      <details class="msg-add-note"<%= locals.openNote ? ' open' : '' %>>
+        <summary class="check-footer-btn"><%- include('../../partials/icon', { iconName: 'edit', size: 20 }) %> Add a note</summary>
+        <form method="post" action="/office/messages/<%= inquiry.id %>/notes" novalidate>
+          <%- include('../partials/field', { name: 'note', label: 'Your note', hint: 'Only staff see this. It is not sent to them.', multiline: true, rows: 3, maxlength: 2000, error: errors.note }) %>
+          <button class="btn btn-primary" type="submit">Save note</button>
+        </form>
+      </details>
+    <% } %>
+  </section>
+</div>
+
+<details class="check-more">
+  <summary>More options</summary>
+
+  <section class="check-more__part">
+    <h2>Everything from <%= c.name %></h2>
+    <% if (inquiry.otherInquiries.length) { %>
+      <p>Other messages from them:</p>
+      <ul class="msg-others"><% inquiry.otherInquiries.forEach((other) => { %><li><a href="/office/messages/<%= other.id %>"><%= other.inquiryTypeLabel %> · <%= fmt.day(other.createdAt) %></a> <span class="muted">(<%= other.status %>)</span></li><% }) %></ul>
+    <% } else { %><p class="muted">This is their only message.</p><% } %>
+  </section>
+
+  <section class="check-more__part">
+    <h2>Their details</h2>
+    <dl class="facts">
+      <dt>Email</dt><dd><%= c.email || '—' %></dd>
+      <dt>Phone</dt><dd><%= c.phone || '—' %></dd>
+      <dt>Organization</dt><dd><%= c.organization || '—' %></dd>
+      <dt>Role</dt><dd><%= c.role || '—' %></dd>
+      <dt>Country</dt><dd><%= c.country || '—' %></dd>
+      <dt>Newsletter</dt><dd><%= c.newsletter ? 'Yes' : 'No' %></dd>
+      <dt>Sent from</dt><dd><%= inquiry.sourcePage || '—' %></dd>
+    </dl>
+    <% if (canEdit) { %><a class="btn btn-outline-primary btn-sm" href="/office/supporters/<%= inquiry.id %>/contact">Change their details</a><% } %>
+  </section>
+
+  <section class="check-more__part">
+    <h2>What has happened</h2>
+    <% if (inquiry.history.length) { %>
+      <ul class="timeline"><% inquiry.history.forEach((entry) => { %><li><%= entry.authorName %>: <%= entry.summary %><time datetime="<%= entry.createdAt %>"><%= fmt.when(entry.createdAt) %></time></li><% }) %></ul>
+    <% } else { %><p class="muted">Nothing has changed yet.</p><% } %>
+    <% if (inquiry.emails.length) { %>
+      <h3>Emails</h3>
+      <ul class="timeline"><% inquiry.emails.forEach((email) => { %><li><%= email.kind %> to <%= email.to %>: “<%= email.subject %>” <strong>(not sent yet)</strong><time datetime="<%= email.createdAt %>"><%= fmt.when(email.createdAt) %></time></li><% }) %></ul>
+    <% } %>
+  </section>
+
+  <% if (canDelete) { %>
+    <section class="check-more__part">
+      <h2>Delete this person</h2>
+      <p>Deletes <%= c.name %> and all their messages and notes, for example when they ask for their information to be removed.</p>
+      <form method="post" action="/office/supporters/<%= inquiry.id %>/delete-contact" data-confirm="Delete <%= c.name %> and all their messages and notes? This can’t be undone.">
+        <button class="btn btn-outline-danger" type="submit">Delete <%= c.name %></button>
+      </form>
+    </section>
+  <% } %>
+</details>
+
+<%- include('../partials/end') %>
