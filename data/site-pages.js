@@ -1,11 +1,12 @@
 // The website editor's pages and their saved versions (site_page_revision).
 // Every save is a new version; the first is the current website's content.
-// Public routes deliberately continue to read the baseline content: saving
-// here makes a draft, which staff can preview.
+// Saving makes a draft. Publishing selects a specific reviewed revision.
 const db = require('../db/knex');
 const { photos, slots, getPhoto } = require('./photos');
 const { pillars } = require('./content');
 const { initialSections, validateSections, applyAction } = require('../lib/site-section-model');
+const managedTypes = require('./site-content-types');
+const impact = require('./impact');
 
 const definitions = {
   home: {
@@ -62,17 +63,18 @@ for (const pillar of pillars) {
   };
 }
 
-const definition = (key) => Object.hasOwn(definitions, key) ? structuredClone(definitions[key]) : null;
+const definition = (key) => typeof key === 'string'
+  ? (Object.hasOwn(definitions, key) ? structuredClone(definitions[key]) : managedTypes.definition(key)) : null;
 function baseline(key) {
   const defaults = definition(key)?.defaults;
   if (!defaults) return null;
-  // Public pages retain the live slot register until publishing is connected.
+  // Original content follows the slot register; published revisions keep their saved choices.
   if (key === 'home') defaults.heroPhoto = slots['home-hero'].photo;
   if (key === 'about') {
     defaults.teamPhoto = slots['about-team'].photo;
     defaults.foundersPhoto = slots['about-founders'].photo;
   }
-  if (definitions[key].pillarSlug) defaults.headerPhoto = slots[`our-work-${key}`].photo;
+  if (definition(key).pillarSlug) defaults.headerPhoto = slots[`our-work-${key}`].photo;
   return defaults;
 }
 
@@ -80,8 +82,10 @@ const BASELINE_NOTE = 'Imported from the current website';
 
 /** Saves the current website as version 1 the first time a page is opened. */
 async function ensureBaseline(key) {
+  const config = definition(key);
+  if (!config || (config.kind && !config.seed)) return;
   await db('site_page_revision')
-    .insert({ page_key: key, version: 1, content: JSON.stringify(definitions[key].defaults), change_note: BASELINE_NOTE })
+    .insert({ page_key: key, version: 1, content: JSON.stringify(baseline(key)), change_note: BASELINE_NOTE })
     .onConflict(['page_key', 'version']).ignore();
 }
 
@@ -92,7 +96,7 @@ const toRevision = (row) => ({
 
 /** Every version of a page, oldest first. */
 async function history(key) {
-  if (!Object.hasOwn(definitions, key)) return null;
+  if (!definition(key)) return null;
   await ensureBaseline(key);
   const rows = await db('site_page_revision as r').leftJoin('staff_user as s', 's.staff_id', 'r.author_staff_id')
     .where('r.page_key', key).orderBy('r.version').select('r.*', 's.name as author_name');
@@ -100,12 +104,18 @@ async function history(key) {
 }
 const revision = async (key, version) => (await history(key))?.find((item) => item.version === Number(version)) || null;
 const latest = async (key) => (await history(key))?.at(-1) || null;
-const list = () => Promise.all(Object.keys(definitions).map(async (key) => ({ key, ...definition(key), latest: await latest(key) })));
+const list = () => Promise.all(Object.keys(definitions).map(async (key) => ({ key, ...definition(key), latest: await latest(key), publication: await publication(key) })));
 const photoOptions = () => Object.keys(photos).filter((key) => getPhoto(key)).map((key) => ({ value: key, label: photos[key].caption || key }));
 
 function validate(key, body) {
   const config = definition(key);
   if (!config) return null;
+  if (config.kind) {
+    const checked = managedTypes.validate(config, body);
+    const changeNote = typeof body.changeNote === 'string' ? body.changeNote.trim() : '';
+    if (changeNote.length > 200) checked.errors.changeNote = 'Use 200 characters or fewer.';
+    return { ...checked, changeNote };
+  }
   const errors = {};
   const values = {};
   for (const [name, label, max] of [...config.fields, ['pageTitle', 'Browser title', 150], ['pageDescription', 'Search description', 400]]) {
@@ -138,19 +148,107 @@ async function save(key, body, authorStaffId) {
   if (!result) return { status: 404 };
   const current = await latest(key);
   const conflict = { ...result, status: 409, conflict: 'Another draft was saved since you opened this page. Copy your edits before reloading the latest draft.' };
-  if (!Number.isSafeInteger(Number(body.baseVersion)) || Number(body.baseVersion) !== current.version) return conflict;
+  const currentVersion = current?.version || 0;
+  if (body.baseVersion === '' || !Number.isSafeInteger(Number(body.baseVersion)) || Number(body.baseVersion) !== currentVersion) return conflict;
   if (Object.keys(result.errors).length) return { ...result, status: 422 };
   try {
-    await db('site_page_revision').insert({
-      page_key: key, version: current.version + 1, content: JSON.stringify(result.values),
-      author_staff_id: authorStaffId, change_note: result.changeNote || null,
+    await db.transaction(async (trx) => {
+      await trx.raw('SELECT pg_advisory_xact_lock(hashtext(?))', [`site-content:${key}`]);
+      const newest = await trx('site_page_revision').where({ page_key: key }).orderBy('version', 'desc').first();
+      if ((newest?.version || 0) !== currentVersion) throw Object.assign(new Error('Stale draft'), { code: '23505' });
+      await trx('site_page_revision').insert({
+        page_key: key, version: currentVersion + 1, content: JSON.stringify(result.values),
+        author_staff_id: authorStaffId, change_note: result.changeNote || null,
+      });
     });
   } catch (error) {
     // Someone else saved the same version a moment ago.
     if (error.code === '23505') return conflict;
     throw error;
   }
-  return { status: 200, revision: await revision(key, current.version + 1) };
+  return { status: 200, revision: await revision(key, currentVersion + 1) };
 }
 
-module.exports = { definition, baseline, history, revision, latest, list, photoOptions, validate, save };
+async function publication(key) {
+  const row = await db('site_page_publication').where({ page_key: key }).first();
+  const events = await db('site_page_publication_event as e').leftJoin('staff_user as s', 's.staff_id', 'e.staff_id')
+    .where('e.page_key', key).orderBy('e.event_id', 'desc').select('e.*', 's.name as author');
+  const config = definition(key);
+  return { version: row ? row.published_version : (!config?.kind || config.seed ? 1 : null),
+    original: !row ? Boolean(!config?.kind || config.seed) : !config?.kind && !row.published_version,
+    generation: row?.generation || 0, events };
+}
+
+async function setPublication(key, body, actorId, publish) {
+  const config = definition(key);
+  if (!config) return { status: 404 };
+  await ensureBaseline(key);
+  return db.transaction(async (trx) => {
+    // Serialize report publication changes across periods as well as per entity.
+    if (config.kind === 'results') await trx.raw('SELECT pg_advisory_xact_lock(hashtext(?))', ['site-results-publication']);
+    await trx.raw('SELECT pg_advisory_xact_lock(hashtext(?))', [`site-content:${key}`]);
+    const current = await trx('site_page_revision').where({ page_key: key }).orderBy('version', 'desc').first();
+    if (!current) return { status: 404 };
+    const previous = await trx('site_page_publication').where({ page_key: key }).first();
+    if (String(body.baseVersion) !== String(current.version) || String(body.publicationGeneration) !== String(previous?.generation || 0)) {
+      return { status: 409, conflict: 'The draft or published version changed. Reload and preview the current version before publishing.' };
+    }
+    if (publish) {
+      const checked = validate(key, current.content);
+      if (Object.keys(checked.errors).length) return { status: 422, conflict: 'This draft needs attention before publishing. Check its fields and approved photos.', errors: checked.errors };
+    }
+    if (!publish && config.kind === 'results') {
+      const reports = await trx('site_page_publication').where('page_key', 'like', 'results:%');
+      const baselineKey = `results:${impact.baselineReport().period}`;
+      const active = new Set(reports.filter((row) => row.published_version).map((row) => row.page_key));
+      if (!reports.some((row) => row.page_key === baselineKey)) active.add(baselineKey);
+      active.delete(key);
+      if (!active.size) return { status: 409, conflict: 'Publish another results report before withdrawing the last published report.' };
+    }
+    const version = publish ? current.version : null;
+    await trx('site_page_publication').insert({ page_key: key, published_version: version,
+      generation: (previous?.generation || 0) + 1, published_by: actorId, published_at: trx.fn.now() })
+      .onConflict('page_key').merge();
+    await trx('site_page_publication_event').insert({ page_key: key,
+      version: publish ? current.version : previous?.published_version || (config.seed || !config.kind ? 1 : null),
+      action: publish ? 'published' : 'unpublished', staff_id: actorId });
+    return { status: 200 };
+  });
+}
+
+async function managedList(kind) {
+  const keys = new Set(kind === 'business' ? impact.baselineBusinesses().map((item) => `business:${item.slug}`)
+    : [`results:${impact.baselineReport().period}`]);
+  const saved = await db('site_page_revision').distinct('page_key').where('page_key', 'like', `${kind}:%`);
+  saved.forEach((row) => keys.add(row.page_key));
+  return Promise.all([...keys].sort().map(async (key) => ({ key, config: definition(key), latest: await latest(key), publication: await publication(key) })));
+}
+
+async function publicSnapshot(pageKey) {
+  const rows = await db('site_page_publication as p').leftJoin('site_page_revision as r', function () {
+    this.on('r.page_key', '=', 'p.page_key').andOn('r.version', '=', 'p.published_version');
+  }).where(function () {
+    if (pageKey) this.where('p.page_key', pageKey);
+    this.orWhere('p.page_key', 'like', 'business:%').orWhere('p.page_key', 'like', 'results:%');
+  }).select('p.page_key', 'p.published_version', 'r.content');
+  const byKey = new Map(rows.map((row) => [row.page_key, row]));
+  const businesses = new Map(impact.baselineBusinesses().map((item) => [item.slug, item]));
+  for (const row of rows.filter((item) => item.page_key.startsWith('business:'))) {
+    const slug = row.page_key.slice(9);
+    if (row.published_version) businesses.set(slug, row.content);
+    else businesses.delete(slug);
+  }
+  const reports = rows.filter((row) => row.page_key.startsWith('results:') && row.published_version)
+    .map((row) => row.content);
+  const initial = impact.baselineReport();
+  if (!byKey.has(`results:${initial.period}`)) reports.push(initial);
+  reports.sort((a, b) => b.period.localeCompare(a.period));
+  return { pageContent: byKey.get(pageKey)?.content || (pageKey ? baseline(pageKey) : null),
+    businesses: [...businesses.values()].map((item) => ({ ...item, kind: 'business', pillar: 'job-creation',
+      coords: { lat: item.latitude, lon: item.longitude }, image: '/img/scene-market.svg',
+      imageAlt: 'Illustration of a small market stall.', started: item.started || null })),
+    report: reports[0] || initial };
+}
+
+module.exports = { definition, baseline, history, revision, latest, list, photoOptions, validate, save,
+  publication, setPublication, managedList, publicSnapshot };

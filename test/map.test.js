@@ -1,8 +1,10 @@
-const { test } = require('node:test');
+const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const vm = require('node:vm');
+const { resetDatabase, closeDatabase } = require('./helpers/db');
 const app = require('../app');
+after(() => closeDatabase());
 
 // Exercise network failure paths without depending on an external tile server.
 // These DOM/Leaflet doubles verify fallback state, not browser layout.
@@ -116,6 +118,7 @@ test('visitors can return to the illustrated map after a successful tile load', 
 });
 
 test('map pages serve local Leaflet assets and only allow the required tile image host', async () => {
+  await resetDatabase();
   const server = app.listen(0); await new Promise((resolve) => server.once('listening', resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
   try {

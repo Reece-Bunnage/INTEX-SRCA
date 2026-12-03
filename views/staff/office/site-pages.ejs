@@ -19,7 +19,12 @@
   </div>
 </div>
 
-<p class="site-note"><%- include('../../partials/icon', { iconName: 'alert', size: 18 }) %> Saving keeps every version, but publishing isn’t connected yet, so the public website doesn’t change.</p>
+<p class="site-note">Save a draft, preview it, then publish the saved version. New edits stay private until an editor or administrator publishes them.</p>
+<div class="btn-row mb-4">
+  <a class="btn btn-outline-primary" href="/office/website/businesses">Business profiles</a>
+  <a class="btn btn-outline-primary" href="/office/website/results">Results reports</a>
+  <a class="btn btn-outline-primary" href="/office/stories">Stories</a>
+</div>
 
 <ul class="msg-list">
   <% pages.forEach((page) => { %>
@@ -29,7 +34,7 @@
         <span class="site-card__body">
           <span class="msg-card__top">
             <strong class="msg-card__name"><%= page.title %></strong>
-            <span class="msg-card__when">Version <%= page.latest.version %></span>
+            <span class="msg-card__when">Draft <%= page.latest.version %> · <%= page.publication.original ? 'Original page' : `Published ${page.publication.version}` %></span>
           </span>
           <% if (blurbs[page.key]) { %><span class="msg-card__text"><%= blurbs[page.key] %></span><% } %>
           <span class="msg-card__who"><%- include('../../partials/icon', { iconName: 'globe', size: 16 }) %> On the website at <%= page.path %></span>

@@ -144,7 +144,7 @@ is a snapshot of its tables and of what `srca_app` may do.
 | Office history lines | `audit_event` | `data/audit.js` |
 | Donor updates (migration 012) | `donor_update`, `donor_update_source` | `data/donor-updates.js` |
 | Inquiry triage (migration 011) | `inquiry_triage`, `inquiry_triage_review` | `data/triage.js`, `lib/gemini.js` |
-| Website editor drafts | `site_page_revision` | `data/site-pages.js` |
+| Website drafts and publishing (migration 013) | `site_page_revision`, `site_page_publication`, `site_page_publication_event` | `data/site-pages.js` |
 | Stories and consent | `story`, `story_revision`, `consent_record` | `data/stories.js` |
 | Mobile records and private photos (migration 008) | `field_entry`, `entry_media` | `data/work-records.js` |
 
@@ -173,6 +173,10 @@ now asks teams to email their pitch.
 All migrations through `012_donor_updates.sql` have been applied to AWS
 (checked December 3, 2026). Deployment never runs them; run each new one on
 AWS before deploying code that needs it.
+
+Migration `013_site_management.sql` was reported applied by the operator on
+December 3, 2026; the matching site-management application changes are ready
+for deployment.
 
 ### Recreating the database
 
@@ -325,9 +329,12 @@ the actual public template, browse earlier revisions, or restore one as a new
 draft. Viewers can inspect and preview but cannot save or restore. Stale saves
 return a conflict instead of overwriting another editor's work.
 
-Every saved draft is a row in `site_page_revision` (version 1 is the current
-website, saved the first time a page is opened). The public pages continue
-reading baseline content; there is no page publish endpoint yet.
+Every saved draft is a row in `site_page_revision` (existing content is saved
+as version 1 the first time it is opened). Editors and administrators can
+publish an exact saved version; public pages read that published revision.
+Further edits and restores stay private until published separately. Publication
+history records the actor and version. Stale publication forms are rejected.
+Existing public content stays unchanged until a replacement is published.
 The repository is `data/site-pages.js`, the editor routes are
 `routes/site-editor.js`, and public/preview rendering share the page data
 builders in `routes/pages.js`. Preview responses use `no-store` and `noindex`.
@@ -344,8 +351,14 @@ rendering; office-demo withdrawal integration is still pending, as on the
 existing public photo paths. Production use still requires CSRF protection and
 consent withdrawal enforcement for photos.
 
-Next: remaining page types and shared site settings, then the persistent
-publishing adapter and production access controls. Home section composition,
+**Business profiles** and **Results reports** are available from Website.
+Businesses have descriptions, approximate map locations, approved photos and
+sourced progress figures. Results reports contain complete monthly snapshots;
+the newest published month replaces public totals without summing periods or
+including phone records. Apply `sql/migrations/013_site_management.sql` before
+deploying this feature. See [the staff workflow and deployment notes](docs/site-management.md).
+
+Remaining page types, shared site settings, Home section composition, arbitrary
 page creation, uploads and live preview are not implemented yet.
 
 ## Interactive map

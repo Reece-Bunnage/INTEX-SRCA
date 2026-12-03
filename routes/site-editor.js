@@ -1,9 +1,10 @@
 const express = require('express');
 const pages = require('../data/site-pages');
 const { loadStaff, requireStaff } = require('../lib/staff-session');
-const { homePageData, aboutPageData, accountabilityPageData, pillarPageData } = require('./pages');
+const { homePageData, aboutPageData, accountabilityPageData, pillarPageData, ourWorkPageData } = require('./pages');
 const { pillars } = require('../data/content');
 const { types, groups } = require('../data/site-sections');
+const { validSlug, validPeriod } = require('../data/site-content-types');
 
 const router = express.Router();
 router.use('/office/website', loadStaff, (req, res, next) => {
@@ -15,12 +16,49 @@ router.use('/office/website', loadStaff, (req, res, next) => {
 async function editor(res, key, extra = {}) {
   const versions = await pages.history(key);
   const current = versions.at(-1);
+  const config = pages.definition(key);
+  const publication = await pages.publication(key);
   res.status(extra.status || 200).render('staff/office/site-page', {
     staffMode: 'office', pageTitle: `Edit ${pages.definition(key).title}`,
-    key, config: pages.definition(key), versions: versions.reverse(),
-    values: current.content, baseVersion: current.version,
+    key, config, versions: versions.reverse(), publication,
+    values: current?.content || config.defaults, baseVersion: current?.version || 0,
+    formAction: editPath(key), isNew: !current,
     errors: {}, conflict: null, saved: false, photoOptions: pages.photoOptions(),
     sectionTypes: types, availableTypes: [...(groups[pages.definition(key).sectionGroup] || []), 'text-photo'], ...extra,
+  });
+}
+
+function editPath(key) {
+  const config = pages.definition(key);
+  return config?.kind ? `/office/website/${config.kind === 'business' ? 'businesses' : 'results'}/${config.id}` : `/office/website/${key}`;
+}
+const paths = (suffix = '') => [`/office/website/:key${suffix}`, `/office/website/businesses/:managedId${suffix}`, `/office/website/results/:managedId${suffix}`];
+const keyFor = (req) => req.params.managedId
+  ? `${req.path.includes('/businesses/') ? 'business' : 'results'}:${req.params.managedId}` : req.params.key;
+
+// These collection routes precede the page-key route below.
+for (const [collection, kind] of [['businesses', 'business'], ['results', 'results']]) {
+  router.get(`/office/website/${collection}`, requireStaff('content.view'), async (req, res) => {
+    res.render('staff/office/site-managed-list', { staffMode: 'office', pageTitle: kind === 'business' ? 'Business profiles' : 'Results reports',
+      kind, collection, items: await pages.managedList(kind), editPath });
+  });
+  router.get(`/office/website/${collection}/new`, requireStaff('content.edit'), async (req, res) => {
+    const id = kind === 'business' ? 'draft' : new Date().toISOString().slice(0, 7);
+    await editor(res, `${kind}:${id}`, { isNew: true, baseVersion: 0, values: { ...pages.baseline(`${kind}:${id}`), ...(kind === 'business' ? { slug: '' } : {}) },
+      formAction: `/office/website/${collection}` });
+  });
+  router.post(`/office/website/${collection}`, requireStaff('content.edit'), async (req, res) => {
+    const id = kind === 'business' ? req.body.slug : req.body.period;
+    if (!(kind === 'business' ? validSlug(id) : validPeriod(id))) {
+      const fallback = `${kind}:${kind === 'business' ? 'draft' : new Date().toISOString().slice(0, 7)}`;
+      return editor(res, fallback, { status: 422, isNew: true, baseVersion: 0, values: { ...pages.baseline(fallback), ...req.body },
+        errors: { [kind === 'business' ? 'slug' : 'period']: 'Choose a valid unique identifier.' }, formAction: `/office/website/${collection}` });
+    }
+    const key = `${kind}:${id}`;
+    const result = await pages.save(key, { ...req.body, baseVersion: 0 }, req.staffUser.id);
+    if (result.status !== 200) return editor(res, key, { ...result, values: result.values,
+      baseVersion: 0, isNew: true, formAction: `/office/website/${collection}` });
+    res.redirect(303, `${editPath(key)}?saved=1`);
   });
 }
 
@@ -28,44 +66,67 @@ router.get('/office/website', requireStaff('content.view'), async (req, res) => 
   res.render('staff/office/site-pages', { staffMode: 'office', pageTitle: 'Website', pages: await pages.list() });
 });
 
-router.get('/office/website/:key', requireStaff('content.view'), async (req, res, next) => {
-  if (!pages.definition(req.params.key)) return next();
-  await editor(res, req.params.key, { saved: req.query.saved === '1' });
+router.get(paths(), requireStaff('content.view'), async (req, res, next) => {
+  const key = keyFor(req);
+  if (!pages.definition(key) || !(await pages.latest(key))) return next();
+  await editor(res, key, { saved: req.query.saved === '1', publicationDone: req.query.publicationDone });
 });
 
-router.post('/office/website/:key', requireStaff('content.edit'), async (req, res, next) => {
-  const result = await pages.save(req.params.key, req.body, req.staffUser.id);
+router.post(paths(), requireStaff('content.edit'), async (req, res, next) => {
+  const key = keyFor(req);
+  const result = await pages.save(key, req.body, req.staffUser.id);
   if (result.status === 404) return next();
-  if (result.status !== 200) return editor(res, req.params.key, { ...result, baseVersion: req.body.baseVersion });
-  res.redirect(303, `/office/website/${req.params.key}?saved=1${req.body.sectionAction ? '#f-sections' : ''}`);
+  if (result.status !== 200) return editor(res, key, { ...result, baseVersion: req.body.baseVersion });
+  res.redirect(303, `${editPath(key)}?saved=1${req.body.sectionAction ? '#f-sections' : ''}`);
 });
 
-router.post('/office/website/:key/restore/:version', requireStaff('content.edit'), async (req, res, next) => {
-  const previous = await pages.revision(req.params.key, req.params.version);
+router.post(paths('/restore/:version'), requireStaff('content.edit'), async (req, res, next) => {
+  const key = keyFor(req);
+  const previous = await pages.revision(key, req.params.version);
   if (!previous) return next();
-  const result = await pages.save(req.params.key, {
+  const result = await pages.save(key, {
     ...previous.content, baseVersion: req.body.baseVersion,
     changeNote: `Restored version ${previous.version}`,
   }, req.staffUser.id);
-  if (result.status !== 200) return editor(res, req.params.key, { ...result, baseVersion: req.body.baseVersion });
-  res.redirect(303, `/office/website/${req.params.key}?saved=1`);
+  if (result.status !== 200) return editor(res, key, { ...result, baseVersion: req.body.baseVersion });
+  res.redirect(303, `${editPath(key)}?saved=1`);
 });
 
-router.get('/office/website/:key/preview', requireStaff('content.view'), async (req, res, next) => {
-  const key = req.params.key;
+for (const action of ['publish', 'unpublish']) {
+  router.post(paths(`/${action}`), requireStaff('content.publish'), async (req, res, next) => {
+    const key = keyFor(req);
+    const result = await pages.setPublication(key, req.body, req.staffUser.id, action === 'publish');
+    if (result.status === 404) return next();
+    if (result.status !== 200) return editor(res, key, result);
+    res.redirect(303, `${editPath(key)}?publicationDone=${action}`);
+  });
+}
+
+router.get(paths('/preview'), requireStaff('content.view'), async (req, res, next) => {
+  const key = keyFor(req);
   const config = pages.definition(key);
   if (!config) return next();
   const draft = req.query.version === undefined ? await pages.latest(key) : await pages.revision(key, req.query.version);
   if (!config || !draft) return next();
   const builders = { home: homePageData, about: aboutPageData, accountability: accountabilityPageData };
-  const data = config.pillarSlug
+  let data;
+  if (config.kind) {
+    const snapshot = await pages.publicSnapshot('home');
+    if (config.kind === 'results') snapshot.report = draft.content;
+    else snapshot.businesses = [...snapshot.businesses.filter((item) => item.slug !== config.id), {
+      ...draft.content, kind: 'business', pillar: 'job-creation',
+      coords: { lat: draft.content.latitude, lon: draft.content.longitude },
+      image: '/img/scene-market.svg', imageAlt: 'Illustration of a small market stall.',
+    }];
+    data = config.kind === 'results' ? await homePageData(undefined, snapshot) : await ourWorkPageData(snapshot);
+  } else data = config.pillarSlug
     ? await pillarPageData(pillars.find((pillar) => pillar.slug === config.pillarSlug), draft.content)
-    : builders[key](draft.content);
+    : await builders[key](draft.content);
   res.render(`pages/${config.view || key}`, {
     ...data,
     previewBanner: {
       text: `Draft preview: ${config.title}, version ${draft.version}. Not published.`,
-      backHref: `/office/website/${key}`, pagePreview: true,
+      backHref: editPath(key), pagePreview: true,
     },
   });
 });

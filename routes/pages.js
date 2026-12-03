@@ -20,15 +20,17 @@ const mapData = (places) =>
 
 // ---------------------------------------------------------------- Home
 
-function homePageData(pageContent = sitePages.baseline('home')) {
-  const places = impact.getPlaces();
+async function homePageData(pageContent, snapshot) {
+  snapshot ||= await sitePages.publicSnapshot('home');
+  pageContent ||= snapshot.pageContent;
+  const places = impact.getPlaces(snapshot);
   return {
     pageContent, pageTitle: pageContent.pageTitle, pageDescription: pageContent.pageDescription,
     pageScripts: ['/js/impact-map.js'],
     hero: { ...getSlot('home-hero'), photo: getPhoto(pageContent.heroPhoto) },
     organization: content.organization,
     pillars: content.pillars,
-    results: impact.getHeadlineResults(),
+    results: impact.getHeadlineResults(snapshot),
     places,
     mapPlaces: mapData(places),
     story: {
@@ -38,13 +40,14 @@ function homePageData(pageContent = sitePages.baseline('home')) {
     },
   };
 }
-router.get('/', (req, res) => {
-  res.render('pages/home', homePageData());
+router.get('/', async (req, res) => {
+  res.render('pages/home', await homePageData());
 });
 
 // ---------------------------------------------------- About SRCA group
 
-function aboutPageData(pageContent = sitePages.baseline('about')) {
+async function aboutPageData(pageContent) {
+  pageContent ||= (await sitePages.publicSnapshot('about')).pageContent;
   return {
     pageContent, pageTitle: pageContent.pageTitle, pageDescription: pageContent.pageDescription,
     founders: { ...getSlot('about-founders'), photo: getPhoto(pageContent.foundersPhoto) },
@@ -53,13 +56,14 @@ function aboutPageData(pageContent = sitePages.baseline('about')) {
     pillars: content.pillars,
   };
 }
-router.get('/about', (req, res) => {
-  res.render('pages/about', aboutPageData());
+router.get('/about', async (req, res) => {
+  res.render('pages/about', await aboutPageData());
 });
 
-router.get('/our-work', (req, res) => {
-  const results = impact.getHeadlineResults();
-  res.render('pages/our-work', {
+async function ourWorkPageData(snapshot) {
+  snapshot ||= await sitePages.publicSnapshot();
+  const results = impact.getHeadlineResults(snapshot);
+  return {
     pageTitle: 'Our Work',
     pageDescription: 'SR&C’s three pillars, education, basic human needs and job creation, and the businesses SR&C is starting.',
     pillars: content.pillars.map((pillar) => ({
@@ -70,19 +74,24 @@ router.get('/our-work', (req, res) => {
     results,
     band: getSlot('our-work-band'),
     jobCreation: findPillar('job-creation'),
-    businesses: impact.getBusinesses().map((business) => ({
+    businesses: impact.getBusinesses(snapshot).map((business) => ({
       ...business,
-      cardPhoto: getSlot(`business-${business.slug}`),
+      cardPhoto: { photo: getPhoto(business.photo), hint: 'An approved photo of this business.' },
     })),
-  });
+  };
+}
+router.get('/our-work', async (req, res) => {
+  res.render('pages/our-work', await ourWorkPageData());
 });
 
 /**
  * Everything a pillar page shows. Also used by the office previews.
  * Stories are the published ones in the database (data/stories.js).
  */
-async function pillarPageData(pillar, pageContent = sitePages.baseline(pillar.slug)) {
-  const results = impact.getHeadlineResults();
+async function pillarPageData(pillar, pageContent, snapshot) {
+  snapshot ||= await sitePages.publicSnapshot(pillar.slug);
+  pageContent ||= snapshot.pageContent;
+  const results = impact.getHeadlineResults(snapshot);
   return {
     pageContent, pageTitle: pageContent.pageTitle,
     pageDescription: pageContent.pageDescription,
@@ -116,7 +125,8 @@ router.get('/impact/:pillar', (req, res, next) => {
 
 // ------------------------------------------------------- Accountability
 
-function accountabilityPageData(pageContent = sitePages.baseline('accountability')) {
+async function accountabilityPageData(pageContent) {
+  pageContent ||= (await sitePages.publicSnapshot('accountability')).pageContent;
   return {
     pageContent, pageTitle: pageContent.pageTitle,
     pageDescription: pageContent.pageDescription,
@@ -124,8 +134,8 @@ function accountabilityPageData(pageContent = sitePages.baseline('accountability
     supportAreas: content.supportAreas,
   };
 }
-router.get('/accountability', (req, res) => {
-  res.render('pages/accountability', accountabilityPageData());
+router.get('/accountability', async (req, res) => {
+  res.render('pages/accountability', await accountabilityPageData());
 });
 
 router.get('/privacy', (req, res) => {
@@ -140,3 +150,4 @@ module.exports.pillarPageData = pillarPageData;
 module.exports.homePageData = homePageData;
 module.exports.aboutPageData = aboutPageData;
 module.exports.accountabilityPageData = accountabilityPageData;
+module.exports.ourWorkPageData = ourWorkPageData;

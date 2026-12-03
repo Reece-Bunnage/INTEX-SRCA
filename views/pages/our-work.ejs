@@ -44,7 +44,7 @@
         </div>
       </div>
       <p class="page-lead mb-4"><%= jobCreation.intro %></p>
-      <p class="page-meta mb-4"><span>SR&amp;C’s business pilots · People employed and costs covered come from approved business reports</span></p>
+      <p class="page-meta mb-4"><span>SR&amp;C’s businesses · People employed and costs covered come from published progress reports</span></p>
       <div class="business-list">
         <% businesses.forEach((business) => { %>
           <article class="business-profile" id="business-<%= business.slug %>" tabindex="-1" aria-labelledby="business-<%= business.slug %>-title">
@@ -72,6 +72,7 @@
                   <dd><%= business.reportedOn || 'None yet' %></dd>
                 </div>
               </dl>
+              <% if (business.source) { %><p class="page-meta">Source: <%= business.source %></p><% } %>
 
               <div class="sustain">
                 <p class="sustain__label" id="sustain-<%= business.slug %>">Progress toward self-sustaining: <strong><%= business.costsCoveredPct %>%</strong> of its operating costs covered by its own revenue</p>
@@ -86,7 +87,7 @@
       </div>
 
       <div class="notice mt-4">
-        <p><strong>About these profiles.</strong> These are SR&amp;C’s planned business pilots. None has opened yet, so there are no business reports and the figures show 0. Once a business opens, its approved reports will show the number of people employed in the latest reporting period and the share of operating costs it covers from its own revenue.</p>
+        <p><strong>About these profiles.</strong> <% if (businesses.length && businesses.every((business) => !business.started && !business.reportedOn)) { %>These are SR&amp;C’s planned business pilots. None has opened yet, so there are no business reports and the figures show 0. <% } %>Published progress reports show people employed and the share of operating costs covered by each business’s own revenue. These figures are separate from SR&amp;C’s organization-wide employment total.</p>
       </div>
     </div>
   </section>

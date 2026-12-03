@@ -1,0 +1,17 @@
+<%- include('../partials/start') %>
+<a class="back-link" href="/office/website">Back to Website</a>
+<div class="page-head">
+  <div><h1><%= pageTitle %></h1><p class="muted"><%= kind === 'business' ? 'Manage public business descriptions and sourced progress figures.' : 'Publish complete program totals for a reporting month. Phone records are kept separate.' %></p></div>
+  <% if (can('content.edit')) { %><a class="btn btn-primary" href="/office/website/<%= collection %>/new">Add <%= kind === 'business' ? 'business' : 'report' %></a><% } %>
+</div>
+<% if (kind === 'results') { %><p class="notice">The newest published reporting month supplies the public totals. Reports are snapshots, so publishing a new month replaces the displayed totals rather than adding months together.</p><% } %>
+<ul class="msg-list">
+  <% items.forEach((item) => { %>
+  <li><a class="msg-card site-card" href="<%= editPath(item.key) %>">
+    <span class="site-card__body"><strong class="msg-card__name"><%= item.latest.content.name || item.config.title %></strong>
+    <span class="msg-card__text">Draft version <%= item.latest.version %> · <%= item.publication.original ? 'Original content' : item.publication.version ? `Published version ${item.publication.version}` : 'Not published' %></span>
+    <% if (item.latest.content.source) { %><span class="msg-card__who">Source: <%= item.latest.content.source %></span><% } %></span>
+  </a></li>
+  <% }) %>
+</ul>
+<%- include('../partials/end') %>

@@ -1,18 +1,23 @@
 <%- include('../partials/start') %>
 <a class="back-link" href="/office/website"><%- include('../../partials/icon', { iconName: 'back', size: 22 }) %> Back</a>
-<div class="page-head"><div><h1><%= config.title %></h1><p class="muted">Change the words and photos on this page, then save and preview.<%= config.sectionGroup ? ' You can also move, remove or add sections.' : '' %></p></div></div>
+<div class="page-head"><div><h1><%= config.title %></h1><p class="muted"><%= config.kind === 'results' ? 'Update the report, then save and preview.' : 'Change the words and photos on this page, then save and preview.' %><%= config.sectionGroup ? ' You can also move, remove or add sections.' : '' %></p></div></div>
 <% if (saved) { %><div class="flash flash--success" role="status">Draft saved. Preview it below; the public page is unchanged.</div><% } %>
-<% if (conflict) { %><div class="notice notice--danger" role="alert"><p><%= conflict %> <a href="/office/website/<%= key %>">Load latest draft</a></p></div><% } %>
+<% if (locals.publicationDone) { %><div class="flash flash--success" role="status"><%= publicationDone === 'publish' ? 'Saved version published.' : 'Publication withdrawn. Original page content or the next published report is now used where applicable.' %></div><% } %>
+<% if (conflict) { %><div class="notice notice--danger" role="alert"><p><%= conflict %> <a href="<%= formAction %>">Load latest draft</a></p></div><% } %>
+<% if (config.kind === 'results') { %><p class="notice">Enter complete totals as of the reporting month, with a source safe to show publicly. The newest published month replaces the public totals; months and phone records are never added together automatically.</p><% } %>
 <div class="layout-2col">
   <div>
     <%- include('../../partials/error-summary') %>
-    <form method="post" action="/office/website/<%= key %>" class="panel" novalidate>
+    <form method="post" action="<%= formAction %>" class="panel" novalidate>
       <input type="hidden" name="baseVersion" value="<%= baseVersion %>">
       <fieldset <%= can('content.edit') ? '' : 'disabled' %>>
         <legend class="h2 site-form__title">Edit the page</legend>
+        <% if (config.kind === 'business' && isNew) { %>
+          <%- include('../partials/field', {name:'slug',label:'Permanent business identifier',value:values.slug,error:errors.slug,maxlength:60,hint:'Use lowercase letters, numbers and hyphens, such as community-bakery. This becomes the public profile link.'}) %>
+        <% } %>
         <% if (can('content.edit')) { %><p><button class="btn btn-primary" type="submit">Save draft</button></p><% } %>
         <% config.fields.forEach(([name, label, max]) => { %>
-          <%- include('../partials/field', { name, label, value: values[name], error: errors[name], maxlength: max, multiline: max > 400 }) %>
+          <%- include('../partials/field', { name, label, value: values[name], error: errors[name], maxlength: max, multiline: max > 400, ...(config.fieldOptions?.[name] || {}) }) %>
         <% }) %>
         <% if (config.photoFields.length) { %><h2>Photos</h2>
         <p class="muted">Choose from SR&amp;C’s approved website photos.</p>
@@ -51,12 +56,12 @@
             </div></div>
           <% } %>
         <% } %>
-        <details class="story-consent__more site-form__search"<%= errors.pageTitle || errors.pageDescription ? ' open' : '' %>>
+        <% if (!config.kind) { %><details class="story-consent__more site-form__search"<%= errors.pageTitle || errors.pageDescription ? ' open' : '' %>>
           <summary>Google search text (optional)</summary>
           <p class="muted">What shows in the browser tab and in Google results.</p>
           <%- include('../partials/field', { name: 'pageTitle', label: 'Browser tab title', value: values.pageTitle, error: errors.pageTitle, maxlength: 150, optional: true, hint: 'Leave blank to use the site title.' }) %>
           <%- include('../partials/field', { name: 'pageDescription', label: 'Google description', value: values.pageDescription, error: errors.pageDescription, maxlength: 400, multiline: true }) %>
-        </details>
+        </details><% } %>
         <%- include('../partials/field', { name: 'changeNote', label: 'What changed?', value: '', error: errors.changeNote, maxlength: 200, optional: true }) %>
         <% if (can('content.edit')) { %><button class="btn btn-primary" type="submit">Save draft</button><% } %>
       </fieldset>
@@ -65,9 +70,21 @@
   <div>
     <section class="panel"><h2 class="mt-0">Put it on the website</h2>
       <p class="muted">Save your changes first, then preview them.</p>
-      <p><a class="btn btn-outline-primary w-100" href="/office/website/<%= key %>/preview" target="_blank" rel="noopener"><%- include('../../partials/icon', { iconName: 'eye', size: 22 }) %> Preview saved draft</a></p>
+      <% if (baseVersion > 0) { %><p><a class="btn btn-outline-primary w-100" href="<%= formAction %>/preview" target="_blank" rel="noopener"><%- include('../../partials/icon', { iconName: 'eye', size: 22 }) %> Preview saved draft</a></p><% } %>
       <p><a class="btn btn-link px-0" href="<%= config.path %>" target="_blank" rel="noopener"><%- include('../../partials/icon', { iconName: 'globe', size: 20 }) %> See the page as it is now</a></p>
-      <p class="site-note mb-0"><%- include('../../partials/icon', { iconName: 'alert', size: 18 }) %> Publishing isn’t connected yet, so the public page doesn’t change.</p>
+      <p class="site-note">Live: <%= publication.original ? 'original content' : publication.version ? `version ${publication.version}` : config.kind ? 'not published' : 'original page content' %>. Draft: <%= baseVersion || 'not yet saved' %>.</p>
+      <% if (can('content.publish') && baseVersion > 0) { %>
+        <form method="post" action="<%= formAction %>/publish">
+          <input type="hidden" name="baseVersion" value="<%= baseVersion %>">
+          <input type="hidden" name="publicationGeneration" value="<%= publication.generation %>">
+          <button class="btn btn-primary w-100" type="submit">Publish saved version <%= baseVersion %></button>
+        </form>
+        <% if (publication.version) { %><form method="post" action="<%= formAction %>/unpublish" class="mt-3">
+          <input type="hidden" name="baseVersion" value="<%= baseVersion %>">
+          <input type="hidden" name="publicationGeneration" value="<%= publication.generation %>">
+          <button class="btn btn-outline-danger w-100" type="submit"><%= config.kind ? 'Take off website' : 'Use original page content' %></button>
+        </form><% } %>
+      <% } %>
     </section>
   </div>
 </div>
@@ -81,13 +98,16 @@
         <% versions.forEach((version) => { %>
           <li class="mb-4"><strong>Version <%= version.version %></strong><p class="muted"><%= version.author %> · <time datetime="<%= version.createdAt %>"><%= new Date(version.createdAt).toISOString().replace('T', ' ').slice(0, 16) %> UTC</time></p>
             <p><%= version.changeNote %></p>
-            <a href="/office/website/<%= key %>/preview?version=<%= version.version %>" target="_blank" rel="noopener">Preview version <%= version.version %></a>
+            <a href="<%= formAction %>/preview?version=<%= version.version %>" target="_blank" rel="noopener">Preview version <%= version.version %></a>
             <% if (can('content.edit') && version.version !== versions[0].version) { %>
-              <form method="post" action="/office/website/<%= key %>/restore/<%= version.version %>" class="mt-2"><input type="hidden" name="baseVersion" value="<%= baseVersion %>"><button class="btn btn-sm btn-outline-primary" type="submit">Restore as new draft</button></form>
+              <form method="post" action="<%= formAction %>/restore/<%= version.version %>" class="mt-2"><input type="hidden" name="baseVersion" value="<%= baseVersion %>"><button class="btn btn-sm btn-outline-primary" type="submit">Restore as new draft</button></form>
             <% } %>
           </li>
         <% }) %>
       </ol>
+    <h2>Publication history</h2>
+    <% if (!publication.events.length) { %><p>No publication changes yet.</p><% } %>
+    <ul><% publication.events.forEach((event) => { %><li><%= event.action %><%= event.version ? ` version ${event.version}` : '' %> by <%= event.author || 'Unknown' %> · <time datetime="<%= event.created_at %>"><%= event.created_at %></time></li><% }) %></ul>
   </section>
 </details>
 <%- include('../partials/end') %>

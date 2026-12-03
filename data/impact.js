@@ -1,15 +1,8 @@
 /**
- * Projects, businesses and the results calculated from approved entries.
- *
- * The brief requires public results to come from data staff record, not from
- * text typed into a page. So headline results, business numbers and the
- * impact map are all CALCULATED here from `approvedEntries`.
- *
- * The entries are SR&C's approved program reports (SR&C program data,
- * November 2026). Once the field app and PostgreSQL exist, `approvedEntries`
- * becomes a query for approved entries, and field-app entries add to these
- * totals. Projects and businesses become database tables. The functions keep
- * their shape, so routes and views don't change.
+ * Public projects, business profiles and program results.
+ * Routes supply the published business profiles and newest published monthly
+ * results snapshot from site-pages. The November 2026 program report remains
+ * the initial content. Phone entries do not contribute to these totals.
  */
 
 const { pillars } = require('./content');
@@ -21,8 +14,7 @@ const pillarTitle = (slug) => pillars.find((pillar) => pillar.slug === slug)?.ti
 
 // SR&C's programs. Exact sites aren't published (and most aren't recorded
 // yet), so each sits at an approximate area: SR&C runs its programs from its
-// office on Kukum Highway, Honiara. Field-app entries with GPS will place
-// future work on the map automatically.
+// office on Kukum Highway, Honiara. Private phone locations are not published.
 const projects = [
   {
     slug: 'school-fees',
@@ -149,34 +141,41 @@ function spreadOverlapping(positions) {
 const formatDate = (iso, options = { day: 'numeric', month: 'long', year: 'numeric' }) =>
   new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
 
-const entriesFor = (slug) => approvedEntries.filter((entry) => entry.place === slug);
-const byMetric = (metric) => approvedEntries.filter((entry) => entry.metric === metric);
+const reportEntries = (report) => report ? [
+  { place: 'school-fees', metric: 'children-in-school', count: report.children, date: `${report.period}-01` },
+  { place: 'wash-stations', metric: 'wash-stations', count: report.washStations, peopleServed: report.peopleServed, date: `${report.period}-01` },
+  { place: null, metric: 'local-employees', count: report.employees, date: `${report.period}-01` },
+] : approvedEntries;
+const entriesFor = (slug, state = {}) => reportEntries(state.report).filter((entry) => entry.place === slug);
+const byMetric = (metric, state = {}) => reportEntries(state.report).filter((entry) => entry.metric === metric);
 const sumCounts = (entries) => entries.reduce((total, entry) => total + (entry.count || 0), 0);
 const sumField = (entries, field) => entries.reduce((total, entry) => total + (entry[field] || 0), 0);
 const latestOf = (entries) => entries.reduce((latest, entry) => (!latest || entry.date > latest.date ? entry : latest), null);
 
-function businessProgress(slug) {
-  const latest = latestOf(entriesFor(slug).filter((entry) => entry.type === 'business-report'));
+function businessProgress(slug, state = {}) {
+  const profile = (state.businesses || businesses).find((item) => item.slug === slug);
+  if (profile?.reportedOn) return { employees: profile.employees, costsCoveredPct: profile.costsCoveredPct, reportedOn: formatDate(profile.reportedOn) };
+  const latest = latestOf(entriesFor(slug, state).filter((entry) => entry.type === 'business-report'));
   return latest
     ? { employees: latest.employees, costsCoveredPct: latest.costsCoveredPct, reportedOn: formatDate(latest.date) }
     : { employees: 0, costsCoveredPct: 0, reportedOn: null };
 }
 
 /** Program reports are monthly, so results are "as of" a month. */
-function asOfDate() {
-  return formatDate(latestOf(approvedEntries).date, { month: 'long', year: 'numeric' });
+function asOfDate(state = {}) {
+  return formatDate(latestOf(reportEntries(state.report)).date, { month: 'long', year: 'numeric' });
 }
 
 /** Headline results for the home page, impact map and pillar pages. */
-function getHeadlineResults() {
-  const children = sumCounts(byMetric('children-in-school'));
-  const washStations = sumCounts(byMetric('wash-stations'));
-  const peopleServed = sumField(byMetric('wash-stations'), 'peopleServed');
-  const employees = sumCounts(byMetric('local-employees'));
+function getHeadlineResults(state = {}) {
+  const children = sumCounts(byMetric('children-in-school', state));
+  const washStations = sumCounts(byMetric('wash-stations', state));
+  const peopleServed = sumField(byMetric('wash-stations', state), 'peopleServed');
+  const employees = sumCounts(byMetric('local-employees', state));
 
   return {
-    asOf: asOfDate(),
-    source: RESULTS_SOURCE,
+    asOf: asOfDate(state),
+    source: state.report?.source || RESULTS_SOURCE,
     stats: [
       {
         pillar: 'education',
@@ -200,13 +199,13 @@ function getHeadlineResults() {
   };
 }
 
-function describeResult(place) {
+function describeResult(place, state = {}) {
   if (place.kind === 'business') {
-    const progress = businessProgress(place.slug);
+    const progress = businessProgress(place.slug, state);
     if (!progress.reportedOn) return place.startNote || 'Not yet open';
     return `${progress.employees} people employed · covers ${progress.costsCoveredPct}% of its costs`;
   }
-  const entries = entriesFor(place.slug);
+  const entries = entriesFor(place.slug, state);
   const total = sumCounts(entries);
   if (place.pillar === 'education') return `${total} children and youth kept in school this year`;
   const served = sumField(entries, 'peopleServed');
@@ -218,14 +217,14 @@ function describeResult(place) {
 // (slot `business-<slug>` in data/photos.js), so both always match.
 function placeImage(place) {
   const slot = place.kind === 'business' ? slots[`business-${place.slug}`] : null;
-  const key = place.photo || (slot && slot.photo);
+  const key = Object.hasOwn(place, 'photo') ? place.photo : (slot && slot.photo);
   const photo = key ? getPhoto(key) : null;
   return photo ? { image: photo.src, imageAlt: photo.alt } : { image: place.image, imageAlt: place.imageAlt };
 }
 
 /** Every project and business, with its map position and calculated result. */
-function getPlaces() {
-  const all = [...projects, ...businesses];
+function getPlaces(state = {}) {
+  const all = [...projects, ...(state.businesses || businesses)];
   const positions = spreadOverlapping(all.map((place) => toMapPosition(place.coords)));
   return all.map((place, index) => ({
     ...place,
@@ -234,25 +233,31 @@ function getPlaces() {
     pillarTitle: pillarTitle(place.pillar),
     isDemo: Boolean(place.demo), // every place is real now; kept for any future demo place
     position: positions[index],
-    result: describeResult(place),
+    result: describeResult(place, state),
     summary: place.summary || place.whatItDoes,
     link: place.kind === 'business' ? `/our-work#business-${place.slug}` : `/our-work/${place.pillar}`,
   }));
 }
 
 /** Business profiles with employees, start date and progress toward self-sustaining. */
-function getBusinesses() {
-  const places = getPlaces();
-  return businesses.map((business) => ({
+function getBusinesses(state = {}) {
+  const places = getPlaces(state);
+  return (state.businesses || businesses).map((business) => ({
     ...places.find((place) => place.slug === business.slug),
     startedLabel: business.started
       ? formatDate(business.started, { month: 'long', year: 'numeric' })
       : business.startNote || 'Not yet open',
-    ...businessProgress(business.slug),
+    ...businessProgress(business.slug, state),
   }));
 }
 
 module.exports = {
+  baselineBusinesses: () => businesses.map((business) => ({
+    ...structuredClone(business), latitude: business.coords.lat, longitude: business.coords.lon,
+    photo: slots[`business-${business.slug}`]?.photo || '', started: business.started || '',
+    employees: 0, costsCoveredPct: 0, reportedOn: '', source: '',
+  })),
+  baselineReport: () => ({ period: '2026-11', children: 977, washStations: 105, peopleServed: 450, employees: 110, source: RESULTS_SOURCE }),
   RESULTS_SOURCE,
   getHeadlineResults,
   getPlaces,
