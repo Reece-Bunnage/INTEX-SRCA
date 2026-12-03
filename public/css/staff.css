@@ -949,3 +949,24 @@ form:has(#sc-child-yes:checked) .story-consent__guardian,
 .cms-editor-section > summary::before { content: '+'; flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border: 2px solid var(--srca-forest); border-radius: 50%; color: var(--srca-forest); line-height: 1; }
 .cms-editor-section[open] > summary::before { content: '\2212'; }
 .cms-editor-section[open] { border-color: var(--srca-forest); }
+
+/* Photo permission: cards like Messages, with buttons inside (not links). */
+.perm-card { list-style: none; }
+.perm-card:hover { transform: none; box-shadow: none; }
+.perm-card a { color: var(--srca-forest); font-weight: 600; }
+.perm-decide { margin-top: 0.6rem; }
+.perm-decide__buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-bottom: 0.4rem; }
+.perm-decide .check-btn { min-height: 56px; font-size: 1.1rem; }
+.perm-add { margin-bottom: 1rem; }
+.perm-more { margin: 0.3rem 0 0; }
+.perm-filter { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.9rem; }
+.perm-filter a { display: inline-flex; align-items: center; min-height: 44px; padding: 0.3rem 0.9rem; border: 2px solid var(--srca-line); border-radius: 999px; color: var(--srca-forest); font-weight: 600; text-decoration: none; background: var(--srca-paper); }
+.perm-filter a[aria-current='page'] { background: var(--srca-forest); border-color: var(--srca-forest); color: #fffdf5; }
+.perm-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+.perm-photo { display: flex; gap: 0.7rem; padding: 0.5rem; border: 1px solid var(--srca-line); border-left: 4px solid var(--srca-forest); border-radius: 12px; background: var(--srca-paper); }
+.perm-photo--down { border-left-color: #c25b3f; opacity: 0.85; }
+.perm-photo img { flex: none; width: 88px; height: 72px; object-fit: cover; border-radius: 8px; background: var(--srca-sage); }
+.perm-photo__body { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; min-width: 0; font-size: 0.92rem; line-height: 1.3; }
+.perm-photo__who { color: var(--srca-muted); font-size: 0.85rem; }
+.perm-photo form { margin-top: auto; }
+@media (max-width: 420px) { .perm-decide__buttons { grid-template-columns: 1fr; } }

@@ -18,7 +18,7 @@
   const urgent = [
     can('supporters.view') && summary.waitingForReply && { href: '/office/messages', text: `${plural(summary.waitingForReply, 'person has', 'people have')} waited more than 5 working days for a reply` },
     can('supporters.view') && summary.followUpsDue && { href: '/office/messages?view=all&followUp=due', text: `${plural(summary.followUpsDue, 'follow-up is', 'follow-ups are')} due today or late` },
-    can('consent.view') && summary.openWithdrawals && { href: '/office/consent#requests', text: `${plural(summary.openWithdrawals, 'person wants', 'people want')} a photo or story taken down` },
+    can('consent.view') && summary.openWithdrawals && { href: '/office/consent?view=requests', text: `${plural(summary.openWithdrawals, 'person wants', 'people want')} a photo or story taken down` },
   ].filter(Boolean);
 %>
 
