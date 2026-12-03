@@ -1,6 +1,8 @@
 // PostgreSQL is the source of truth for phone sync and office review.
 const db = require('../db/knex');
 const audit = require('./audit');
+const { pagination } = require('../lib/pagination');
+const { thumbnail } = require('../lib/evidence-thumbnail');
 const { recordKinds } = require('./work-options');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validId = (id) => typeof id === 'string' && UUID.test(id);
@@ -50,6 +52,43 @@ async function listRecords({ status, workerId } = {}) {
   if (status) query.where('review_status', status);
   if (workerId) query.where('recorded_by', workerId);
   return Promise.all((await query).map((row) => describe(row)));
+}
+
+// Lists need one worker name and one preview, not full photos/conflicts/history.
+async function checkedRecordsPage(pageNumber, showEvidence) {
+  const checked = () => base().whereIn('review_status', ['changes_requested', 'accepted']);
+  const { total } = await checked().count('* as total').first();
+  const paging = pagination(pageNumber, Number(total));
+  const rows = await checked().leftJoin('staff_user as worker', 'worker.staff_id', 'field_entry.recorded_by')
+    .select('field_entry.client_uuid', 'field_entry.entry_type', 'field_entry.details', 'field_entry.location_description',
+      'field_entry.entry_date', 'field_entry.review_status', 'worker.name as worker_name')
+    .modify((query) => {
+      if (showEvidence) query.select(db.raw(`(SELECT client_uuid FROM entry_media
+        WHERE entry_id = field_entry.entry_id AND removed_at IS NULL
+        ORDER BY media_id LIMIT 1) AS photo_id`));
+    })
+    .orderByRaw("CASE WHEN review_status = 'changes_requested' THEN 0 ELSE 1 END")
+    .orderBy('field_entry.updated_at', 'desc').orderBy('field_entry.entry_id', 'desc')
+    .limit(paging.size).offset(paging.offset);
+  const records = rows.map((row) => {
+    const record = { id: row.client_uuid, kind: row.entry_type, kindLabel: kindLabel(row.entry_type),
+      details: showEvidence ? row.details : {}, community: showEvidence ? row.location_description : null,
+      occurredOn: row.entry_date, status: row.review_status, worker: { name: row.worker_name || 'Unknown' },
+      photos: row.photo_id ? [{ thumbnailSrc: `/office/evidence/${row.photo_id}/thumbnail` }] : [] };
+    record.title = showEvidence ? title(record) : record.kindLabel;
+    return record;
+  });
+  return { records, pagination: paging };
+}
+
+async function waitingQueue() {
+  return (await base().where('review_status', 'submitted').select('client_uuid')
+    .orderBy('updated_at', 'desc').orderBy('entry_id', 'desc')).map((row) => ({ id: row.client_uuid }));
+}
+
+async function waitingCount() {
+  const { total } = await base().where('review_status', 'submitted').count('* as total').first();
+  return Number(total);
 }
 
 async function getRecord(id) {
@@ -129,6 +168,14 @@ async function getEvidence(id) {
   return db('entry_media').where({ client_uuid: id }).whereNull('removed_at').first('jpeg_bytes', 'mime_type');
 }
 
+async function getEvidenceThumbnail(id) {
+  if (!validId(id)) return null;
+  // Always check removal in the database, even on a cache hit.
+  const row = await db('entry_media').where({ client_uuid: id }).whereNull('removed_at').first('media_id');
+  if (!row) return null;
+  return thumbnail(`${id}:${row.media_id}`, async () => (await getEvidence(id))?.jpeg_bytes);
+}
+
 async function edit(actorId, id, action, summary, change) {
   if (!validId(id)) return null;
   const updated = await db.transaction(async (trx) => {
@@ -173,5 +220,6 @@ async function summary() {
     openConflicts: records.reduce((count, row) => count + row.conflicts.filter((item) => !item.resolvedAt).length, 0) };
 }
 
-module.exports = { listRecords, getRecord, recordsForWorker, receiveRecordFromPhone, receivePhotoFromPhone, getEvidence,
+module.exports = { listRecords, checkedRecordsPage, waitingQueue, waitingCount, getRecord, recordsForWorker,
+  receiveRecordFromPhone, receivePhotoFromPhone, getEvidence, getEvidenceThumbnail,
   acceptRecord, requestChange, correctRecord, resolveConflict, summary, kindLabel };

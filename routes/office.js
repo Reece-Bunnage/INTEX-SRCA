@@ -96,22 +96,33 @@ router.get('/office/evidence/:id', requireStaff('records.evidence'), async (req,
   res.type('image/jpeg').send(photo.jpeg_bytes);
 });
 
+router.get('/office/evidence/:id/thumbnail', requireStaff('records.evidence'), async (req, res, next) => {
+  const bytes = await records.getEvidenceThumbnail(req.params.id);
+  if (!bytes) return res.sendStatus(404);
+  res.set({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
+  res.type('image/jpeg').send(bytes);
+});
+
 // Opening the page goes straight to the oldest report waiting, so staff check
 // one at a time. When none are waiting it says "All done". Reports already
 // checked are on one list (?view=checked) instead of tabs.
 router.get('/office/checks', requireStaff('records.view'), async (req, res) => {
-  const waiting = await records.listRecords({ status: 'submitted' });
   if (req.query.view === 'checked') {
-    const visible = (list) => list.map((record) => visibleRecord(req.staffUser, record));
+    const showEvidence = can(req.staffUser, 'records.evidence');
+    const [result, waitingCount] = await Promise.all([
+      records.checkedRecordsPage(req.query.page, showEvidence), records.waitingCount(),
+    ]);
     return page(res, 'checks', {
       pageTitle: 'Reports you already checked',
       view: 'checked',
-      sentBack: visible(await records.listRecords({ status: 'changes_requested' })),
-      approved: visible(await records.listRecords({ status: 'accepted' })),
-      waitingCount: waiting.length,
-      showEvidence: can(req.staffUser, 'records.evidence'),
+      sentBack: result.records.filter((record) => record.status === 'changes_requested'),
+      approved: result.records.filter((record) => record.status === 'accepted'),
+      pagination: result.pagination,
+      pageHref: (number) => `/office/checks?view=checked&page=${number}`,
+      waitingCount, showEvidence,
     });
   }
+  const waiting = await records.waitingQueue();
   if (waiting.length) {
     const doneKey = typeof req.query.done === 'string' ? `?done=${encodeURIComponent(req.query.done)}` : '';
     return res.redirect(303, `/office/checks/${waiting[0].id}${doneKey}`);
@@ -120,7 +131,7 @@ router.get('/office/checks', requireStaff('records.view'), async (req, res) => {
 });
 
 async function renderCheck(req, res, record, extra = {}) {
-  const queue = await records.listRecords({ status: 'submitted' });
+  const queue = await records.waitingQueue();
   const position = queue.findIndex((item) => item.id === record.id);
   page(res, 'check', {
     pageTitle: visibleRecord(req.staffUser, record).title,
@@ -145,7 +156,7 @@ router.get('/office/checks/:id', requireStaff('records.view'), async (req, res, 
 
 /** After a decision, go to the next report waiting, so staff check one at a time. */
 async function nextInQueue(currentId) {
-  const next = (await records.listRecords({ status: 'submitted' })).find((item) => item.id !== currentId);
+  const next = (await records.waitingQueue()).find((item) => item.id !== currentId);
   return next ? `/office/checks/${next.id}` : '/office/checks';
 }
 

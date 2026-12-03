@@ -17,6 +17,8 @@
     <a class="back-link" href="/office"><%- include('../../partials/icon', { iconName: 'back', size: 22 }) %> Back to Home</a>
   <% } %>
   <h1>Reports you already checked</h1>
+  <p class="muted">Showing <%= pagination.from %>–<%= pagination.to %> of <%= pagination.total %> reports</p>
+  <%- include('../partials/pagination') %>
 
   <%
     const kindIcons = { school_payment: 'cap', water_station: 'water', home_visit: 'home', business_update: 'briefcase' };
@@ -38,7 +40,7 @@
             <li>
               <a class="checked-card" href="/office/checks/<%= record.id %>">
                 <span class="checked-card__thumb">
-                  <% if (photo) { %><img src="<%= photo.src %>" alt="" loading="lazy">
+                  <% if (photo) { %><img src="<%= photo.thumbnailSrc %>" alt="" width="80" height="80" loading="lazy" decoding="async">
                   <% } else { %><%- include('../../partials/icon', { iconName: kindIcons[record.kind] || 'review', size: 24 }) %><% } %>
                 </span>
                 <span class="checked-card__body">
@@ -52,10 +54,11 @@
           <% }) %>
         </ul>
       <% } else { %>
-        <p class="muted">None.</p>
+        <p class="muted">None on this page.</p>
       <% } %>
     </section>
   <% }) %>
+  <%- include('../partials/pagination') %>
 <% } %>
 
 <%- include('../partials/end') %>

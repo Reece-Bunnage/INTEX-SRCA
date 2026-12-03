@@ -4,7 +4,8 @@ const staff = require('../data/staff');
 const content = require('../data/content');
 const { loadStaff, requireStaff } = require('../lib/staff-session');
 const { flashFromQuery } = require('../lib/staff-flash');
-const { STAGES, journey, contactRows, profile } = require('../lib/crm');
+const { STAGES, journey, profile } = require('../lib/crm');
+const { contactsPage } = require('../data/contact-index');
 
 const router = express.Router();
 const trim = (value) => typeof value === 'string' ? value.trim() : '';
@@ -22,19 +23,13 @@ router.get('/office/contacts', requireStaff('supporters.view'), async (req, res)
     type: content.inquiryTypes.some((type) => type.value === req.query.type) ? req.query.type : '',
     stage: STAGES.some((stage) => stage.value === req.query.stage) ? req.query.stage : '',
   };
-  const inquiries = await supporters.listInquiries();
-  const all = contactRows(await supporters.listContacts(), await Promise.all(inquiries.map((item) => supporters.getInquiry(item.id))));
-  const matchesQueue = (row, queue) => queue === 'mine' ? row.inquiries.some((item) => item.assignedTo === req.staffUser.id && !item.journey.terminal)
-    : queue === 'due' ? row.dueCount > 0 : queue === 'active' ? row.activeCount > 0 : queue === 'completed' ? row.completedCount > 0 : true;
-  const rows = all.filter((row) => matchesQueue(row, filters.queue))
-    .filter((row) => !filters.q || [row.name, row.email, row.phone, row.organization].join(' ').toLowerCase().includes(filters.q.toLowerCase()))
-    .filter((row) => (!filters.type && !filters.stage) || row.inquiries.some((item) => (!filters.type || item.inquiryType === filters.type) && (!filters.stage || item.journey.stage === filters.stage)));
+  const { rows, pagination, summary, queueCounts } = await contactsPage(filters, req.staffUser.id, req.query.page);
   const url = (changes) => `/office/contacts?${new URLSearchParams(Object.entries({ ...filters, ...changes }).filter(([, value]) => value))}`;
   res.render('staff/office/crm-contacts', {
-    staffMode: 'office', pageTitle: 'Contacts', rows, filters, url, when, day,
+    staffMode: 'office', pageTitle: 'Contacts', rows, filters, url, when, day, pagination, summary,
+    pageHref: (number) => url({ page: number }),
     inquiryTypes: content.inquiryTypes, stages: STAGES,
-    queues: queues.map((key) => ({ key, label: {all:'All contacts',mine:'My contacts',due:'Follow-up due',active:'Active relationships',completed:'Support completed'}[key], count: all.filter((row) => matchesQueue(row, key)).length })),
-    summary: { contacts: all.length, inquiries: all.reduce((n, row) => n + row.inquiries.length, 0), due: all.filter((row) => row.dueCount).length, completed: all.filter((row) => row.completedCount).length },
+    queues: queues.map((key) => ({ key, label: {all:'All contacts',mine:'My contacts',due:'Follow-up due',active:'Active relationships',completed:'Support completed'}[key], count: queueCounts[key] })),
   });
 });
 
