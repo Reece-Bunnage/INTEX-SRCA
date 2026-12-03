@@ -111,6 +111,20 @@ const photos = {
   'boardwalk-carry': photo('boardwalk-carry', 960, 1280,
     'A young woman carries a small child on her shoulders along a narrow plank boardwalk through tall green grass.',
     'Walking home along a village boardwalk.', { includesChildren: true, consent: childrenApproved }),
+  // Added 2026-12-03, from the same Box folder (confirmed by the team).
+  // Web copies are cropped square around the girls and the tap.
+  'handwashing-at-tank': photo('handwashing-at-tank', 1273, 1273,
+    'Two girls wash their hands at the tap of a large blue water tank donated by The Church of Jesus Christ of Latter-day Saints.',
+    'Washing hands at a WASH station water tank.', { includesChildren: true, consent: childrenApproved }),
+  'donated-water-tanks': photo('donated-water-tanks', 1280, 853,
+    'A row of new blue water tanks, each stencilled "Donated by The Church of Jesus Christ of Latter-day Saints", with palm trees behind.',
+    'New water tanks ready for WASH stations.'),
+  'classroom-blocks': photo('classroom-blocks', 1280, 853,
+    'A young girl in a white dress plays with large coloured blocks on a classroom floor while a woman helps other children draw.',
+    'Young children learning through play in a classroom.', { includesChildren: true, consent: childrenApproved }),
+  'girls-at-school-desk': photo('girls-at-school-desk', 1280, 853,
+    'Two young girls sit at a wooden school desk in a yellow classroom, one smiling while she colours, with women and children behind them.',
+    'Young students at their school desk.', { includesChildren: true, consent: childrenApproved }),
   'children-hammock': photo('children-hammock', 960, 1280,
     'Three smiling children sit together on a blue hammock in a garden under banana plants.',
     'Children at home in a village garden.', { includesChildren: true, consent: childrenApproved }),
@@ -173,7 +187,7 @@ const slots = {
   // Our Work cards. A pillar with no photo keeps its illustration; a business
   // with no photo shows the labelled placeholder.
   'our-work-education': {
-    photo: 'children-hammock',
+    photo: 'classroom-blocks',
     hint: 'Education: students, a school, or books and supplies. Photos of children need a parent or guardian’s consent.',
   },
   'our-work-basic-needs': {

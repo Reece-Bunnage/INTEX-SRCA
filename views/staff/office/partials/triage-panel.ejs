@@ -1,0 +1,64 @@
+<%
+  // Suggested triage for one message: Gemini's type, pillars, value and spam
+  // check, plus an owner from a fixed rule. Staff accept or change each one.
+  const t = triage;
+  const errorsT = locals.triageErrors || {};
+  const pick = () => {
+    if (locals.triageValues) return triageValues;
+    if (t.reviewed) return { type: t.final.type, pillars: t.final.pillars, value: t.final.value, spam: t.final.spam, owner: inquiry.assignedTo };
+    return { type: t.suggested.type, pillars: t.suggested.pillars, value: t.suggested.value, spam: t.suggested.spam, owner: t.suggested.ownerId };
+  };
+  const runButton = (label) => canEdit
+    ? `<form method="post" action="/office/messages/${inquiry.id}/triage" class="d-inline"><button class="btn btn-sm btn-outline-primary" type="submit">${label}</button></form>`
+    : '';
+%>
+<section class="panel triage" id="triage" aria-labelledby="triage-title">
+  <h2 id="triage-title">Suggested triage</h2>
+
+  <% if (!t) { %>
+    <p>This message hasn’t been triaged yet.</p>
+    <%- runButton('Run triage') %>
+  <% } else if (t.status === 'pending') { %>
+    <p>Working out suggestions… Refresh the page in a moment.</p>
+    <%- runButton('Run it now') %>
+  <% } else if (t.status === 'failed') { %>
+    <p>Triage didn’t work<%= t.error ? `: ${t.error}` : '.' %></p>
+    <%- runButton('Try again') %>
+  <% } else { const v = pick(); %>
+    <% if (t.reviewed) { %>
+      <p class="triage__reviewed"><%- include('../../../partials/icon', { iconName: 'checkCircle', size: 18 }) %> Reviewed by <%= t.reviewedByName || 'staff' %>, <%= fmt.when(t.reviewedAt) %></p>
+    <% } %>
+    <dl class="triage__list">
+      <div><dt>Type of person</dt><dd><%= t.suggested.typeLabel %><% if (t.suggested.type !== inquiry.inquiryType) { %> <span class="muted">(they chose “<%= inquiry.inquiryTypeLabel %>”)</span><% } %></dd></div>
+      <div><dt>Interested in</dt><dd><%= t.suggested.pillarLabels.join(', ') || 'Nothing specific' %></dd></div>
+      <div><dt>Likely value</dt><dd><span class="msg-tag triage-value triage-value--<%= t.suggested.value %>"><%= t.suggested.valueLabel %></span> <%= t.suggested.valueReason %></dd></div>
+      <div><dt>Spam</dt><dd><% if (t.suggested.spam) { %><span class="msg-tag msg-tag--late">Possible spam</span><% } else { %>Not spam<% } %>
+        <% if (t.suggested.spamConfidence !== null) { %><span class="muted">(<%= Math.round(t.suggested.spamConfidence * 100) %>% sure it is spam)</span><% } %> <%= t.suggested.spamReason %></dd></div>
+      <div><dt>Owner</dt><dd><%= t.suggested.ownerName || 'Nobody suggested' %> <span class="muted"><%= t.suggested.ownerReason %></span></dd></div>
+    </dl>
+
+    <% if (canEdit) { %>
+      <details class="triage__review"<%= !t.reviewed || Object.keys(errorsT).length ? ' open' : '' %>>
+        <summary><%= t.reviewed ? 'Change the triage' : 'Accept or change the suggestions' %></summary>
+        <%- include('../../../partials/error-summary', { errors: errorsT }) %>
+        <form method="post" action="/office/messages/<%= inquiry.id %>/triage/review" novalidate class="mt-3">
+          <%- include('../../partials/field', { name: 'triageType', label: 'Type of person', value: v.type, error: errorsT.triageType, options: triageChoices.types }) %>
+          <fieldset id="f-triagePillars" class="mb-3"><legend class="form-label">Interested in</legend>
+            <% triageChoices.pillars.forEach((pillar) => { %>
+              <div class="form-check"><input class="form-check-input" type="checkbox" name="triagePillars" id="triage-pillar-<%= pillar.value %>" value="<%= pillar.value %>"<%= (v.pillars || []).includes(pillar.value) ? ' checked' : '' %>><label class="form-check-label" for="triage-pillar-<%= pillar.value %>"><%= pillar.label %></label></div>
+            <% }) %>
+          </fieldset>
+          <%- include('../../partials/field', { name: 'triageValue', label: 'Likely value', value: v.value, error: errorsT.triageValue, options: triageChoices.values }) %>
+          <fieldset id="f-triageSpam" class="mb-3<%= errorsT.triageSpam ? ' field--error' : '' %>"><legend class="form-label">Spam?</legend>
+            <div class="form-check"><input class="form-check-input" type="radio" name="triageSpam" id="triage-spam-no" value="no"<%= v.spam === false ? ' checked' : '' %>><label class="form-check-label" for="triage-spam-no">Not spam</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="triageSpam" id="triage-spam-yes" value="yes"<%= v.spam === true ? ' checked' : '' %>><label class="form-check-label" for="triage-spam-yes">Spam (closes the message)</label></div>
+            <% if (errorsT.triageSpam) { %><p class="field-error"><%= errorsT.triageSpam %></p><% } %>
+          </fieldset>
+          <%- include('../../partials/field', { name: 'triageOwner', label: 'Owner', value: v.owner || '', error: errorsT.triageOwner, options: [{ value: '', label: 'Nobody yet' }, ...staff.map((person) => ({ value: person.id, label: person.name }))] }) %>
+          <button class="btn btn-primary" type="submit"><%= t.reviewed ? 'Save changes' : 'Save triage' %></button>
+        </form>
+      </details>
+    <% } %>
+  <% } %>
+  <p class="muted small mt-3 mb-0">Type, interests, value and spam are suggested by Google Gemini<%= t && t.model ? ` (${t.model})` : '' %>; the owner by a fixed rule. Nothing changes until staff save. <a href="/office/triage">How accurate is it?</a></p>
+</section>

@@ -21,7 +21,8 @@
     <div><label for="crm-stage" class="form-label">Inquiry stage</label><select class="form-select" id="crm-stage" name="stage"><option value="">All stages</option><% stages.forEach((stage) => { %><option value="<%= stage.value %>"<%= filters.stage === stage.value ? ' selected' : '' %>><%= stage.label %></option><% }) %></select></div>
     <div class="btn-row"><button class="btn btn-primary" type="submit">Apply</button><a class="btn btn-outline-primary" href="/office/contacts">Clear</a></div>
   </form>
-  <div class="crm-result-count" role="status"><strong><%= rows.length %></strong> <%= rows.length === 1 ? 'contact' : 'contacts' %><span>One row per contact · stages belong to individual inquiries</span></div>
+  <div class="crm-result-count" role="status"><strong><%= pagination.total %></strong> <%= pagination.total === 1 ? 'contact' : 'contacts' %><span>Showing <%= pagination.from %>–<%= pagination.to %> · One row per contact · stages belong to individual inquiries</span></div>
+  <%- include('../partials/pagination') %>
   <% if (rows.length) { %><div class="crm-table-scroll" role="region" aria-label="Contact results" tabindex="0"><table class="office-table crm-contact-table">
     <caption class="visually-hidden">Contacts, associated inquiries and follow-up</caption>
     <thead><tr><th scope="col">Contact</th><th scope="col">Inquiries</th><th scope="col">Owners</th><th scope="col">Next follow-up</th><th scope="col">Last activity</th></tr></thead>
@@ -34,4 +35,5 @@
     </tr><% }) %></tbody>
   </table></div><% } else { %><div class="office-empty"><h2>No contacts match this view</h2><p>Try another search or clear the filters.</p></div><% } %>
 </section>
+<%- include('../partials/pagination') %>
 <%- include('../partials/end') %>

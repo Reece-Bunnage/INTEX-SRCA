@@ -112,6 +112,7 @@ function listSitePhotos() {
     alt: photo.alt,
     caption: photo.caption,
     consent: photo.consent,
+    children: Boolean(photo.includesChildren),
     withdrawal: state.photoWithdrawals[photo.name] || null,
   }));
 }

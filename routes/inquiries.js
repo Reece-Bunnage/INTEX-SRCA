@@ -4,6 +4,7 @@
 const express = require('express');
 const content = require('../data/content');
 const inquiries = require('../data/inquiries');
+const triage = require('../data/triage');
 const projectBoard = require('../data/university-projects');
 const countries = require('../data/countries');
 const { LIMITS, validateInquiry, toInquiryRecord } = require('../lib/validation');
@@ -18,8 +19,14 @@ const isLegacyAudience = (slug) => ['donors', 'businesses'].includes(slug);
 /**
  * Stores an inquiry. It appears in the office's Messages, where staff reply
  * with an email that's already written for them (data/email-templates.js).
+ * Triage suggestions (data/triage.js) are worked out afterwards, in the
+ * background, so the person never waits for them.
  */
-const saveInquiry = (record) => inquiries.createInquiry(record);
+async function saveInquiry(record) {
+  const saved = await inquiries.createInquiry(record);
+  triage.queueTriage(saved.id);
+  return saved;
+}
 
 /** An empty form, with the inquiry type and support type filled in where known. */
 function defaultInquiryValues({ inquiryType = '', supportType = '' } = {}) {

@@ -68,6 +68,31 @@ the client secret in AWS Secrets Manager like the database password. While
 the consent screen is in *Testing*, only the test users listed there can
 sign in with Google.
 
+### Inquiry triage (Google Gemini)
+
+Each new inquiry is triaged in the background after it is saved, so the
+public form never waits. Google Gemini suggests the type of person, the
+pillars it fits, its likely value (high, medium or low, with a reason) and
+whether it is spam. A fixed rule suggests an owner: whoever already looks
+after that contact, then whoever has looked after the most inquiries of that
+type, then whoever has the fewest open ones.
+
+Nothing is applied automatically. On the message page in **Messages**, staff
+accept or change each suggestion; accepting an owner assigns them, and
+confirming spam closes the message. Every decision is logged per field in
+`inquiry_triage_review`, and **Triage accuracy** (`/office/triage`) shows how
+often each suggestion was kept and the latest overrides. Older messages are
+triaged only when staff press **Run triage**.
+
+Only the message and form answers are sent, with the organization, country
+and email domain: never the name, full email address or phone. Answers must
+come from fixed lists and are checked before they are stored; text in the
+message is treated as data, not instructions. Settings: `GEMINI_API_KEY`
+(Secrets Manager `srca/gemini`, key `api_key`, on Beanstalk), `GEMINI_MODEL`
+(default `gemini-3.5-flash-lite`) and `GEMINI_FALLBACK_MODEL` (default
+`gemini-flash-lite-latest`, used once when the main model is busy). Without a
+key, triage is off. Needs `sql/migrations/011_inquiry_triage.sql`.
+
 ### Two-step sign-in (MFA)
 
 An administrator turns two-step sign-in on for a staff member under **Staff
@@ -99,6 +124,7 @@ is a snapshot of its tables and of what `srca_app` may do.
 | Staff accounts and sign-in | `staff_user`, `staff_role`, `staff_work_assignment`, `staff_session`, `staff_mfa` (migration 009) | `data/staff.js`, `data/mfa.js`, `lib/staff-session.js` |
 | Forms inbox and contacts | the inquiry tables plus `inquiry_note`, `inquiry_journey_event` | `data/supporters.js` |
 | Office history lines | `audit_event` | `data/audit.js` |
+| Inquiry triage (migration 011) | `inquiry_triage`, `inquiry_triage_review` | `data/triage.js`, `lib/gemini.js` |
 | Website editor drafts | `site_page_revision` | `data/site-pages.js` |
 | Stories and consent | `story`, `story_revision`, `consent_record` | `data/stories.js` |
 | Mobile records and private photos (migration 008) | `field_entry`, `entry_media` | `data/work-records.js` |
@@ -124,6 +150,30 @@ transaction and is safe to run twice. After it runs:
 
 `university_application` (migration 003) is no longer used: University Projects
 now asks teams to email their pitch.
+
+All migrations through `011_inquiry_triage.sql` have been applied to AWS
+(checked December 3, 2026). Deployment never runs them; run each new one on
+AWS before deploying code that needs it.
+
+### Recreating the database
+
+`sql/test/base-schema.sql` is the AWS database as it was before migration 001:
+its tables, the grants `srca_app` already had, and the lookup rows already
+there. That file plus every migration, in order, rebuilds the AWS schema. On
+December 3, 2026 a rebuild matched AWS exactly in tables, columns, constraints,
+indexes, `srca_app` grants and lookup rows. Only table owners and identity
+numbers differ. On a new, empty database, as an administrator:
+
+```bash
+psql -c "CREATE ROLE srca_app LOGIN PASSWORD '...'"   # once per server
+psql -d srca_db -f sql/test/base-schema.sql
+for f in sql/migrations/*.sql; do psql -d srca_db -v ON_ERROR_STOP=1 -f "$f"; done
+npm run staff:create -- --name "..." --email ... --role admin
+npm run stories:import
+```
+
+This rebuilds the structure and lookup data only. Inquiries, staff, stories
+and other records come from a backup (Aurora snapshots).
 
 ### Running the tests
 

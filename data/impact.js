@@ -31,7 +31,7 @@ const projects = [
     name: 'School-fee support',
     location: 'Run from Honiara · school locations to be added',
     coords: { lat: -9.43, lon: 159.99 },
-    photo: 'children-hammock',
+    photo: 'girls-at-school-desk',
     image: '/img/scene-pavilion.svg',
     imageAlt: 'Illustration of two adults at a community learning pavilion.',
     summary:
@@ -44,7 +44,7 @@ const projects = [
     name: 'WASH stations',
     location: 'Members’ homes · sites to be added',
     coords: { lat: -9.45, lon: 160.0 },
-    photo: 'water-tank-installed',
+    photo: 'donated-water-tanks',
     image: '/img/scene-water.svg',
     imageAlt: 'Illustration of a rainwater tank and handwashing station.',
     summary: 'A water tank, toilet, shower and sink at each family’s home, built by local SR&C crews.',

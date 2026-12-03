@@ -3,7 +3,12 @@
   // One story: edit on the left; on the right, putting it on the website and
   // its permission (consent). History and Delete are under More options.
   const needsConsent = story.publishProblem && /consent/i.test(story.publishProblem);
-  const cv = consentValues || {};
+  // Pre-tick what this story uses: its story, a name if it shows one, a photo if it has one.
+  const cv = locals.consentErrors && Object.keys(consentErrors).length ? consentValues : {
+    ...consentValues,
+    subjectName: (consentValues || {}).subjectName || story.latest.personLabel || '',
+    covers: { story: true, name: Boolean(story.latest.personLabel), photo: Boolean(story.latest.photo) },
+  };
   const ce = consentErrors || {};
 %>
 
@@ -84,17 +89,22 @@
                 <span class="pill-option"><input type="radio" name="subjectIsChild" id="sc-child-no" value="no"<%= !cv.subjectIsChild ? ' checked' : '' %>><label for="sc-child-no">No</label></span>
                 <span class="pill-option"><input type="radio" name="subjectIsChild" id="sc-child-yes" value="yes"<%= cv.subjectIsChild ? ' checked' : '' %>><label for="sc-child-yes">Yes</label></span>
               </div></fieldset>
-            <%- include('../partials/field', { name: 'guardianName', id: 'c-guardianName', label: 'Parent or guardian’s name (for a child)', optional: true, value: cv.guardianName, error: ce.guardianName, hint: 'A child needs a parent or guardian’s permission.' }) %>
-            <%- include('../partials/field', { name: 'givenBy', id: 'c-givenBy', label: 'Who gave permission?', value: cv.givenBy, error: ce.givenBy, hint: 'The person themselves, or their parent or guardian.' }) %>
-            <%- include('../partials/field', { name: 'method', id: 'c-method', label: 'How was it given?', value: cv.method, error: ce.method, options: methods.map((m) => ({ value: m, label: m })) }) %>
+            <div class="story-consent__guardian">
+              <%- include('../partials/field', { name: 'guardianName', id: 'c-guardianName', label: 'Parent or guardian’s name', value: cv.guardianName, error: ce.guardianName, hint: 'For a child, permission must come from a parent or guardian.' }) %>
+            </div>
             <fieldset id="c-covers"<%- ce.covers ? ' class="field--error"' : '' %>><legend>What can we use?</legend>
               <% [['story', 'Their story'], ['name', 'Their name'], ['photo', 'Photos of them']].forEach(([value, label]) => { %>
                 <div class="form-check"><input class="form-check-input" type="checkbox" name="covers" id="sc-covers-<%= value %>" value="<%= value %>"<%= cv.covers && cv.covers[value] ? ' checked' : '' %>><label class="form-check-label" for="sc-covers-<%= value %>"><%= label %></label></div>
               <% }) %>
               <% if (ce.covers) { %><p class="field-error"><%= ce.covers %></p><% } %>
             </fieldset>
-            <%- include('../partials/field', { name: 'givenOn', id: 'c-givenOn', label: 'Date given', type: 'date', value: cv.givenOn, error: ce.givenOn }) %>
-            <%- include('../partials/field', { name: 'notes', id: 'c-notes', label: 'Notes', optional: true, multiline: true, rows: 2, value: cv.notes, maxlength: 500 }) %>
+            <details class="story-consent__more"<%= ce.method || ce.givenOn ? ' open' : '' %>>
+              <summary>More details (optional)</summary>
+              <p class="muted">If you skip these, we record a signed form, given today.</p>
+              <%- include('../partials/field', { name: 'method', id: 'c-method', label: 'How was it given?', value: cv.method, error: ce.method, options: methods.map((m) => ({ value: m, label: m })) }) %>
+              <%- include('../partials/field', { name: 'givenOn', id: 'c-givenOn', label: 'Date given', type: 'date', value: cv.givenOn, error: ce.givenOn }) %>
+              <%- include('../partials/field', { name: 'notes', id: 'c-notes', label: 'Notes', optional: true, multiline: true, rows: 2, value: cv.notes, maxlength: 500 }) %>
+            </details>
             <button class="btn btn-primary w-100" type="submit">Save permission and link it</button>
             <p class="muted mt-2 mb-0">It is also added to the Photo permission page, where it can be withdrawn later.</p>
           </form>

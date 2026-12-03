@@ -25,9 +25,10 @@ if (!/_test$/.test(parsed.pathname.slice(1))) {
   throw new Error('TEST_DATABASE_URL must name a database ending in "_test". Tests wipe it.');
 }
 
-// Never let the app see the real database, Google or MFA settings from .env.
+// Never let the app see the real database, Google, Gemini or MFA settings
+// from .env. Tests never call Google.
 for (const key of ['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'DB_SSL', 'DB_SSL_CA_FILE', 'DB_SSL_SERVERNAME',
-  'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REDIRECT_URI']) {
+  'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REDIRECT_URI', 'GEMINI_API_KEY', 'GEMINI_MODEL', 'GEMINI_FALLBACK_MODEL']) {
   delete process.env[key];
 }
 // A fixed, test-only key for encrypting MFA secrets.
@@ -69,24 +70,11 @@ async function buildSchema() {
   await admin.raw(`ALTER ROLE srca_app LOGIN PASSWORD '${APP_PASSWORD}'`);
   await admin.raw('DROP SCHEMA IF EXISTS public CASCADE');
   await admin.raw('CREATE SCHEMA public');
-  await admin.raw('GRANT USAGE ON SCHEMA public TO srca_app');
+  // The AWS database before 001, with its grants and lookup rows, then every
+  // migration: the same steps that rebuild AWS (README.md).
   await admin.raw(read('sql/test/base-schema.sql'));
-  // The grants AWS gave srca_app before the migrations (current-live-schema.md).
-  await admin.raw(`
-    GRANT SELECT, INSERT, UPDATE ON contact, organization TO srca_app;
-    GRANT SELECT, INSERT ON inquiry TO srca_app;
-    GRANT SELECT ON pillar, support_type TO srca_app;
-    GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO srca_app;
-  `);
-  // Lookup rows AWS already had; 001 adds the other two pillars.
-  await admin('pillar').insert([
-    { name: 'Education', description: 'School fees, supplies and mentoring.' },
-    { name: 'Job creation', description: 'Local jobs and SR&C-owned businesses.' },
-  ]);
   const migrations = fs.readdirSync(path.join(ROOT, 'sql', 'migrations')).filter((file) => file.endsWith('.sql')).sort();
   for (const file of migrations) await admin.raw(read(`sql/migrations/${file}`));
-  // 006 grants SELECT only; AWS already had INSERT on the link tables.
-  await admin.raw('GRANT INSERT ON inquiry_pillar, inquiry_support TO srca_app');
 }
 
 /**

@@ -25,9 +25,7 @@
     "knex": "^3.3.0",
     "leaflet": "^1.9.4",
     "pg": "^8.23.1",
-    "qrcode": "^1.5.4"
-  },
-  "devDependencies": {
+    "qrcode": "^1.5.4",
     "sharp": "^0.35.6"
   }
 }

@@ -1,6 +1,6 @@
 <%- include('../partials/start') %>
-<a class="back-link" href="/office/website">Website pages</a>
-<div class="page-head"><div><h1><%= config.title %></h1><p class="muted">Edit page copy, metadata and approved photos.<%= config.sectionGroup ? ' Arrange sections or add text and photo sections below.' : ' Home section editing is coming next.' %></p></div></div>
+<a class="back-link" href="/office/website"><%- include('../../partials/icon', { iconName: 'back', size: 22 }) %> Back</a>
+<div class="page-head"><div><h1><%= config.title %></h1><p class="muted">Change the words and photos on this page, then save and preview.<%= config.sectionGroup ? ' You can also move, remove or add sections.' : '' %></p></div></div>
 <% if (saved) { %><div class="flash flash--success" role="status">Draft saved. Preview it below; the public page is unchanged.</div><% } %>
 <% if (conflict) { %><div class="notice notice--danger" role="alert"><p><%= conflict %> <a href="/office/website/<%= key %>">Load latest draft</a></p></div><% } %>
 <div class="layout-2col">
@@ -9,21 +9,20 @@
     <form method="post" action="/office/website/<%= key %>" class="panel" novalidate>
       <input type="hidden" name="baseVersion" value="<%= baseVersion %>">
       <fieldset <%= can('content.edit') ? '' : 'disabled' %>>
-        <legend>Edit draft</legend>
+        <legend class="h2 site-form__title">Edit the page</legend>
         <% if (can('content.edit')) { %><p><button class="btn btn-primary" type="submit">Save draft</button></p><% } %>
         <% config.fields.forEach(([name, label, max]) => { %>
           <%- include('../partials/field', { name, label, value: values[name], error: errors[name], maxlength: max, multiline: max > 400 }) %>
         <% }) %>
         <% if (config.photoFields.length) { %><h2>Photos</h2>
-        <p class="muted">Choose from the approved photo register. Consent is checked again when previewing. New uploads will be added in a later release.</p>
+        <p class="muted">Choose from SR&amp;C’s approved website photos.</p>
         <% config.photoFields.forEach(([name, label]) => { %>
           <%- include('../partials/field', { name, label, value: values[name], error: errors[name], options: [{ value: '', label: 'Show placeholder' }, ...photoOptions] }) %>
         <% }) %>
         <% } %>
         <% if (config.sectionGroup) { %>
           <h2 id="f-sections">Page sections</h2>
-          <p class="muted">Section actions save a new draft, including other edits in this form. Results, financial figures, photos and stories resolve from their source records; section text does not change those records.</p>
-          <p class="muted">Use version history to recover removed content. Re-adding an original section starts with its baseline copy.</p>
+          <p class="muted">Open a section to change it. The buttons inside move or remove it, and save your other changes too. Removed something by mistake? Restore an older version under More options.</p>
           <% if (errors.sections) { %><p class="field-error"><%= errors.sections %></p><% } %>
           <input type="hidden" name="sections" value="<%= JSON.stringify(values.sections.map(({id, type}) => ({id, type}))) %>">
           <% values.sections.forEach((section, index) => { const schema = sectionTypes[section.type]; %>
@@ -52,23 +51,33 @@
             </div></div>
           <% } %>
         <% } %>
-        <h2>Search appearance</h2>
-        <%- include('../partials/field', { name: 'pageTitle', label: 'Browser title', value: values.pageTitle, error: errors.pageTitle, maxlength: 150, optional: true, hint: 'Leave blank to use the site title.' }) %>
-        <%- include('../partials/field', { name: 'pageDescription', label: 'Search description', value: values.pageDescription, error: errors.pageDescription, maxlength: 400, multiline: true }) %>
+        <details class="story-consent__more site-form__search"<%= errors.pageTitle || errors.pageDescription ? ' open' : '' %>>
+          <summary>Google search text (optional)</summary>
+          <p class="muted">What shows in the browser tab and in Google results.</p>
+          <%- include('../partials/field', { name: 'pageTitle', label: 'Browser tab title', value: values.pageTitle, error: errors.pageTitle, maxlength: 150, optional: true, hint: 'Leave blank to use the site title.' }) %>
+          <%- include('../partials/field', { name: 'pageDescription', label: 'Google description', value: values.pageDescription, error: errors.pageDescription, maxlength: 400, multiline: true }) %>
+        </details>
         <%- include('../partials/field', { name: 'changeNote', label: 'What changed?', value: '', error: errors.changeNote, maxlength: 200, optional: true }) %>
         <% if (can('content.edit')) { %><button class="btn btn-primary" type="submit">Save draft</button><% } %>
       </fieldset>
     </form>
   </div>
   <div>
-    <section class="panel"><h2 class="mt-0">Preview</h2>
-      <p>Save your changes before previewing. The preview uses the same page layout as the public website.</p>
-      <p><a class="btn btn-outline-primary" href="/office/website/<%= key %>/preview" target="_blank" rel="noopener">Preview saved draft (new tab)</a></p>
-      <p><a href="<%= config.path %>" target="_blank" rel="noopener">View public page (new tab)</a></p>
-      <p class="muted">Every saved draft is kept. Publishing isn’t connected yet, so the public page doesn’t change.</p>
+    <section class="panel"><h2 class="mt-0">Put it on the website</h2>
+      <p class="muted">Save your changes first, then preview them.</p>
+      <p><a class="btn btn-outline-primary w-100" href="/office/website/<%= key %>/preview" target="_blank" rel="noopener"><%- include('../../partials/icon', { iconName: 'eye', size: 22 }) %> Preview saved draft</a></p>
+      <p><a class="btn btn-link px-0" href="<%= config.path %>" target="_blank" rel="noopener"><%- include('../../partials/icon', { iconName: 'globe', size: 20 }) %> See the page as it is now</a></p>
+      <p class="site-note mb-0"><%- include('../../partials/icon', { iconName: 'alert', size: 18 }) %> Publishing isn’t connected yet, so the public page doesn’t change.</p>
     </section>
-    <section class="panel"><h2 class="mt-0">Version history</h2>
-      <ol class="list-unstyled">
+  </div>
+</div>
+
+<details class="check-more">
+  <summary>More options</summary>
+  <section class="check-more__part">
+    <h2>Version history</h2>
+    <p class="muted">Every save is kept. Preview an older version, or restore it as a new draft.</p>
+    <ol class="list-unstyled">
         <% versions.forEach((version) => { %>
           <li class="mb-4"><strong>Version <%= version.version %></strong><p class="muted"><%= version.author %> · <time datetime="<%= version.createdAt %>"><%= new Date(version.createdAt).toISOString().replace('T', ' ').slice(0, 16) %> UTC</time></p>
             <p><%= version.changeNote %></p>
@@ -79,7 +88,6 @@
           </li>
         <% }) %>
       </ol>
-    </section>
-  </div>
-</div>
+  </section>
+</details>
 <%- include('../partials/end') %>

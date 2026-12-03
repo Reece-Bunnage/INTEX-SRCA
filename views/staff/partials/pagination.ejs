@@ -1,0 +1,7 @@
+<% if (pagination.pages > 1) { %>
+<nav class="d-flex flex-wrap align-items-center justify-content-between gap-2 my-3" aria-label="Results pages">
+  <% if (pagination.page > 1) { %><a class="btn btn-outline-primary" rel="prev" href="<%= pageHref(pagination.page - 1) %>">Previous</a><% } %>
+  <span>Page <%= pagination.page %> of <%= pagination.pages %></span>
+  <% if (pagination.page < pagination.pages) { %><a class="btn btn-outline-primary" rel="next" href="<%= pageHref(pagination.page + 1) %>">Next</a><% } %>
+</nav>
+<% } %>
