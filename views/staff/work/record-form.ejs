@@ -39,7 +39,7 @@
 
     <div data-kind-fields="school_payment">
       <div class="field"><label class="form-label" for="f-student">Student</label>
-        <p class="form-hint" id="f-student-hint">Start typing to choose a student you’ve paid for before.</p>
+        <p class="form-hint" id="f-student-hint">Enter the student's name. Previous names from your saved records appear as suggestions.</p>
         <input class="form-control" id="f-student" name="student" list="students" autocomplete="off" aria-describedby="f-student-hint"></div>
       <div class="field"><label class="form-label" for="f-school">School</label>
         <input class="form-control" id="f-school" name="school" list="schools" autocomplete="off"></div>
@@ -81,7 +81,7 @@
 
     <div data-kind-fields="business_update">
       <div class="field"><label class="form-label" for="f-business">Business</label>
-        <select class="form-select" id="f-business" name="business"><option value="">Choose a business</option><% config.businesses.forEach((b) => { %><option><%= b %></option><% }) %></select></div>
+        <input class="form-control" id="f-business" name="business" list="businesses" autocomplete="off"></div>
       <div class="field"><label class="form-label" for="f-employees">People working there now</label>
         <input class="form-control" id="f-employees" name="employees" inputmode="numeric" autocomplete="off"></div>
       <div class="field"><label class="form-label" for="f-sales">Sales this month <span class="form-optional">(optional)</span></label>
@@ -105,6 +105,7 @@
     <div class="field"><label class="form-label" for="f-community">Community <span class="form-optional" data-community-optional>(optional)</span></label>
       <input class="form-control" id="f-community" name="community" list="communities" autocomplete="off"></div>
 
+    <datalist id="businesses"><% config.businesses.forEach((b) => { %><option value="<%= b %>"><% }) %></datalist>
     <datalist id="students"><% config.students.forEach((s) => { %><option value="<%= s %>"><% }) %></datalist>
     <datalist id="schools"><% config.schools.forEach((s) => { %><option value="<%= s %>"><% }) %></datalist>
     <datalist id="communities"><% config.communities.forEach((s) => { %><option value="<%= s %>"><% }) %></datalist>

@@ -6,9 +6,9 @@
  *   { id, name, email, role, roleLabel, title, active, assignedKinds,
  *     lastSignIn, lastPhoneContact, createdAt }
  *
- * The field-work demo (data/office-demo.js) still keeps records in memory and
- * looks staff up synchronously, so this module also keeps a small directory
- * of names, refreshed on every staff page request (see lib/staff-session.js).
+ * The remaining office outbox and withdrawal previews look staff up
+ * synchronously, so this module also keeps a small directory of names,
+ * refreshed on every staff page request (see lib/staff-session.js).
  */
 
 const db = require('../db/knex');

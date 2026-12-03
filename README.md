@@ -28,8 +28,7 @@ process only; the load balancer redirects HTTP to HTTPS. The workflow does not
 run SQL migrations. See [deployment notes](docs/beanstalk-deployment.md) for
 configuration and operational details.
 
-Field-work records and photos, the email outbox and some consent workflows
-remain demos; staff two-factor sign-in has not been implemented. The running
+The email outbox and some consent workflows remain demos; staff two-factor sign-in has not been implemented. The running
 Beanstalk environment and load balancer can incur AWS charges.
 
 ## Getting started
@@ -64,15 +63,17 @@ is a snapshot of its tables and of what `srca_app` may do.
 | Office history lines | `audit_event` | `data/audit.js` |
 | Website editor drafts | `site_page_revision` | `data/site-pages.js` |
 | Stories and consent | `story`, `story_revision`, `consent_record` | `data/stories.js` |
+| Mobile records and private photos (migration 008) | `field_entry`, `entry_media` | `data/work-records.js` |
 
-**Still in server memory** (lost on restart), because there are no tables for
-them yet: field work records and their photos, the email outbox (nothing is
+**Still in server memory** (lost on restart): the email outbox (nothing is
 sent), withdrawal requests, site photo withdrawals and university project
-applications (`data/office-demo.js`, `data/university-projects.js`). Field
-records start with fictional examples credited to fictional workers by name.
+applications (`data/office-demo.js`, `data/university-projects.js`). Mobile
+work records and photos use PostgreSQL and start empty.
 
 **Migrations** are plain SQL in `sql/migrations/`, run in order by the schema
-owner. `007_office_on_database.sql` moves the office onto the database: it seeds
+owner. **Apply `008_field_work_storage.sql` before deploying the mobile storage
+changes**; deployment does not run migrations automatically.
+`007_office_on_database.sql` moves the office onto the database: it seeds
 the four staff roles, adds the columns and two small tables the office needs,
 and grants `srca_app` the access it uses. It only adds things, runs in one
 transaction and is safe to run twice. After it runs:
@@ -147,11 +148,11 @@ server. Two-factor sign-in is not built yet.
 | Staff editor | Check reports, manage contacts, stories and consent at `/office` |
 | Administrator | Everything editors can, plus staff accounts and CSV exports |
 
-On field-work pages, **Demo testing controls** simulate **Phone has no internet** and **Next photo upload fails**, or clear phone data. Save only fictional information and test photos in field records.
+The mobile app uses real staff accounts and PostgreSQL work records. Demo controls and fictional form suggestions have been removed. Suggestions come only from the signed-in worker?s saved records.
 
 Publishing a story puts its published version on its Our Work page, and the page checks the linked consent on every visit, so withdrawing consent takes the story down at once. Email appears in an outbox and is never sent. Unconfirmed support contact details remain placeholders.
 
-Field records are not saved permanently: server demo state is shared by everyone on that server and resets on restart. Phone records and photos use the browser's IndexedDB; uploaded photos are held as data URLs in server memory. The offline toggle simulates a lost connection, and real browser online/offline events are also handled. The field app (`/work`) is an installable web app: after one online visit it opens with no internet (a service worker scoped to `/work` keeps the pages and scripts), and records wait on the phone until it can send them. Sending happens while the app is open, not while it's closed. Real phones need HTTPS (or `localhost`) for the service worker, location and reliable UUID generation. See [docs/field-app.md](docs/field-app.md) for testing on a phone and what's still to do.
+Field records, office reviews, conflicts, and private JPEG evidence are saved in PostgreSQL after migration `008_field_work_storage.sql`. Phone drafts and photos still use IndexedDB and wait for a connection. The installable `/work` app opens offline after an online visit and sends while it is open. Old sync URLs remain compatible with installed apps; records previously acknowledged by the temporary server are resent from the phone if missing from PostgreSQL. Photos are served only to staff with evidence permission. See [docs/field-app.md](docs/field-app.md) for setup and testing.
 
 Existing `TODO:` markers identify the future integration work. Find the full list with:
 
@@ -201,7 +202,7 @@ and admins can export all inquiries as CSV.
 
 **Project applications** (`/office/forms/applications`) is a separate, read-only inbox for submissions from the existing University Project Board. Staff can search teams, filter by project and read applications. Scoring, approval, milestone funding and progress reports remain integration TODOs. Applications are held in the existing temporary public-project store until server restart; the office demo reset does not clear that separate store.
 
-Validation: all 84 automated tests pass against a local PostgreSQL 17 database built from the AWS schema and migrations, covering the public site, sign-in and sessions, staff workspaces, field app install and photo upload, CMS, CRM, stories, consent and map. The field app's offline behaviour was also checked end to end in headless Chrome (see [docs/field-app.md](docs/field-app.md)). Map failure tests use DOM/Leaflet doubles to exercise offline mode, library errors, tile errors, timeouts, retries and manual fallback; they do not verify browser layout. The real-browser walkthrough is still pending because the browser access host was unavailable.
+Validation: the automated test suite passes against a local PostgreSQL 17 database built from the AWS schema and migrations, covering the public site, sign-in and sessions, staff workspaces, field app install and photo upload, CMS, CRM, stories, consent and map. The field app's offline behaviour was also checked end to end in headless Chrome (see [docs/field-app.md](docs/field-app.md)). Map failure tests use DOM/Leaflet doubles to exercise offline mode, library errors, tile errors, timeouts, retries and manual fallback; they do not verify browser layout. The real-browser walkthrough is still pending because the browser access host was unavailable.
 
 ## Website editor
 
@@ -269,7 +270,8 @@ data/photos.js             Photo register with consent status
 data/university-projects.js  DEMO open problems; applications (in memory for now)
 data/inquiries.js          Saves public inquiries to PostgreSQL
 data/staff.js, supporters.js, stories.js, site-pages.js, audit.js  Office data in PostgreSQL
-data/office-demo.js        Field records, emails and requests still kept in memory
+data/work-records.js       PostgreSQL field records, private evidence and review
+data/office-demo.js        Emails and withdrawal previews still kept in memory
 sql/migrations/            Database changes, run in order by the schema owner
 views/pages/               One EJS template per page
 views/partials/            Header, footer, inquiry form, impact map, place card, shared sections
@@ -294,7 +296,7 @@ test/                      node:test suite; helpers/db.js builds the test databa
 
 ## Next steps
 
-1. **PostgreSQL, the rest.** Field records and photos (with private file storage), the email outbox and sending, withdrawal requests, the photo register, projects, businesses and approved results still need tables. The proposal in `docs/database/README.md` covers them.
+1. **PostgreSQL, the rest.** The email outbox and sending, withdrawal requests, the photo register, projects, businesses and approved results still need integration. The proposal in `docs/database/README.md` covers them.
 2. **Admin site:** inquiry CRM, field-entry review, project-application scoring against a rubric, milestone funding and progress reports, and draft/publish content editing.
 3. **Mobile field-officer app** (offline save → sync → review) feeding the approved entries.
 4. Confirmed details from SRCA: contacts, leadership, legal registration, partners, financial statements, real business profiles and project photos.

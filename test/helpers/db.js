@@ -99,7 +99,7 @@ async function resetDatabase({ stories = true, office = false } = {}) {
   }
   passwordHash ||= await hashPassword(PASSWORD);
   const tables = [
-    'staff_session', 'staff_work_assignment', 'audit_event', 'inquiry_journey_event', 'inquiry_note',
+    'entry_media', 'field_entry', 'staff_session', 'staff_work_assignment', 'audit_event', 'inquiry_journey_event', 'inquiry_note',
     'inquiry_pillar', 'inquiry_support', 'inquiry', 'contact', 'organization', 'site_page_revision',
     'story_revision', 'story', 'consent_record', 'university_application', 'staff_user',
   ];
@@ -117,7 +117,10 @@ async function resetDatabase({ stories = true, office = false } = {}) {
   await admin('staff_work_assignment').insert(assignments);
 
   if (stories) await require('../../data/stories').importPublicStories();
-  if (office) await require('../fixtures/office').seedOffice(admin);
+  if (office) {
+    await require('../fixtures/office').seedOffice(admin);
+    await require('../fixtures/work-records').seedWorkRecords(admin);
+  }
 }
 
 // One signed-in session per role (or staff id) until the next reset.

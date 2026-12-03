@@ -18,20 +18,20 @@
  * what to do. A record keeps its id on every attempt, so retries never make
  * duplicates.
  *
- * TODO: Send records to the backend API instead of /work/demo-api. Browsers
+ * The backend saves records in PostgreSQL. Browsers
  * can't be relied on to send while the app is closed (Background Sync isn't
  * everywhere), so the app says "when you open the app with internet".
  */
 
 import * as store from './store.js';
 
-const API = '/work/demo-api/records';
+const API = '/work/api/records';
 const RECORD_TIMEOUT_MS = 20000;
 const PHOTO_TIMEOUT_MS = 90000;
 const RETRY_BASE_MS = 15000;
 const RETRY_MAX_MS = 5 * 60 * 1000;
 
-export const isOnline = () => navigator.onLine && !store.sim().offline;
+export const isOnline = () => navigator.onLine;
 
 let syncing = null;
 let failures = 0;
@@ -67,6 +67,8 @@ const isTemporary = (status) => status === 408 || status === 429 || status >= 50
 async function doSync() {
   if (!isOnline()) return { offline: true };
   const summary = { sent: 0, conflicts: 0, photoFailures: 0, signedOut: false, failed: false };
+  // Recover copies previously acknowledged by the old in-memory server.
+  await refreshFromOffice();
   const records = await store.listRecords();
 
   for (const record of records.filter((r) => r.state === 'queued' && r.lastError !== 'forbidden')) {
@@ -77,7 +79,8 @@ async function doSync() {
     if (outcome === 'failed') summary.failed = true;
   }
   if (!summary.signedOut) {
-    for (const record of (await store.listRecords()).filter((r) => r.state === 'sent' || r.state === 'conflict')) {
+    await refreshFromOffice();
+    for (const record of (await store.listRecords()).filter((r) => r.state === 'sent')) {
       const result = await sendPhotos(record);
       summary.photoFailures += result.failures;
       if (result.signedOut) { summary.signedOut = true; break; }
@@ -90,6 +93,7 @@ async function doSync() {
 }
 
 async function sendRecord(record) {
+  const photoIds = [...new Set([...(record.serverPhotoIds || []), ...(record.photoIds || [])])];
   const payload = {
     id: record.id,
     kind: record.kind,
@@ -99,8 +103,8 @@ async function sendRecord(record) {
     location: record.location,
     baseVersion: record.baseVersion || 0,
     revision: record.revision,
-    photoIds: [...(record.serverPhotoIds || []), ...(record.photoIds || [])],
-    photosExpected: (record.serverPhotoIds || []).length + (record.photoIds || []).length,
+    photoIds,
+    photosExpected: photoIds.length,
   };
   const attempt = { attempts: (record.attempts || 0) + 1, lastAttemptAt: new Date().toISOString() };
   let response;
@@ -161,13 +165,6 @@ async function sendPhotos(record) {
   let failures = 0;
   for (const photo of await store.photosFor(record.id)) {
     if (photo.uploaded || photo.uploadError === 'rejected' || !(record.photoIds || []).includes(photo.id)) continue;
-    if (store.sim().failPhoto) {
-      // Prototype: "Next photo upload fails" simulates a dropped connection.
-      store.setSim({ failPhoto: false });
-      await store.putPhoto({ ...photo, uploadError: 'interrupted' });
-      failures += 1;
-      continue;
-    }
     const info = {
       kind: photo.kind,
       showsPerson: photo.showsPerson,
@@ -206,13 +203,28 @@ export async function refreshFromOffice() {
   try {
     const response = await send(API, { headers: { Accept: 'application/json' } }, RECORD_TIMEOUT_MS);
     if (!response.ok) return null;
-    const { records, serverTime } = await response.json();
+    const { records, serverTime, storage } = await response.json();
     store.cacheServerRecords(records, serverTime);
+    if (storage === 'postgresql') {
+      const ids = new Set(records.map((record) => record.id));
+      for (const local of await store.listRecords()) {
+        if (!ids.has(local.id) && ['sent', 'conflict'].includes(local.state)) {
+          // Keep drafts and photo bytes. Previously sent copies need a durable acknowledgment.
+          await store.putRecord({ ...local, state: 'queued', baseVersion: 0, serverPhotoIds: [], lastError: null });
+          for (const photo of await store.photosFor(local.id)) {
+            if ((local.photoIds || []).includes(photo.id)) await store.putPhoto({ ...photo, uploaded: false, uploadError: null });
+          }
+        }
+      }
+    }
     for (const server of records) {
       const local = await store.getRecord(server.id);
       if (!local) continue;
       if (local.state === 'sent' || (local.state === 'conflict' && !server.hasOpenConflict)) {
-        await store.putRecord({ ...local, state: 'sent', serverStatus: server.status, reviewNote: server.reviewNote, version: server.version, baseVersion: server.version });
+        await store.putRecord({ ...local, state: 'sent', details: server.details, occurredOn: server.occurredOn,
+          community: server.community, location: server.location, serverPhotoIds: server.photoIds,
+          photoIds: Array.isArray(server.expectedPhotoIds) ? (local.photoIds || []).filter((id) => server.expectedPhotoIds.includes(id)) : local.photoIds,
+          serverStatus: server.status, reviewNote: server.reviewNote, version: server.version, baseVersion: server.version });
       }
     }
     return records;
@@ -278,13 +290,9 @@ export const pendingPhotoCount = async (record) =>
 export const rejectedPhotoCount = async (record) =>
   (await photosOf(record)).filter((photo) => photo.uploadError === 'rejected').length;
 
-// Send whenever the connection comes back, the app returns to the screen, or the simulation changes.
+// Send whenever the connection comes back, the app returns to the screen, or the app returns to the screen.
 window.addEventListener('online', () => syncAll());
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && isOnline()) syncAll();
-});
-window.addEventListener('sim-change', () => {
-  if (isOnline()) syncAll();
-  else window.dispatchEvent(new CustomEvent('records-changed', { detail: { offline: true } }));
 });
 window.addEventListener('offline', () => window.dispatchEvent(new CustomEvent('records-changed', { detail: { offline: true } })));

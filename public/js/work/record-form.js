@@ -472,7 +472,7 @@ async function renderEvidence() {
       slot.append(await previewBlock(photo, `Photo ${index + 1}`, (file) => addPhoto(file, 'photo', photo)), consentQuestions(photo));
       parts.push(slot);
     }
-    if (list.length < MAX_PHOTOS) {
+    if (new Set([...record.serverPhotoIds, ...record.photoIds]).size < MAX_PHOTOS) {
       parts.push(el('div', { class: 'photo-slot' }, el('h2', { class: 'h3 mt-0' }, list.length ? 'Add another photo' : 'Add a photo'),
         fileButtons('Take a photo', (file) => addPhoto(file, 'photo'), { idPrefix: 'add-photo' })));
     }

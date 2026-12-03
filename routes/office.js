@@ -2,18 +2,19 @@
 // consent, email outbox, staff accounts and CSV exports.
 //
 // Staff accounts, forms and contacts, stories and consent are in PostgreSQL.
-// Field records, the email outbox and withdrawal requests are still kept in
-// memory (data/office-demo.js) until they have tables.
+// Field records and private photos are in PostgreSQL too. Only the email
+// outbox and withdrawal requests remain in memory (data/office-demo.js).
 // Every route checks the signed-in user's role with requireStaff(permission).
 
 const express = require('express');
 const content = require('../data/content');
 const demo = require('../data/office-demo');
+const records = require('../data/work-records');
 const supporters = require('../data/supporters');
 const stories = require('../data/stories');
 const staff = require('../data/staff');
 const audit = require('../data/audit');
-const mock = require('../data/mock/work-records');
+const mock = require('../data/work-options');
 const { loadStaff, requireStaff } = require('../lib/staff-session');
 const { flashFromQuery } = require('../lib/staff-flash');
 const { ROLES, can } = require('../lib/permissions');
@@ -60,6 +61,7 @@ router.get('/office', requireStaff('office.use'), async (req, res) => {
     pageTitle: 'Office',
     summary: {
       ...demo.officeSummary(),
+      ...await records.summary(),
       ...inquirySummary,
       unpublishedChanges: storyList.filter((story) => story.status.tone === 'warning' || story.status.label === 'Draft').length,
     },
@@ -71,23 +73,34 @@ router.get('/office', requireStaff('office.use'), async (req, res) => {
 
 // ------------------------------------------------- Reports to check
 
-router.get('/office/checks', requireStaff('records.view'), (req, res) => {
+const visibleRecord = (user, record) => can(user, 'records.evidence') ? record :
+  { ...record, title: record.kindLabel, details: {}, location: null, photos: [], openConflicts: [], history: [], reviewNote: null };
+
+router.get('/office/evidence/:id', requireStaff('records.evidence'), async (req, res, next) => {
+  const photo = await records.getEvidence(req.params.id);
+  if (!photo?.jpeg_bytes) return next();
+  res.set({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
+  res.type('image/jpeg').send(photo.jpeg_bytes);
+});
+
+router.get('/office/checks', requireStaff('records.view'), async (req, res) => {
   const tab = req.query.tab === 'changes' ? 'changes' : req.query.tab === 'accepted' ? 'accepted' : 'to-check';
   const status = { 'to-check': 'submitted', changes: 'changes_requested', accepted: 'accepted' }[tab];
+  const summary = await records.summary();
   page(res, 'checks', {
     pageTitle: 'Reports to check',
     tab,
-    records: demo.listRecords({ status }),
-    counts: { toCheck: demo.listRecords({ status: 'submitted' }).length, changes: demo.listRecords({ status: 'changes_requested' }).length },
+    records: (await records.listRecords({ status })).map((record) => visibleRecord(req.staffUser, record)),
+    counts: { toCheck: summary.toCheck, changes: summary.needingChanges },
   });
 });
 
-function renderCheck(req, res, record, extra = {}) {
-  const queue = demo.listRecords({ status: 'submitted' });
+async function renderCheck(req, res, record, extra = {}) {
+  const queue = await records.listRecords({ status: 'submitted' });
   const position = queue.findIndex((item) => item.id === record.id);
   page(res, 'check', {
-    pageTitle: record.title,
-    record,
+    pageTitle: visibleRecord(req.staffUser, record).title,
+    record: visibleRecord(req.staffUser, record),
     queuePosition: position >= 0 ? { index: position + 1, total: queue.length } : null,
     showEvidence: can(req.staffUser, 'records.evidence'),
     canReview: can(req.staffUser, 'records.review'),
@@ -95,47 +108,50 @@ function renderCheck(req, res, record, extra = {}) {
   });
 }
 
-router.get('/office/checks/:id', requireStaff('records.view'), (req, res, next) => {
-  const record = demo.getRecord(req.params.id);
+router.get('/office/checks/:id', requireStaff('records.view'), async (req, res, next) => {
+  const record = await records.getRecord(req.params.id);
   if (!record) return next();
-  renderCheck(req, res, record);
+  await renderCheck(req, res, record);
 });
 
 /** After a decision, go to the next report waiting, so staff check one at a time. */
-function nextInQueue(currentId) {
-  const next = demo.listRecords({ status: 'submitted' }).find((item) => item.id !== currentId);
+async function nextInQueue(currentId) {
+  const next = (await records.listRecords({ status: 'submitted' })).find((item) => item.id !== currentId);
   return next ? `/office/checks/${next.id}` : '/office/checks';
 }
 
-router.post('/office/checks/:id/accept', requireStaff('records.review'), (req, res, next) => {
-  if (!demo.acceptRecord(req.staffUser.id, req.params.id)) return next();
-  done(res, nextInQueue(req.params.id), 'accepted');
+router.post('/office/checks/:id/accept', requireStaff('records.review'), async (req, res, next) => {
+  const record = await records.getRecord(req.params.id);
+  if (!record) return next();
+  if (!await records.acceptRecord(req.staffUser.id, req.params.id)) return renderCheck(req, res, record, { status: 422,
+    errors: { record: 'Receive all expected photos and resolve conflicts before accepting this record.' } });
+  done(res, await nextInQueue(req.params.id), 'accepted');
 });
 
-router.post('/office/checks/:id/request-change', requireStaff('records.review'), (req, res, next) => {
-  const record = demo.getRecord(req.params.id);
+router.post('/office/checks/:id/request-change', requireStaff('records.review'), async (req, res, next) => {
+  const record = await records.getRecord(req.params.id);
   if (!record) return next();
   const note = text(req.body.note, 1000);
   if (!note) {
     return renderCheck(req, res, record, { status: 422, errors: { note: 'Write what the worker needs to change, in plain words.' }, values: { note } });
   }
-  demo.requestChange(req.staffUser.id, record.id, note);
-  done(res, nextInQueue(record.id), 'change-requested');
+  await records.requestChange(req.staffUser.id, record.id, note);
+  done(res, await nextInQueue(record.id), 'change-requested');
 });
 
-router.post('/office/checks/:id/correct', requireStaff('records.review'), (req, res, next) => {
-  const record = demo.getRecord(req.params.id);
+router.post('/office/checks/:id/correct', requireStaff('records.review'), async (req, res, next) => {
+  const record = await records.getRecord(req.params.id);
   if (!record) return next();
   const editable = Object.keys(record.details).filter((key) => typeof record.details[key] !== 'object');
   const changes = {};
   for (const key of editable) if (req.body[`d_${key}`] !== undefined) changes[key] = text(req.body[`d_${key}`], 500);
-  demo.correctRecord(req.staffUser.id, record.id, changes);
+  await records.correctRecord(req.staffUser.id, record.id, changes);
   done(res, `/office/checks/${record.id}`, 'corrected');
 });
 
-router.post('/office/checks/:id/conflicts/:conflictId', requireStaff('records.review'), (req, res, next) => {
+router.post('/office/checks/:id/conflicts/:conflictId', requireStaff('records.review'), async (req, res, next) => {
   const choice = req.body.choice === 'used_phone' ? 'used_phone' : 'kept_office';
-  if (!demo.resolveConflict(req.staffUser.id, req.params.id, req.params.conflictId, choice)) return next();
+  if (!await records.resolveConflict(req.staffUser.id, req.params.id, req.params.conflictId, choice)) return next();
   done(res, `/office/checks/${req.params.id}`, 'conflict-resolved');
 });
 
@@ -526,7 +542,7 @@ const EXPORTS = {
   records: {
     label: 'Field work records',
     description: 'Records from field workers with their status. Receipts and photos are not included.',
-    rows: () => demo.listRecords(),
+    rows: () => records.listRecords(),
     columns: [
       ['Record', (r) => r.title], ['Type', (r) => r.kindLabel], ['Date of work', (r) => r.occurredOn], ['Worker', (r) => r.worker?.name],
       ['Community', (r) => r.community], ['Amount', (r) => r.details.amount ?? r.details.sales], ['Currency', (r) => r.details.currency ?? r.details.salesCurrency],
@@ -577,10 +593,8 @@ router.get('/office/exports/:name.csv', requireStaff('exports.csv'), async (req,
   // TODO: Record each export (who, when, which file) in the audit log.
   const csv = toCsv(await item.rows(), item.columns.map(([header, value]) => ({ header, value })));
   const date = new Date().toISOString().slice(0, 10);
-  // Field records are still fictional examples kept in memory.
-  const demoTag = req.params.name === 'records' ? 'DEMO-' : '';
   res.set('Content-Type', 'text/csv; charset=utf-8');
-  res.set('Content-Disposition', `attachment; filename="srca-${demoTag}${req.params.name}-${date}.csv"`);
+  res.set('Content-Disposition', `attachment; filename="srca-${req.params.name}-${date}.csv"`);
   res.set('Cache-Control', 'no-store');
   res.send(csv);
 });

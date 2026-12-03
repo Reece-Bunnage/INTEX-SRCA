@@ -130,7 +130,7 @@
       <h2 class="mt-0">History</h2>
       <% if (record.history.length) { %>
         <ul class="timeline"><% record.history.forEach((entry) => { %><li><%= entry.authorName %>: <%= entry.summary %><time datetime="<%= entry.createdAt %>"><%= fmt.when(entry.createdAt) %></time></li><% }) %></ul>
-      <% } else { %><p class="muted">Sent <%= fmt.when(record.sentAt) %>. No other changes during this demo.</p><% } %>
+      <% } else { %><p class="muted">Sent <%= fmt.when(record.sentAt) %>. No other changes recorded.</p><% } %>
       <p class="muted">Worker’s phone last contacted the office: <%= record.worker && record.worker.lastPhoneContact ? fmt.when(record.worker.lastPhoneContact) : 'unknown' %>. The office can’t see records still on a phone.</p>
     </section>
   </div>

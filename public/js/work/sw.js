@@ -13,7 +13,7 @@
  * app update can't delete anything that hasn't been sent.
  */
 
-const VERSION = 'v1';
+const VERSION = 'v2-database';
 const ASSET_CACHE = `srca-work-assets-${VERSION}`;
 const PAGE_CACHE = 'srca-work-pages'; // cleared at sign-out (public/js/work/app.js)
 const PAGE_TIMEOUT_MS = 6000;

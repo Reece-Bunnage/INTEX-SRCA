@@ -82,21 +82,6 @@ export function newId() {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-// ------------------------------------------- Prototype simulation settings
-
-const SIM_KEY = 'srca-sim';
-export function sim() {
-  try {
-    return { offline: false, failPhoto: false, ...JSON.parse(localStorage.getItem(SIM_KEY) || '{}') };
-  } catch {
-    return { offline: false, failPhoto: false };
-  }
-}
-export function setSim(changes) {
-  localStorage.setItem(SIM_KEY, JSON.stringify({ ...sim(), ...changes }));
-  window.dispatchEvent(new CustomEvent('sim-change'));
-}
-
 /** Last list of records the office sent back, for showing while offline. */
 export function cachedServerRecords() {
   try {

@@ -8,6 +8,7 @@ const { gzipSync } = require('node:zlib');
 const { resetDatabase, closeDatabase, sessionCookie, query, PASSWORD } = require('./helpers/db');
 const app = require('../app');
 const demo = require('../data/office-demo');
+const workRecords = require('../data/work-records');
 const supporters = require('../data/supporters');
 const stories = require('../data/stories');
 const staff = require('../data/staff');
@@ -46,7 +47,7 @@ const signIn = (email, password = PASSWORD) => post('/staff/sign-in', { email, p
 // A photo as the phone sends it: the JPEG bytes, with who/what it shows in a header.
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
 const putPhoto = (recordId, photoId, cookie, { body = JPEG, info = { kind: 'receipt' }, type = 'image/jpeg' } = {}) =>
-  fetch(`${baseUrl}/work/demo-api/records/${recordId}/photos/${photoId}`, {
+  fetch(`${baseUrl}/work/api/records/${recordId}/photos/${photoId}`, {
     method: 'PUT',
     headers: { 'Content-Type': type, 'X-Photo-Info': encodeURIComponent(JSON.stringify(info)), ...(cookie ? { cookie } : {}) },
     body,
@@ -186,10 +187,11 @@ test('pages are gated by role, and the nav only shows what the role can use', as
 test('viewers see records but not receipts or private evidence', async () => {
   const id = '6f1c2a40-0001-4c1a-9b10-000000000001';
   const viewerPage = await (await get(`/office/checks/${id}`, await signInAs('viewer'))).text();
-  assert.ok(!viewerPage.includes('demo-receipt.svg'));
+  assert.doesNotMatch(viewerPage, /\/office\/evidence\//);
+  assert.doesNotMatch(viewerPage, /Lily P\.|Hillside Primary/);
   assert.match(viewerPage, /only shown to staff who check reports/);
   const editorPage = await (await get(`/office/checks/${id}`, await signInAs('editor'))).text();
-  assert.ok(editorPage.includes('demo-receipt.svg'));
+  assert.match(editorPage, /\/office\/evidence\//);
   assert.match(editorPage, /Joseph R\./, 'example records keep their fictional worker’s name');
 });
 
@@ -211,29 +213,32 @@ const newRecord = (overrides = {}) => ({
 
 test('a phone sends a record once, even when it retries', async () => {
   const worker = await signInAs('field_worker'); // Joseph R.
-  let res = await postJson('/work/demo-api/records', newRecord(), worker);
+  let res = await postJson('/work/api/records', newRecord(), worker);
   assert.equal(res.status, 201);
   assert.equal((await res.json()).record.status, 'submitted');
   assert.ok((await staff.getStaff(4)).lastPhoneContact, 'the phone’s last contact is saved');
 
-  res = await postJson('/work/demo-api/records', newRecord(), worker); // same revision = a retry
+  res = await postJson('/work/api/records', newRecord(), worker); // same revision = a retry
   assert.equal(res.status, 200);
   assert.equal((await res.json()).result, 'duplicate');
-  assert.equal(demo.listRecords().filter((r) => r.id === newRecord().id).length, 1);
+  assert.equal((await workRecords.listRecords()).filter((r) => r.id === newRecord().id).length, 1);
 
   const photoId = 'bbbbbbbb-2222-4333-8444-555555555555';
   assert.equal((await putPhoto(newRecord().id, photoId, worker)).status, 201);
   assert.equal((await putPhoto(newRecord().id, photoId, worker)).status, 200, 'photo retry ignored');
-  const record = demo.getRecord(newRecord().id);
+  const record = await workRecords.getRecord(newRecord().id);
   assert.equal(record.photosReceived, 1);
   assert.equal(record.photos[0].kind, 'receipt');
   assert.equal(record.worker.name, 'Joseph R.');
-  assert.ok(record.photos[0].src.startsWith('data:image/jpeg;base64,/9j/'), 'the office can show the photo');
+  assert.match(record.photos[0].src, /^\/office\/evidence\//, 'evidence uses an authenticated route');
+  const evidence = await get(record.photos[0].src, await signInAs('editor'));
+  assert.deepEqual(Buffer.from(await evidence.arrayBuffer()), JPEG);
+  assert.equal(evidence.headers.get('cache-control'), 'private, no-store');
 });
 
 test('photos are checked: JPEG only, size-limited, the worker’s own record only', async () => {
   const worker = await signInAs('field_worker'); // Joseph R.
-  await postJson('/work/demo-api/records', newRecord(), worker);
+  await postJson('/work/api/records', newRecord(), worker);
   const photoId = 'bbbbbbbb-2222-4333-8444-555555555555';
   assert.equal((await putPhoto(newRecord().id, photoId, worker, { body: Buffer.from('<svg onload=alert(1)>') })).status, 422, 'not a JPEG');
   assert.equal((await putPhoto(newRecord().id, photoId, worker, { type: 'text/plain' })).status, 422, 'wrong type');
@@ -244,7 +249,7 @@ test('photos are checked: JPEG only, size-limited, the worker’s own record onl
   // Mary A. can't add photos to Joseph's record.
   const mary = await sessionCookie(5);
   assert.equal((await putPhoto(newRecord().id, photoId, mary)).status, 403);
-  assert.equal(demo.getRecord(newRecord().id).photosReceived, 0);
+  assert.equal((await workRecords.getRecord(newRecord().id)).photosReceived, 0);
 });
 
 test('the field app installs: manifest, icons and a service worker limited to /work', async () => {
@@ -281,27 +286,27 @@ test('the field app installs: manifest, icons and a service worker limited to /w
 
 test('the phone gets specific errors, and only for its assigned work', async () => {
   const worker = await signInAs('field_worker');
-  let res = await postJson('/work/demo-api/records', newRecord({ details: { student: 'A', school: 'B', amount: '' } }), worker);
+  let res = await postJson('/work/api/records', newRecord({ details: { student: 'A', school: 'B', amount: '' } }), worker);
   assert.equal(res.status, 422);
   assert.ok((await res.json()).problems.includes('Enter the amount paid.'));
-  res = await postJson('/work/demo-api/records', newRecord({ community: '', location: null }), worker);
+  res = await postJson('/work/api/records', newRecord({ community: '', location: null }), worker);
   assert.ok((await res.json()).problems.includes('We could not find your location. Add the community name.'));
-  res = await postJson('/work/demo-api/records', newRecord({ kind: 'water_station' }), worker); // Joseph isn't assigned water work
+  res = await postJson('/work/api/records', newRecord({ kind: 'water_station' }), worker); // Joseph isn't assigned water work
   assert.ok((await res.json()).problems.includes('This record type isn’t assigned to you.'));
-  res = await postJson('/work/demo-api/records', newRecord(), '');
+  res = await postJson('/work/api/records', newRecord(), '');
   assert.equal(res.status, 401);
 });
 
 test('if the office changed a record meanwhile, both copies are kept', async () => {
   const worker = await signInAs('field_worker');
   const editor = await signInAs('editor');
-  await postJson('/work/demo-api/records', newRecord(), worker);
+  await postJson('/work/api/records', newRecord(), worker);
   // Office corrects the amount (version 2)...
   await post(`/office/checks/${newRecord().id}/correct`, { d_amount: '310' }, editor);
   // ...while the phone edits version 1.
-  const res = await postJson('/work/demo-api/records', newRecord({ revision: 'cccccccc-2222-4333-8444-555555555555', baseVersion: 1, details: { ...newRecord().details, amount: 350 } }), worker);
+  const res = await postJson('/work/api/records', newRecord({ revision: 'cccccccc-2222-4333-8444-555555555555', baseVersion: 1, details: { ...newRecord().details, amount: 350 } }), worker);
   assert.equal(res.status, 409);
-  const record = demo.getRecord(newRecord().id);
+  const record = await workRecords.getRecord(newRecord().id);
   assert.equal(record.openConflicts.length, 1);
   assert.equal(record.openConflicts[0].officeCopy.details.amount, '310');
   assert.equal(record.openConflicts[0].phoneCopy.details.amount, 350);
@@ -309,26 +314,26 @@ test('if the office changed a record meanwhile, both copies are kept', async () 
   const page = await (await get(`/office/checks/${record.id}`, editor)).text();
   assert.match(page, /Two copies of this record/);
   await post(`/office/checks/${record.id}/conflicts/${record.openConflicts[0].id}`, { choice: 'used_phone' }, editor);
-  assert.equal(demo.getRecord(record.id).details.amount, 350);
-  assert.equal(demo.getRecord(record.id).openConflicts.length, 0);
+  assert.equal((await workRecords.getRecord(record.id)).details.amount, 350);
+  assert.equal((await workRecords.getRecord(record.id)).openConflicts.length, 0);
 });
 
 // ------------------------------------------------------ Checking reports
 
 test('checkers accept a report or ask for a change, and the worker sees it', async () => {
   const editor = await signInAs('editor');
-  const [first, second] = demo.listRecords({ status: 'submitted' });
+  const [first, second] = await workRecords.listRecords({ status: 'submitted' });
   let res = await post(`/office/checks/${first.id}/accept`, {}, editor);
   assert.equal(res.status, 303);
   assert.match(res.headers.get('location'), new RegExp(`/office/checks/${second.id}\\?done=accepted`), 'goes to the next report');
-  assert.equal(demo.getRecord(first.id).status, 'accepted');
-  assert.equal(demo.getRecord(first.id).reviewer.name, 'Daniel M.');
+  assert.equal((await workRecords.getRecord(first.id)).status, 'accepted');
+  assert.equal((await workRecords.getRecord(first.id)).reviewer.name, 'Daniel M.');
 
   res = await post(`/office/checks/${second.id}/request-change`, { note: '' }, editor);
   assert.equal(res.status, 422);
   assert.match(await res.text(), /Write what the worker needs to change/);
   await post(`/office/checks/${second.id}/request-change`, { note: 'Add the community name.' }, editor);
-  const changed = demo.getRecord(second.id);
+  const changed = await workRecords.getRecord(second.id);
   assert.equal(changed.status, 'changes_requested');
   assert.equal(changed.reviewNote, 'Add the community name.');
 
@@ -585,7 +590,7 @@ test('CSV exports are admin-only, read the database, and are safe from formula i
   assert.match(csv, /^﻿?Received,Name,Email/);
   assert.match(csv, /Rachel Hughes/);
   const records = await get('/office/exports/records.csv', await signInAs('admin'));
-  assert.match(records.headers.get('content-disposition'), /srca-DEMO-records-/, 'field records are still examples');
+  assert.match(records.headers.get('content-disposition'), /srca-records-/, 'field records are database backed');
   assert.equal(toCsv([{ a: '=HYPERLINK("x")' }], [{ header: 'A', value: (r) => r.a }]).split('\r\n')[1], `"'=HYPERLINK(""x"")"`);
 });
 

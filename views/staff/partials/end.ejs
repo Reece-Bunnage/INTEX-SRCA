@@ -25,13 +25,6 @@
     <% } %>
   </div>
 
-  <% if (mode === 'work') { %>
-    <details class="container my-3">
-      <summary>Demo testing controls</summary>
-      <%- include('prototype-bar', { mode }) %>
-    </details>
-  <% } %>
-
   <script src="/js/site.js" type="module"></script>
   <script src="/js/staff/prototype-bar.js" type="module"></script>
   <% if (mode === 'office') { %>

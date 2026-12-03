@@ -106,7 +106,7 @@
         <a class="back-link" href="/office"><%- include('../../partials/icon', { iconName: 'back', size: 22 }) %> Back to office</a>
       <% } %>
       <% if (mode === 'office') { %>
-        <p class="office-demo-note">Field records, the email outbox and withdrawal requests are still demo data kept in memory. Nothing is emailed.</p>
+        <p class="office-demo-note">The email outbox and withdrawal requests are still demo data kept in memory. Nothing is emailed.</p>
       <% } %>
       <% if (locals.flash) { %>
         <div class="flash flash--<%= flash.tone || 'success' %>" role="status">
