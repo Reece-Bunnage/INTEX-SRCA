@@ -975,6 +975,8 @@ form:has(#sc-child-yes:checked) .story-consent__guardian,
 .cms-editor-section > summary::before { content: '+'; flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border: 2px solid var(--srca-forest); border-radius: 50%; color: var(--srca-forest); line-height: 1; }
 .cms-editor-section[open] > summary::before { content: '\2212'; }
 .cms-editor-section[open] { border-color: var(--srca-forest); }
+.cms-editor-section { scroll-margin-top: 1.5rem; }
+.cms-editor-section__done { margin: 0 0 1rem; }
 
 /* Photo permission: cards like Messages, with buttons inside (not links). */
 .perm-card { list-style: none; }

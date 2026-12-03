@@ -31,9 +31,10 @@
           <% if (errors.sections) { %><p class="field-error"><%= errors.sections %></p><% } %>
           <input type="hidden" name="sections" value="<%= JSON.stringify(values.sections.map(({id, type}) => ({id, type}))) %>">
           <% values.sections.forEach((section, index) => { const schema = sectionTypes[section.type]; %>
-            <details class="cms-editor-section" <%= index === 0 || Object.keys(errors).some((name) => name.startsWith(`section.${section.id}.`)) ? 'open' : '' %>>
+            <details class="cms-editor-section" id="section-<%= section.id %>" <%= index === 0 || section.id === openSection || Object.keys(errors).some((name) => name.startsWith(`section.${section.id}.`)) ? 'open' : '' %>>
               <summary><%= index + 1 %>. <%= schema.title %><% if (section.type === 'text-photo') { %>: <%= section.content.heading %><% } %></summary>
               <div class="cms-editor-section__body">
+                <% if (section.id === openSection && sectionDone) { %><p class="notice notice--success cms-editor-section__done" role="status"><%= sectionDone === 'add' ? `Section added as number ${index + 1}. Fill it in, then choose Save draft. Use Move up to place it between other sections.` : `Section moved to number ${index + 1}. The draft is saved.` %></p><% } %>
                 <% schema.fields.forEach(([name, label, max]) => { const field = `section.${section.id}.${name}`; %>
                   <%- include('../partials/field', { name: field, label, value: section.content[name], error: errors[field], maxlength: max, multiline: max > 400 }) %>
                 <% }) %>

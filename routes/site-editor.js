@@ -27,7 +27,7 @@ async function editor(res, key, extra = {}) {
     key, config, versions: versions.reverse(), publication,
     values: current?.content || config.defaults, baseVersion: current?.version || 0,
     formAction: editPath(key), isNew: !current,
-    errors: {}, conflict: null, saved: false, photoOptions: pages.photoOptions(),
+    errors: {}, conflict: null, saved: false, photoOptions: pages.photoOptions(), openSection: null, sectionDone: null,
     sectionTypes: types, availableTypes: [...(groups[pages.definition(key).sectionGroup] || []), 'text-photo'], ...extra,
   });
 }
@@ -37,6 +37,24 @@ function editPath(key) {
   return config?.kind ? `/office/website/${config.kind === 'business' ? 'businesses' : 'results'}/${config.id}` : `/office/website/${key}`;
 }
 const paths = (suffix = '') => [`/office/website/:key${suffix}`, `/office/website/businesses/:managedId${suffix}`, `/office/website/results/:managedId${suffix}`];
+const SECTION_ID = /^[\w-]{1,60}$/;
+
+/**
+ * After a section button, go to the section that was added or moved, open,
+ * with a note saying what happened; otherwise to the list of sections.
+ */
+function sectionAnchor(body, revision) {
+  const action = typeof body.sectionAction === 'string' ? body.sectionAction : '';
+  if (!action) return '';
+  const [verb, target] = [action.slice(0, action.indexOf(':')), action.slice(action.indexOf(':') + 1)];
+  let id = null;
+  if (verb === 'add') {
+    let before = [];
+    try { before = JSON.parse(body.sections || '[]').map((section) => section.id); } catch { before = []; }
+    id = ((revision && revision.content && revision.content.sections) || []).map((section) => section.id).find((sid) => !before.includes(sid)) || null;
+  } else if (verb === 'up' || verb === 'down') id = target;
+  return id && SECTION_ID.test(id) ? `&section=${encodeURIComponent(id)}&sectionDone=${verb}#section-${id}` : '#f-sections';
+}
 const keyFor = (req) => req.params.managedId
   ? `${req.path.includes('/businesses/') ? 'business' : 'results'}:${req.params.managedId}` : req.params.key;
 
@@ -82,7 +100,9 @@ router.get('/office/website', requireStaff('content.view'), async (req, res) => 
 router.get(paths(), requireStaff('content.view'), async (req, res, next) => {
   const key = keyFor(req);
   if (!pages.definition(key) || !(await pages.latest(key))) return next();
-  await editor(res, key, { saved: req.query.saved === '1', publicationDone: req.query.publicationDone });
+  await editor(res, key, { saved: req.query.saved === '1', publicationDone: req.query.publicationDone,
+    openSection: SECTION_ID.test(req.query.section || '') ? req.query.section : null,
+    sectionDone: ['add', 'up', 'down'].includes(req.query.sectionDone) ? req.query.sectionDone : null });
 });
 
 router.post(paths(), requireStaff('content.edit'), async (req, res, next) => {
@@ -90,7 +110,7 @@ router.post(paths(), requireStaff('content.edit'), async (req, res, next) => {
   const result = await pages.save(key, req.body, req.staffUser.id);
   if (result.status === 404) return next();
   if (result.status !== 200) return editor(res, key, { ...result, baseVersion: req.body.baseVersion });
-  res.redirect(303, `${editPath(key)}?saved=1${req.body.sectionAction ? '#f-sections' : ''}`);
+  res.redirect(303, `${editPath(key)}?saved=1${sectionAnchor(req.body, result.revision)}`);
 });
 
 router.post(paths('/restore/:version'), requireStaff('content.edit'), async (req, res, next) => {
