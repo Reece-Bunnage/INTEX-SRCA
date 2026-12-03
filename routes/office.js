@@ -12,7 +12,6 @@ const demo = require('../data/office-demo');
 const supporters = require('../data/supporters');
 const stories = require('../data/stories');
 const staff = require('../data/staff');
-const audit = require('../data/audit');
 const mock = require('../data/mock/work-records');
 const { loadStaff, requireStaff } = require('../lib/staff-session');
 const { flashFromQuery } = require('../lib/staff-flash');
@@ -48,13 +47,25 @@ const done = (res, path, key) => res.redirect(303, `${path}${path.includes('?') 
 
 // ---------------------------------------------------------------- Home
 
+/** Working days (Monday to Friday) between a date and now. */
+function workingDaysSince(iso) {
+  let days = 0;
+  const day = new Date(iso);
+  day.setUTCHours(0, 0, 0, 0);
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+  while (day < today) {
+    day.setUTCDate(day.getUTCDate() + 1);
+    if (day.getUTCDay() !== 0 && day.getUTCDay() !== 6) days += 1;
+  }
+  return days;
+}
+
 router.get('/office', requireStaff('office.use'), async (req, res) => {
-  const [inquirySummary, storyList, mine, due, history] = await Promise.all([
+  const [inquirySummary, storyList, newInquiries] = await Promise.all([
     supporters.summary(req.staffUser.id),
     stories.listStories(),
-    supporters.listInquiries({ assigned: 'me', userId: req.staffUser.id }),
-    supporters.listInquiries({ followUp: 'due' }),
-    audit.recent(8),
+    supporters.listInquiries({ status: 'New' }),
   ]);
   page(res, 'dashboard', {
     pageTitle: 'Office',
@@ -62,10 +73,9 @@ router.get('/office', requireStaff('office.use'), async (req, res) => {
       ...demo.officeSummary(),
       ...inquirySummary,
       unpublishedChanges: storyList.filter((story) => story.status.tone === 'warning' || story.status.label === 'Draft').length,
+      // Still "New" (no staff reply recorded) after more than 5 working days.
+      waitingForReply: newInquiries.filter((inquiry) => workingDaysSince(inquiry.createdAt) > 5).length,
     },
-    myInquiries: mine.filter((item) => item.status !== 'Closed').slice(0, 5),
-    dueFollowUps: due.slice(0, 5),
-    activity: [...history, ...demo.recentActivity(8)].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 8),
   });
 });
 
