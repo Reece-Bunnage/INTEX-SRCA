@@ -1,7 +1,6 @@
 /**
  * TEMPORARY IN-MEMORY STATE for the parts of the office that have no
- * database tables yet: the email outbox
- * (nothing is sent), withdrawal requests and site photo withdrawals.
+ * database tables yet: withdrawal requests and site photo withdrawals.
  *
  * Staff accounts, the forms inbox and contacts, stories, consent and the
  * website editor are in PostgreSQL (data/staff.js, data/supporters.js,
@@ -24,7 +23,6 @@ let state;
 function resetDemo() {
   state = {
     withdrawalRequests: clone(mockContent.withdrawalRequests),
-    emails: clone(mockContent.emails),
     activity: [],
     photoWithdrawals: {},
     nextId: 1000,
@@ -61,22 +59,6 @@ function withAuthor(entry) {
   return { ...entry, authorName: getStaff(entry.userId)?.name || 'System' };
 }
 
-// --------------------------------------------------------------- Emails
-
-/**
- * Records an email the system WOULD send. Nothing is sent.
- * TODO: Connect email acknowledgments and staff notifications. The backend
- * should queue the message, send it through the mail provider (for example
- * Amazon SES), retry failures and record delivery status here.
- */
-function queueEmail({ to, subject, body, kind, relatedLabel, relatedHref }) {
-  const email = { id: nextId(), to, subject, body, kind, relatedLabel, relatedHref, createdAt: now() };
-  state.emails.unshift(email);
-  return email;
-}
-
-const listEmails = () => state.emails.map((email) => ({ ...email }));
-
 // ---------------------------------------------------- Withdrawal requests
 
 /**
@@ -112,16 +94,6 @@ async function handleWithdrawalRequest(actorId, id, outcome, note) {
   }
   Object.assign(request, { status: outcome, outcomeNote: note || null, handledBy: actorId, handledAt: now() });
   logActivity(actorId, 'withdrawal', id, outcome === 'withdrawn' ? `Confirmed ${request.name}’s withdrawal request` : `Declined ${request.name}’s withdrawal request`);
-  queueEmail({
-    to: request.email,
-    subject: 'Your request to SR&C',
-    body: outcome === 'withdrawn'
-      ? `Hello ${request.name},\n\nWe have removed the item you asked about from our website.\n\nSR&C team`
-      : `Hello ${request.name},\n\nWe looked into your request. ${note || 'A member of our team will be in touch.'}\n\nSR&C team`,
-    kind: 'Withdrawal outcome',
-    relatedLabel: `Withdrawal request from ${request.name}`,
-    relatedHref: '/office/consent#requests',
-  });
   return request;
 }
 
@@ -166,8 +138,6 @@ module.exports = {
   kindLabel,
   pillarLabel,
   recentActivity,
-  // email
-  listEmails, queueEmail,
   // withdrawal requests and site photos
   listWithdrawalRequests, handleWithdrawalRequest, listSitePhotos, withdrawSitePhoto,
   officeSummary,

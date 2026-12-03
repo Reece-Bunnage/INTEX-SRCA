@@ -57,10 +57,6 @@
       <% if (inquiry.history.length) { %>
         <ul class="timeline"><% inquiry.history.forEach((entry) => { %><li><%= entry.authorName %>: <%= entry.summary %><time datetime="<%= entry.createdAt %>"><%= fmt.when(entry.createdAt) %></time></li><% }) %></ul>
       <% } else { %><p class="muted">No changes yet.</p><% } %>
-      <h3>Emails</h3>
-      <% if (inquiry.emails.length) { %>
-        <ul class="timeline"><% inquiry.emails.forEach((email) => { %><li><%= email.kind %> to <%= email.to %>: “<%= email.subject %>” <strong>(not sent)</strong><time datetime="<%= email.createdAt %>"><%= fmt.when(email.createdAt) %></time></li><% }) %></ul>
-      <% } else { %><p class="muted">No emails recorded for this message.</p><% } %>
     </section>
   </div>
 
@@ -74,7 +70,6 @@
           <%- include('../partials/field', { name: 'followUpOn', label: 'Follow up on', type: 'date', optional: true, value: inquiry.followUpOn, error: errors.followUpOn }) %>
           <%- include('../partials/field', { name: 'followUpNote', label: 'What to do', optional: true, value: inquiry.followUpNote, maxlength: 300 }) %>
           <button class="btn btn-primary w-100" type="submit">Save changes</button>
-          <p class="muted mt-2 mb-0">Assigning someone adds a notification to the email outbox (not sent yet).</p>
         </form>
       <% } else { %>
         <dl class="facts">

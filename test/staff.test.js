@@ -406,7 +406,7 @@ test('Forms project inbox displays public applications safely and supports filte
   assert.equal((await get('/office/forms/applications', await signInAs('field_worker'))).status, 403);
 });
 
-test('a public inquiry appears in the office from the database, with queued (not sent) emails', async () => {
+test('a public inquiry appears in the office from the database', async () => {
   const res = await post('/get-involved', {
     inquiryType: 'other', name: 'Test Person', email: 'test.person@example.org', country: 'Fiji',
     pillars: 'education', supportType: 'not-sure', message: 'Hello there', consent: 'yes',
@@ -415,10 +415,6 @@ test('a public inquiry appears in the office from the database, with queued (not
   const [inquiry] = await supporters.listInquiries({ q: 'test.person' });
   assert.ok(inquiry, 'in the CRM');
   assert.equal(inquiry.contact.name, 'Test Person');
-  const emails = demo.listEmails().filter((email) => email.relatedHref === `/office/messages/${inquiry.id}`);
-  assert.ok(emails.some((email) => email.kind === 'Acknowledgment' && email.to === 'test.person@example.org'));
-  assert.ok(emails.some((email) => email.kind === 'Staff notification' && email.to === 'daniel.m@example.org'));
-  assert.ok(!emails.find((email) => email.kind === 'Acknowledgment').body.includes('Hello there'), 'acknowledgment never echoes the message');
   const page = await (await get(`/office/supporters/${inquiry.id}`, await signInAs('viewer'))).text();
   assert.match(page, /Hello there/);
 });
@@ -437,7 +433,6 @@ test('staff filter, assign, follow up, note, edit and delete', async () => {
   assert.equal(inquiry.followUpOn, '2027-01-10', 'dates stay as typed, never shifted by a time zone');
   assert.equal(inquiry.followUpNote, 'Send project brief');
   assert.ok(inquiry.history.some((entry) => entry.summary === 'Assigned to Grace T.' && entry.authorName === 'Daniel M.'));
-  assert.ok(demo.listEmails().some((email) => email.to === 'grace.t@example.org' && email.kind === 'Staff notification'));
 
   assert.equal((await post('/office/supporters/103/notes', { note: '' }, editor)).status, 422);
   await post('/office/supporters/103/notes', { note: 'Called Tom.' }, editor);
@@ -542,7 +537,8 @@ test('the consent register is saved, and a child needs a guardian', async () => 
   const open = (await demo.listWithdrawalRequests()).find((request) => request.status === 'open');
   await post(`/office/consent/requests/${open.id}`, { outcome: 'withdrawn', note: 'Photo removed' }, editor);
   assert.equal((await demo.listWithdrawalRequests()).find((r) => r.id === open.id).status, 'withdrawn');
-  assert.ok(demo.listEmails().some((email) => email.to === open.email && email.kind === 'Withdrawal outcome'));
+  const consentPage = await (await get('/office/consent', editor)).text();
+  assert.match(consentPage, new RegExp(`Email ${open.name.split(' ')[0]} in Gmail`), 'the reply is ready to send from the request');
 });
 
 // --------------------------------------------------------- Staff, exports

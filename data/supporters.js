@@ -4,15 +4,12 @@
  * inquiry_journey_event, with history in audit_event.
  *
  * Functions return the shapes the office views use (see describe()).
- * Emails are still only queued in memory (data/office-demo.js): nothing is
- * sent.
  */
 
 const db = require('../db/knex');
 const content = require('./content');
 const audit = require('./audit');
 const staff = require('./staff');
-const emails = require('./office-demo');
 const { PILLAR_LABELS, SUPPORT_LABELS, lookupIds } = require('./inquiries');
 const { STAGES, journey } = require('../lib/crm');
 
@@ -151,7 +148,7 @@ async function listInquiries({ status, type, assigned, followUp, q, userId } = {
 
 const validId = (id) => Number.isSafeInteger(Number(id)) && Number(id) > 0;
 
-/** One inquiry with the contact's other inquiries, notes, history and emails. */
+/** One inquiry with the contact's other inquiries, notes and history. */
 async function getInquiry(id) {
   if (!validId(id)) return null;
   const [inquiry] = await loadInquiries((query) => query.where('i.inquiry_id', Number(id)));
@@ -174,7 +171,6 @@ async function getInquiry(id) {
       body: row.note_text, createdAt: row.created_at, authorName: row.author_name || 'Unknown',
     })).sort(byNewest),
     history,
-    emails: emails.listEmails().filter((email) => email.relatedHref === `/office/messages/${inquiry.id}`),
   };
 }
 
@@ -210,17 +206,6 @@ async function updateInquiry(actorId, id, { status, assignedTo, followUpOn, foll
     const assignee = assignedTo ? await staff.getStaff(assignedTo) : null;
     await audit.log(trx, actorId, 'inquiry', row.inquiry_id, 'assigned', assignee ? `Assigned to ${assignee.name}` : 'Removed the assignment');
     changes.assigned_staff_id = assignee ? assignee.id : null;
-    if (assignee && assignee.id !== actorId) {
-      const actor = await staff.getStaff(actorId);
-      emails.queueEmail({
-        to: assignee.email,
-        subject: `Assigned to you: message from ${row.contact_name}`,
-        body: `Hello ${assignee.name},\n\n${actor?.name || 'A colleague'} assigned you a supporter message from ${row.contact_name}.\nOpen it in the office workspace: /office/messages/${row.inquiry_id}`,
-        kind: 'Staff notification',
-        relatedLabel: `Inquiry from ${row.contact_name}`,
-        relatedHref: `/office/messages/${row.inquiry_id}`,
-      });
-    }
   }
   if (followUpOn !== undefined && (followUpOn || null) !== row.follow_up_on) {
     await audit.log(trx, actorId, 'inquiry', row.inquiry_id, 'follow-up', followUpOn ? `Set a follow-up for ${followUpOn}` : 'Cleared the follow-up');
@@ -264,34 +249,6 @@ async function recordInquiryJourney(actorId, id, { stage, note, baseVersion, ...
     }
     return { inquiry: { id: row.inquiry_id } };
   });
-}
-
-/**
- * Queues (does not send) the acknowledgment and staff notifications for a
- * message from the public form.
- * TODO: Connect email sending. The acknowledgment must not repeat the
- * person's message, so the form can't send spam to someone else's address.
- */
-async function notifyNewInquiry(record) {
-  const href = `/office/messages/${record.id}`;
-  emails.queueEmail({
-    to: record.email,
-    subject: 'Thank you for contacting SR&C',
-    body: `Hello ${record.name},\n\nThank you for getting in touch with Solomon Rise & Care. A member of our team will reply within five working days.\n\nSR&C team`,
-    kind: 'Acknowledgment',
-    relatedLabel: `Inquiry from ${record.name}`,
-    relatedHref: href,
-  });
-  for (const person of await staff.reviewers()) {
-    emails.queueEmail({
-      to: person.email,
-      subject: `New supporter message: ${record.name} (${optionLabel(content.inquiryTypes, record.inquiryType)})`,
-      body: `A new message arrived from ${record.sourcePage}.\nOpen it in the office workspace: ${href}`,
-      kind: 'Staff notification',
-      relatedLabel: `Inquiry from ${record.name}`,
-      relatedHref: href,
-    });
-  }
 }
 
 // ---------------------------------------------------------------- Contacts
@@ -398,6 +355,6 @@ async function summary(userId) {
 }
 
 module.exports = {
-  STAFF_SOURCE, listInquiries, getInquiry, addNote, updateInquiry, recordInquiryJourney, notifyNewInquiry,
+  STAFF_SOURCE, listInquiries, getInquiry, addNote, updateInquiry, recordInquiryJourney,
   listContacts, getContact, createContact, updateContact, deleteContact, summary,
 };

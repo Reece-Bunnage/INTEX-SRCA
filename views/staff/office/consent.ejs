@@ -26,6 +26,13 @@
         <% if (request.details) { %><p class="item-card__note">“<%= request.details %>”</p><% } %>
         <% if (request.status !== 'open') { %>
           <p class="item-card__note muted"><%= request.handledByName %> · <%= fmt.when(request.handledAt) %><%= request.outcomeNote ? `: ${request.outcomeNote}` : '' %></p>
+          <% if (request.replyEmail && canEdit) { %>
+            <div class="btn-row mt-2">
+              <a class="btn btn-sm btn-primary" href="<%= request.replyEmail.gmail %>" target="_blank" rel="noopener"><%- include('../../partials/icon', { iconName: 'mail', size: 18 }) %> Email <%= request.name.split(' ')[0] %> in Gmail</a>
+              <a class="btn btn-sm btn-outline-primary" href="<%= request.replyEmail.mailto %>">Use your email app</a>
+            </div>
+            <details class="mt-1"><summary>Read the email first</summary><pre class="email-body"><%= request.replyEmail.text %></pre></details>
+          <% } %>
         <% } else if (canEdit) { %>
           <form method="post" action="/office/consent/requests/<%= request.id %>" class="mt-2">
             <%- include('../partials/field', { name: 'note', id: `note-${request.id}`, label: 'Note for the record and the reply', optional: true, maxlength: 500 }) %>
@@ -33,7 +40,7 @@
               <button class="btn btn-primary" name="outcome" value="withdrawn" type="submit">Withdraw it from the website</button>
               <button class="btn btn-outline-primary" name="outcome" value="declined" type="submit">Decline</button>
             </div>
-            <p class="muted mt-2 mb-0">Either choice adds a reply to the email outbox (not sent in the demo).<% if (!request.story) { %> For a site photo, also withdraw the photo below.<% } %></p>
+            <p class="muted mt-2 mb-0">Afterwards, an email to let them know is ready to send from here.<% if (!request.story) { %> For a site photo, also withdraw the photo below.<% } %></p>
           </form>
         <% } %>
       </li>

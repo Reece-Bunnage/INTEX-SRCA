@@ -28,7 +28,7 @@ process only; the load balancer redirects HTTP to HTTPS. The workflow does not
 run SQL migrations. See [deployment notes](docs/beanstalk-deployment.md) for
 configuration and operational details.
 
-The email outbox and some consent workflows remain demos; staff two-factor sign-in has not been implemented. The running
+Withdrawal requests and some consent workflows remain demos; staff two-factor sign-in has not been implemented. The running
 Beanstalk environment and load balancer can incur AWS charges.
 
 ## Getting started
@@ -65,8 +65,8 @@ is a snapshot of its tables and of what `srca_app` may do.
 | Stories and consent | `story`, `story_revision`, `consent_record` | `data/stories.js` |
 | Mobile records and private photos (migration 008) | `field_entry`, `entry_media` | `data/work-records.js` |
 
-**Still in server memory** (lost on restart): the email outbox (nothing is
-sent), withdrawal requests, site photo withdrawals and university project
+**Still in server memory** (lost on restart): withdrawal requests, site
+photo withdrawals and university project
 applications (`data/office-demo.js`, `data/university-projects.js`). Mobile
 work records and photos use PostgreSQL and start empty.
 
@@ -150,7 +150,7 @@ server. Two-factor sign-in is not built yet.
 
 The mobile app uses real staff accounts and PostgreSQL work records. Demo controls and fictional form suggestions have been removed. Suggestions come only from the signed-in worker?s saved records.
 
-Publishing a story puts its published version on its Our Work page, and the page checks the linked consent on every visit, so withdrawing consent takes the story down at once. Email appears in an outbox and is never sent. Unconfirmed support contact details remain placeholders.
+Publishing a story puts its published version on its Our Work page, and the page checks the linked consent on every visit, so withdrawing consent takes the story down at once. The site never sends email: on a message's page, **Email … in Gmail** and **Use your email app** open a reply that's already written for that person (`data/email-templates.js`) and signed by the staff member, who checks it, sends it, then presses **I replied**. Handled withdrawal requests on Photo permission have the same buttons. Unconfirmed support contact details remain placeholders.
 
 Field records, office reviews, conflicts, and private JPEG evidence are saved in PostgreSQL after migration `008_field_work_storage.sql`. Phone drafts and photos still use IndexedDB and wait for a connection. The installable `/work` app opens offline after an online visit and sends while it is open. Old sync URLs remain compatible with installed apps; records previously acknowledged by the temporary server are resent from the phone if missing from PostgreSQL. Photos are served only to staff with evidence permission. See [docs/field-app.md](docs/field-app.md) for setup and testing.
 
@@ -296,7 +296,7 @@ test/                      node:test suite; helpers/db.js builds the test databa
 
 ## Next steps
 
-1. **PostgreSQL, the rest.** The email outbox and sending, withdrawal requests, the photo register, projects, businesses and approved results still need integration. The proposal in `docs/database/README.md` covers them.
+1. **PostgreSQL, the rest.** Withdrawal requests, the photo register, projects, businesses and approved results still need integration. The proposal in `docs/database/README.md` covers them.
 2. **Admin site:** inquiry CRM, field-entry review, project-application scoring against a rubric, milestone funding and progress reports, and draft/publish content editing.
 3. **Mobile field-officer app** (offline save → sync → review) feeding the approved entries.
 4. Confirmed details from SRCA: contacts, leadership, legal registration, partners, financial statements, real business profiles and project photos.

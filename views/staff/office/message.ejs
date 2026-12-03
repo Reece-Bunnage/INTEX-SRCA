@@ -10,11 +10,8 @@
   // Use a person's first name; use an organization's full name.
   const firstName = c.organization && c.organization === c.name ? c.name : c.name.split(/\s+/)[0];
   const replied = inquiry.status !== 'New';
-  const mailto = c.email ? `mailto:${c.email}?subject=${encodeURIComponent('Your message to SR&C')}&body=${encodeURIComponent(`Hello ${firstName},
-
-Thank you for contacting Solomon Rise & Care.
-
-`)}` : '';
+  // replyEmail comes from the route: the email to send, already written and
+  // signed by whoever is signed in (a thank-you first, a short follow-up after).
   const interests = [
     inquiry.pillarLabels.length && ['Interested in', inquiry.pillarLabels.join(', ')],
     inquiry.supportType && inquiry.supportType !== 'not-sure' && ['How they want to help', inquiry.supportTypeLabel],
@@ -52,9 +49,9 @@ Thank you for contacting Solomon Rise & Care.
           <li>
             <span class="msg-steps__num" aria-hidden="true">1</span>
             <div>
-              <p class="msg-steps__text">Email or call <%= firstName %> from your own email or phone.</p>
+              <p class="msg-steps__text">Email or call <%= firstName %> from your own email or phone. The email is already written for you.</p>
               <div class="msg-reply__ways">
-                <% if (c.email) { %><a class="msg-way" href="<%= mailto %>"><%- include('../../partials/icon', { iconName: 'mail', size: 24 }) %> Email <%= firstName %></a><% } %>
+                <% if (replyEmail) { %><a class="msg-way" href="<%= replyEmail.gmail %>" target="_blank" rel="noopener"><%- include('../../partials/icon', { iconName: 'mail', size: 24 }) %> Email <%= firstName %> in Gmail</a><a class="msg-way" href="<%= replyEmail.mailto %>"><%- include('../../partials/icon', { iconName: 'mail', size: 24 }) %> Use your email app</a><% } %>
                 <% if (c.phone) { %><a class="msg-way" href="tel:<%= c.phone.replace(/[^\d+]/g, '') %>"><%- include('../../partials/icon', { iconName: 'phone', size: 24 }) %> Call <%= firstName %></a><% } %>
               </div>
               <% if (c.email) { %>
@@ -64,6 +61,9 @@ Thank you for contacting Solomon Rise & Care.
                 <p class="visually-hidden" id="copy-status" role="status"></p>
               <% } %>
               <% if (c.phone) { %><p class="msg-reply__address"><%= c.phone %></p><% } %>
+              <% if (replyEmail) { %>
+                <details class="msg-email-preview"><summary>Read the email first</summary><pre class="email-body"><%= replyEmail.text %></pre><p class="muted mb-0">It opens like this, signed by you. Change anything you like before you send it.</p></details>
+              <% } %>
             </div>
           </li>
           <li>
@@ -82,7 +82,7 @@ Thank you for contacting Solomon Rise & Care.
         <p class="msg-reply__done"><%- include('../../partials/icon', { iconName: 'checkCircle', size: 22 }) %> Status: <strong><%= inquiry.status %></strong><% if (inquiry.assignee) { %> · looked after by <%= inquiry.assignee.name %><% } %></p>
         <p class="msg-steps__text">Need to send another reply?</p>
         <div class="msg-reply__ways msg-reply__ways--small">
-          <% if (c.email) { %><a class="msg-way" href="<%= mailto %>"><%- include('../../partials/icon', { iconName: 'mail', size: 22 }) %> Email <%= firstName %></a><% } %>
+          <% if (replyEmail) { %><a class="msg-way" href="<%= replyEmail.gmail %>" target="_blank" rel="noopener"><%- include('../../partials/icon', { iconName: 'mail', size: 22 }) %> Email <%= firstName %> in Gmail</a><a class="msg-way" href="<%= replyEmail.mailto %>"><%- include('../../partials/icon', { iconName: 'mail', size: 22 }) %> Use your email app</a><% } %>
           <% if (c.phone) { %><a class="msg-way" href="tel:<%= c.phone.replace(/[^\d+]/g, '') %>"><%- include('../../partials/icon', { iconName: 'phone', size: 22 }) %> Call <%= firstName %></a><% } %>
         </div>
       <% } %>
@@ -155,10 +155,6 @@ Thank you for contacting Solomon Rise & Care.
     <% if (inquiry.history.length) { %>
       <ul class="timeline"><% inquiry.history.forEach((entry) => { %><li><%= entry.authorName %>: <%= entry.summary %><time datetime="<%= entry.createdAt %>"><%= fmt.when(entry.createdAt) %></time></li><% }) %></ul>
     <% } else { %><p class="muted">Nothing has changed yet.</p><% } %>
-    <% if (inquiry.emails.length) { %>
-      <h3>Emails</h3>
-      <ul class="timeline"><% inquiry.emails.forEach((email) => { %><li><%= email.kind %> to <%= email.to %>: “<%= email.subject %>” <strong>(not sent yet)</strong><time datetime="<%= email.createdAt %>"><%= fmt.when(email.createdAt) %></time></li><% }) %></ul>
-    <% } %>
   </section>
 
   <% if (canDelete) { %>

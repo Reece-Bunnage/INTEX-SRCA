@@ -4,7 +4,6 @@
 const express = require('express');
 const content = require('../data/content');
 const inquiries = require('../data/inquiries');
-const supporters = require('../data/supporters');
 const projectBoard = require('../data/university-projects');
 const countries = require('../data/countries');
 const { LIMITS, validateInquiry, toInquiryRecord } = require('../lib/validation');
@@ -17,15 +16,10 @@ const hasErrors = (errors) => Object.keys(errors).length > 0;
 const isLegacyAudience = (slug) => ['donors', 'businesses'].includes(slug);
 
 /**
- * Stores an inquiry (the office reads it from the database), then queues an
- * acknowledgment and staff notifications in the office's email outbox.
- * TODO: Connect email sending; nothing is sent yet.
+ * Stores an inquiry. It appears in the office's Messages, where staff reply
+ * with an email that's already written for them (data/email-templates.js).
  */
-async function saveInquiry(record) {
-  const saved = await inquiries.createInquiry(record);
-  await supporters.notifyNewInquiry(saved);
-  return saved;
-}
+const saveInquiry = (record) => inquiries.createInquiry(record);
 
 /** An empty form, with the inquiry type and support type filled in where known. */
 function defaultInquiryValues({ inquiryType = '', supportType = '' } = {}) {

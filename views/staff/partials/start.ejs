@@ -9,7 +9,6 @@
     { href: '/office/stories', label: 'Stories', icon: 'book', permission: 'content.view' },
     { href: '/office/website', label: 'Website', icon: 'globe', permission: 'content.view' },
     { href: '/office/consent', label: 'Photo permission', icon: 'shield', permission: 'consent.view' },
-    { href: '/office/emails', label: 'Emails', icon: 'mail', permission: 'emails.view' },
     { href: '/office/staff', label: 'Staff', icon: 'user', permission: 'staff.manage' },
     { href: '/office/exports', label: 'Download lists', icon: 'download', permission: 'exports.csv' },
     { href: '/work', label: 'My work', icon: 'phone', permission: 'work.use' },
@@ -106,7 +105,7 @@
         <a class="back-link" href="/office"><%- include('../../partials/icon', { iconName: 'back', size: 22 }) %> Back to office</a>
       <% } %>
       <% if (mode === 'office') { %>
-        <p class="office-demo-note">The email outbox and withdrawal requests are still demo data kept in memory. Nothing is emailed.</p>
+        <p class="office-demo-note">Withdrawal requests are still demo data kept in memory.</p>
       <% } %>
       <% if (locals.flash) { %>
         <div class="flash flash--<%= flash.tone || 'success' %>" role="status">

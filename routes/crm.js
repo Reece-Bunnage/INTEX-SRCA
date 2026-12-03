@@ -4,7 +4,6 @@ const staff = require('../data/staff');
 const content = require('../data/content');
 const { loadStaff, requireStaff } = require('../lib/staff-session');
 const { flashFromQuery } = require('../lib/staff-flash');
-const { can } = require('../lib/permissions');
 const { STAGES, journey, contactRows, profile } = require('../lib/crm');
 
 const router = express.Router();
@@ -41,7 +40,7 @@ router.get('/office/contacts', requireStaff('supporters.view'), async (req, res)
 
 async function renderProfile(req, res, data, extra = {}) {
   const tab = req.query.tab === 'inquiries' ? 'inquiries' : 'activity';
-  const activity = ['all', 'inquiry', 'note', 'update', 'email'].includes(req.query.activity) ? req.query.activity : 'all';
+  const activity = ['all', 'inquiry', 'note', 'update'].includes(req.query.activity) ? req.query.activity : 'all';
   res.status(extra.status || 200).render('staff/office/crm-contact', {
     staffMode: 'office', pageTitle: data.contact.name, ...data,
     tab, activity, when, day, staff: await staff.reviewers(), errors: {},
@@ -53,7 +52,7 @@ async function renderProfile(req, res, data, extra = {}) {
   });
 }
 
-const loadProfile = (req, selectedId) => profile(supporters, req.params.id, selectedId, can(req.staffUser, 'emails.view'));
+const loadProfile = (req, selectedId) => profile(supporters, req.params.id, selectedId);
 router.get('/office/contacts/:id', requireStaff('supporters.view'), async (req, res, next) => {
   const data = await loadProfile(req, req.query.inquiry);
   if (!data) return next();

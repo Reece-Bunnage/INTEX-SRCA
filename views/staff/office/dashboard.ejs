@@ -6,7 +6,6 @@
   const tiles = [
     { href: '/office/checks', label: 'Check reports', text: 'Look over reports sent in by field workers.', icon: 'review', permission: 'records.view', count: summary.toCheck, countLabel: 'waiting' },
     { href: '/office/messages', label: 'Messages', text: 'Read and answer people who wrote to us.', icon: 'people', permission: 'supporters.view', count: summary.newInquiries, countLabel: 'new' },
-    { href: '/office/emails', label: 'Emails', text: 'See the emails the website sends out.', icon: 'mail', permission: 'emails.view' },
     { href: '/office/stories', label: 'Stories', text: 'Write stories and share them on the website.', icon: 'book', permission: 'content.view', count: summary.unpublishedChanges, countLabel: 'not published' },
     { href: '/office/website', label: 'Website', text: 'Change the words and photos on the website.', icon: 'globe', permission: 'content.view' },
     { href: '/office/consent', label: 'Photo permission', text: 'See who said yes to photos, or take one down.', icon: 'shield', permission: 'consent.view', count: summary.openWithdrawals, countLabel: summary.openWithdrawals === 1 ? 'request' : 'requests' },

@@ -1,9 +1,10 @@
-// Office workspace: checking field reports, supporters (CRM), stories,
-// consent, email outbox, staff accounts and CSV exports.
+// Office workspace: checking field reports, messages (CRM), stories,
+// consent, staff accounts and CSV exports.
 //
-// Staff accounts, forms and contacts, stories and consent are in PostgreSQL.
-// Field records and private photos are in PostgreSQL too. Only the email
-// outbox and withdrawal requests remain in memory (data/office-demo.js).
+// Staff accounts, messages and contacts, stories, consent, field records and
+// private photos are in PostgreSQL. Only withdrawal requests remain in memory
+// (data/office-demo.js). The site doesn't send email: staff send replies that
+// are written for them (data/email-templates.js).
 // Every route checks the signed-in user's role with requireStaff(permission).
 
 const express = require('express');
@@ -11,6 +12,7 @@ const content = require('../data/content');
 const demo = require('../data/office-demo');
 const records = require('../data/work-records');
 const supporters = require('../data/supporters');
+const emailTemplates = require('../data/email-templates');
 const stories = require('../data/stories');
 const staff = require('../data/staff');
 const mock = require('../data/work-options');
@@ -275,8 +277,18 @@ router.get('/office/messages', requireStaff('supporters.view'), async (req, res)
   });
 });
 
+/** The email to send this person, written and signed by the signed-in staff member. */
+function replyEmailFor(inquiry, staffName) {
+  const contact = inquiry.contact;
+  if (!contact.email) return null;
+  const person = { ...inquiry, name: contact.name, organization: contact.organization };
+  const { subject, body } = inquiry.status === 'New' ? emailTemplates.thankYou(person) : emailTemplates.followUp(person);
+  return emailTemplates.composeLinks({ to: contact.email, subject, body }, staffName);
+}
+
 async function renderMessage(req, res, inquiry, extra = {}) {
   page(res, 'message', {
+    replyEmail: replyEmailFor(inquiry, req.staffUser.name),
     pageTitle: inquiry.contact.name,
     pageScripts: ['/js/copy-email.js'],
     inquiry,
@@ -540,7 +552,11 @@ async function renderConsent(req, res, extra = {}) {
   page(res, 'consent', {
     pageTitle: 'Consent',
     consents: await stories.listConsents(),
-    requests: await demo.listWithdrawalRequests(),
+    // A handled request comes with the reply to send, written and signed.
+    requests: (await demo.listWithdrawalRequests()).map((request) => ({
+      ...request,
+      replyEmail: request.status === 'open' || !request.email ? null : emailTemplates.composeLinks({ to: request.email, ...emailTemplates.withdrawalOutcome(request) }, req.staffUser.name),
+    })),
     sitePhotos: demo.listSitePhotos(),
     methods: METHODS,
     canEdit: can(req.staffUser, 'consent.edit'),
@@ -591,13 +607,6 @@ router.post('/office/consent/photos/:key/withdraw', requireStaff('consent.edit')
   if (!demo.listSitePhotos().some((photo) => photo.key === req.params.key)) return next();
   demo.withdrawSitePhoto(req.staffUser.id, req.params.key, text(req.body.reason, 300));
   done(res, '/office/consent#site-photos', 'photo-withdrawn');
-});
-
-// ---------------------------------------------------------------- Emails
-
-router.get('/office/emails', requireStaff('emails.view'), (req, res) => {
-  // TODO: Connect email acknowledgments and staff notifications; show real delivery status.
-  page(res, 'emails', { pageTitle: 'Emails', emails: demo.listEmails() });
 });
 
 // ----------------------------------------------------------------- Staff
