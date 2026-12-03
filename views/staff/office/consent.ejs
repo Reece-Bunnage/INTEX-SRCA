@@ -28,9 +28,9 @@
           <p class="item-card__note muted"><%= request.handledByName %> · <%= fmt.when(request.handledAt) %><%= request.outcomeNote ? `: ${request.outcomeNote}` : '' %></p>
           <% if (request.replyEmail && canEdit) { %>
             <div class="btn-row mt-2">
-              <a class="btn btn-sm btn-primary" href="<%= request.replyEmail.gmail %>" target="_blank" rel="noopener"><%- include('../../partials/icon', { iconName: 'mail', size: 18 }) %> Email <%= request.name.split(' ')[0] %> in Gmail</a>
-              <a class="btn btn-sm btn-outline-primary" href="<%= request.replyEmail.mailto %>">Use your email app</a>
+              <a class="btn btn-sm btn-primary" href="<%= request.replyEmail.gmail %>" target="_blank" rel="noopener"><%- include('../../partials/icon', { iconName: 'mail', size: 18 }) %> Email <%= request.name.split(' ')[0] %></a>
             </div>
+            <p class="msg-reply__alt">Don’t use Gmail? <a href="<%= request.replyEmail.mailto %>">Open it in your email app</a> instead.</p>
             <details class="mt-1"><summary>Read the email first</summary><pre class="email-body"><%= request.replyEmail.text %></pre></details>
           <% } %>
         <% } else if (canEdit) { %>

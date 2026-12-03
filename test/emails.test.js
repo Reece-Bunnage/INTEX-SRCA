@@ -48,8 +48,8 @@ const gmailLink = (html) => new URL(decode(html).match(/href="(https:\/\/mail\.g
 test('a new message opens a thank-you written for that person, signed by whoever replies', async () => {
   const id = await submit();
   const page = await (await get(`/office/messages/${id}`, 'editor')).text();
-  assert.match(page, /Email Alex in Gmail/);
-  assert.match(page, /Use your email app/);
+  assert.match(page, />\s*Email Alex<\/a>/, 'one Email button, which opens Gmail');
+  assert.match(page, /Don’t use Gmail\? <a href="mailto:/, 'the email app is a small link under it');
   assert.match(page, /Read the email first/);
 
   const gmail = gmailLink(page);
@@ -102,7 +102,7 @@ test('the thank-you fits what the person offered', () => {
 test('a handled withdrawal request has its reply ready to send', async () => {
   const [open] = (await demo.listWithdrawalRequests()).filter((request) => request.status === 'open');
   let page = await (await get('/office/consent', 'editor')).text();
-  assert.doesNotMatch(page, new RegExp(`Email ${open.name.split(' ')[0]} in Gmail`), 'not before it’s handled');
+  assert.doesNotMatch(page, new RegExp(`Email ${open.name.split(' ')[0]}</a>`), 'not before it’s handled');
   await post(`/office/consent/requests/${open.id}`, { outcome: 'withdrawn', note: '' }, 'editor');
   page = await (await get('/office/consent', 'editor')).text();
   const gmail = [...decode(page).matchAll(/href="(https:\/\/mail\.google\.com\/mail\/\?[^"]+)"/g)].map((m) => new URL(m[1]))

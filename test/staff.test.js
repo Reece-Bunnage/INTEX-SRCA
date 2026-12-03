@@ -538,7 +538,7 @@ test('the consent register is saved, and a child needs a guardian', async () => 
   await post(`/office/consent/requests/${open.id}`, { outcome: 'withdrawn', note: 'Photo removed' }, editor);
   assert.equal((await demo.listWithdrawalRequests()).find((r) => r.id === open.id).status, 'withdrawn');
   const consentPage = await (await get('/office/consent', editor)).text();
-  assert.match(consentPage, new RegExp(`Email ${open.name.split(' ')[0]} in Gmail`), 'the reply is ready to send from the request');
+  assert.match(consentPage, new RegExp(`Email ${open.name.split(' ')[0]}</a>`), 'the reply is ready to send from the request');
 });
 
 // --------------------------------------------------------- Staff, exports
