@@ -536,7 +536,16 @@ router.post('/office/stories/:id/restore/:versionNo', requireStaff('content.edit
 router.post('/office/stories/:id/consent', requireStaff('consent.edit'), async (req, res, next) => {
   const story = await stories.getStory(req.params.id);
   if (!story) return next();
-  const { values, errors } = consentFields(req.body);
+  // The short form on a story asks only who, under 18 (and the guardian), and
+  // what we can use. Permission comes from the person, or a child's guardian.
+  const isChild = req.body.subjectIsChild === 'yes';
+  const { values, errors } = consentFields({
+    ...req.body,
+    givenBy: text(req.body.givenBy, 120) || (isChild ? text(req.body.guardianName, 120) : text(req.body.subjectName, 120)) || '',
+    method: req.body.method || 'Signed form',
+    givenOn: text(req.body.givenOn, 10) || new Date().toISOString().slice(0, 10),
+  });
+  if (isChild && !text(req.body.guardianName, 120)) delete errors.givenBy; // the guardian message already explains it
   if (hasErrors(errors)) {
     return page(res, 'story', { status: 422, pageTitle: story.latest.title, story, ...(await storyFormData()), values: story.latest,
       consentValues: values, consentErrors: errors, openConsent: true });

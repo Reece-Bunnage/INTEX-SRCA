@@ -3,23 +3,41 @@
 <div class="page-head">
   <div>
     <h1>Stories</h1>
-    <p class="muted">Success stories for the Our Work pages. Every save is kept as a version. Publishing checks consent first.</p>
+    <p class="muted">Success stories for the Our Work pages. Open one to edit it, add permission or a photo, and put it on the website.</p>
   </div>
   <% if (can('content.edit')) { %><a class="btn btn-primary" href="/office/stories/new"><%- include('../../partials/icon', { iconName: 'plus', size: 22 }) %> New story</a><% } %>
 </div>
 
-<ul class="card-list">
-  <% stories.forEach((story) => { %>
-    <li class="item-card<%= story.status.tone === 'danger' ? ' item-card--attention' : '' %>">
-      <a class="item-card__link" href="/office/stories/<%= story.id %>"><%= story.latest.title %></a>
-      <div class="item-card__meta">
-        <%- include('../partials/status', { tone: story.status.tone, label: story.status.label }) %>
-        <span><%= story.pillarLabel %></span>
-        <span>Version <%= story.latest.versionNo %> · <%= story.latest.authorName || '' %> <%= fmt.day(story.latest.createdAt) %></span>
-        <% if (story.consent) { %><span><%- include('../../partials/icon', { iconName: 'shield', size: 18 }) %> Consent: <%= story.consent.subjectName %></span><% } else { %><span>Anonymous</span><% } %>
-      </div>
-    </li>
-  <% }) %>
-</ul>
+<%
+  // Same look as the Messages inbox: one spaced card per story, with a thin
+  // coloured bar on the left showing where it is (on the website, draft…).
+  const bar = (story) => story.status.tone === 'danger' || story.publishProblem ? 'problem'
+    : story.status.tone === 'success' ? 'live' : story.status.tone === 'warning' ? 'changes' : 'draft';
+  const firstLine = (body) => { const line = String(body || '').split(/\n/)[0].trim(); return line.length > 120 ? `${line.slice(0, 117)}…` : line; };
+%>
+<% if (stories.length) { %>
+  <ul class="msg-list">
+    <% stories.forEach((story) => { %>
+      <li>
+        <a class="msg-card story-card story-card--<%= bar(story) %>" href="/office/stories/<%= story.id %>">
+          <span class="msg-card__top">
+            <strong class="msg-card__name"><%= story.latest.title %></strong>
+            <span class="msg-card__when"><%= fmt.day(story.latest.createdAt) %></span>
+          </span>
+          <span class="msg-card__type"><%= story.pillarLabel %><% if (story.latest.personLabel) { %> · <%= story.latest.personLabel %><% } %></span>
+          <span class="msg-card__text"><%= firstLine(story.latest.body) %></span>
+          <span class="msg-card__tags">
+            <span class="msg-tag story-tag--<%= { success: 'live', warning: 'changes', danger: 'problem' }[story.status.tone] || 'draft' %>"><%= story.status.label %></span>
+            <% if (story.publishProblem) { %><span class="msg-tag msg-tag--late"><%- include('../../partials/icon', { iconName: 'lock', size: 16 }) %> Can’t publish yet</span><% } %>
+            <% if (story.latest.photo) { %><span class="msg-card__who"><%- include('../../partials/icon', { iconName: 'image', size: 16 }) %> Has a photo</span><% } %>
+            <span class="msg-card__who"><%- include('../../partials/icon', { iconName: 'shield', size: 16 }) %> <%= story.consent ? `Permission: ${story.consent.subjectName}` : 'No permission linked' %></span>
+          </span>
+        </a>
+      </li>
+    <% }) %>
+  </ul>
+<% } else { %>
+  <div class="msg-empty"><%- include('../../partials/icon', { iconName: 'book', size: 36 }) %><p>No stories yet.</p></div>
+<% } %>
 
 <%- include('../partials/end') %>

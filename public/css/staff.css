@@ -902,3 +902,32 @@ a.check-nav__arrow:hover, a.check-nav__arrow:focus-visible { background: var(--s
 .story-photo__preview { width: 100%; max-height: 320px; object-fit: cover; border-radius: 12px; margin-bottom: 1rem; }
 .story-consent-form > summary { list-style: none; cursor: pointer; }
 .story-consent-form > summary::-webkit-details-marker { display: none; }
+
+/* Stories list: message-style cards; the left bar shows where each story is. */
+.story-card--live { border-left-color: var(--srca-forest); }
+.story-card--changes { border-left-color: #c9932e; }
+.story-card--problem { border-left-color: #c25b3f; }
+.story-card--draft { border-left-color: #9aa59c; }
+.story-tag--live { background: var(--staff-ok-bg); color: var(--staff-ok); }
+.story-tag--changes { background: var(--staff-warn-bg); color: var(--staff-warn); }
+.story-tag--problem { background: #fbeee6; color: #8f3a24; }
+.story-tag--draft { background: var(--staff-neutral-bg); color: var(--staff-neutral); }
+.msg-card__who .icon { vertical-align: -3px; }
+
+/* Short permission form on a story: guardian only shows for a child. */
+.story-consent__guardian { display: none; }
+form:has(#sc-child-yes:checked) .story-consent__guardian,
+.story-consent__guardian:has(.field--error) { display: block; }
+.story-consent__more { margin: 0.25rem 0 1rem; }
+.story-consent__more > summary { min-height: 44px; display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 600; color: var(--srca-forest); list-style: none; }
+.story-consent__more > summary::-webkit-details-marker { display: none; }
+.story-consent__more > summary::before { content: '+'; display: inline-grid; place-items: center; width: 24px; height: 24px; border: 2px solid currentColor; border-radius: 50%; line-height: 1; }
+.story-consent__more[open] > summary::before { content: '\2212'; }
+
+/* Stories list cards: a little thinner than message cards. */
+.story-card { gap: 0.1rem; padding: 0.6rem 0.9rem; }
+.story-card .msg-card__name { font-size: 1.02rem; }
+.story-card .msg-card__text { font-size: 0.95rem; color: var(--srca-muted); }
+.story-card .msg-card__tags { margin-top: 0.15rem; }
+.story-card .msg-tag { padding: 0 0.5rem; font-size: 0.82rem; }
+.story-card .msg-card__who { font-size: 0.85rem; }
