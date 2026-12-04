@@ -265,6 +265,33 @@ img {
 
 /* ---- Header & menu ------------------------------------------------------ */
 
+/* Get Involved floats like a little buoy when invited; never loops at rest. */
+@media (prefers-reduced-motion: no-preference) {
+  .btn[href="/get-involved"] {
+    transition: transform 220ms ease-out, box-shadow 220ms ease-out,
+      color 150ms ease-in-out, background-color 150ms ease-in-out,
+      border-color 150ms ease-in-out;
+  }
+
+  .btn[href="/get-involved"]:focus-visible {
+    transform: translateY(-2px) rotate(-0.6deg);
+    box-shadow: 0 6px 14px rgb(22 59 35 / 0.14);
+  }
+
+  @media (hover: hover) {
+    .btn[href="/get-involved"]:hover {
+      transform: translateY(-2px) rotate(-0.6deg);
+      box-shadow: 0 6px 14px rgb(22 59 35 / 0.14);
+    }
+  }
+
+  .btn[href="/get-involved"]:active {
+    transform: translateY(0) rotate(0);
+    box-shadow: 0 1px 3px rgb(22 59 35 / 0.12);
+    transition-duration: 80ms;
+  }
+}
+
 .site-header {
   position: sticky;
   top: 0;
