@@ -3038,7 +3038,7 @@ section[aria-labelledby="areas-title"] { padding-top: 1.5rem; }
 .islands__box--2 { border-top-color: var(--flag-green); }
 .islands__box--3 { border-top-color: var(--flag-yellow); }
 .islands__box--4 { border-top-color: var(--srca-accent); }
-.islands__box h3 { margin: 0 0 0.4rem; font-family: var(--srca-font-heading); font-size: 1.5rem; }
+.islands__box h2 { margin: 0 0 0.4rem; font-family: var(--srca-font-heading); font-size: 1.5rem; }
 .islands__box p { margin: 0; }
 
 .islands__closing {

@@ -311,6 +311,11 @@ legend { font-size: 1.125rem; font-weight: 600; margin-bottom: 0.4rem; }
 .work-nav ul { list-style: none; margin: 0 auto; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); max-width: 640px; }
 .work-nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; min-height: 68px; color: var(--srca-muted); text-decoration: none; font-weight: 600; font-size: 1rem; }
 .work-nav a[aria-current='page'] { color: var(--srca-forest); box-shadow: inset 0 4px 0 var(--srca-forest); background: var(--srca-sage); }
+/* When Tab moves to a field near the bottom of the screen, scroll it clear of
+   the fixed nav (and the sticky Back/Next bar) so it isn't hidden (WCAG 2.4.11).
+   This changes only where the page scrolls to, not the layout. */
+:root:has(.work-nav) { scroll-padding-bottom: 5.5rem; }
+:root:has(.step-actions) { scroll-padding-bottom: 11rem; }
 
 .connection { margin: 0 0 1rem; }
 /* "Ready to use without internet" line on the field work home page. */

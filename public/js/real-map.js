@@ -105,13 +105,15 @@ export function enhanceMap(root, places, onSelect) {
           html: iconContent, iconSize: [44, 44], iconAnchor: [22, 22],
         }),
         title: multiple ? `${cluster.places.length} nearby locations. Choose a project or business.` : first.name,
-        alt: multiple ? `${cluster.places.length} nearby locations` : `${first.kind === 'business' ? 'Business' : 'Project'} ${first.number}: ${first.name}. Approximate area.`,
+        // The accessible name includes the visible text ("4 places"), so
+        // voice-control users can say what they see (WCAG 2.5.3).
+        alt: multiple ? `${cluster.places.length} places nearby` : `${first.kind === 'business' ? 'Business' : 'Project'} ${first.number}: ${first.name}. Approximate area.`,
         keyboard: true, riseOnHover: true,
       }).addTo(group);
       const markerElement = marker.getElement();
       markerElement?.setAttribute('aria-label', marker.options.alt);
       rendered.push({ element: markerElement, places: cluster.places });
-      marker.on('click', () => {
+      const choose = () => {
         if (!multiple) { onSelect(first.slug); return; }
         const choices = document.createElement('div');
         choices.className = 'real-map-choices';
@@ -125,8 +127,24 @@ export function enhanceMap(root, places, onSelect) {
           button.addEventListener('click', () => { map?.closePopup(); onSelect(place.slug); canvas.focus(); });
           choices.append(button);
         }
+        // Escape closes the list and returns focus to the marker that opened it.
+        choices.addEventListener('keydown', (event) => {
+          if (event.key !== 'Escape') return;
+          event.stopPropagation();
+          map?.closePopup();
+          markerElement?.focus();
+        });
         L.popup().setLatLng(marker.getLatLng()).setContent(choices).openOn(map);
         choices.querySelector('button')?.focus();
+      };
+      marker.on('click', choose);
+      // Markers are buttons, so Enter and Space work as a click does.
+      // (Handled here: Leaflet's own Enter handling didn't open the list.)
+      markerElement?.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        event.stopPropagation();
+        choose();
       });
     }
   }

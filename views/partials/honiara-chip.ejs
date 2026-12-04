@@ -4,7 +4,7 @@
     °F with a small animated icon. If the weather can't be reached, only the
     day and time show. %>
 <% const w = honiara.weather; const kind = w ? w.kind : null; %>
-<div class="honiara-chip" aria-label="Right now in Honiara, Solomon Islands">
+<div class="honiara-chip" role="group" aria-label="Right now in Honiara, Solomon Islands">
   <div class="honiara-chip__inner">
     <span class="honiara-chip__icon honiara-chip__icon--<%= kind || 'sun' %>" aria-hidden="true">
       <svg viewBox="0 0 40 32" width="30" height="24">

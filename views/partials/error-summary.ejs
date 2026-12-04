@@ -5,7 +5,7 @@
   const anchorFor = (field) => (locals.errorAnchors && errorAnchors[field]) || `#f-${field}`;
 %>
 <% if (errorEntries.length) { %>
-  <div class="error-summary" id="error-summary" tabindex="-1" aria-label="Form errors">
+  <div class="error-summary" id="error-summary" tabindex="-1" role="group" aria-label="Form errors">
     <ul>
       <% errorEntries.forEach(([field, message]) => { %>
         <li><a href="<%= anchorFor(field) %>"><%= message %></a></li>
