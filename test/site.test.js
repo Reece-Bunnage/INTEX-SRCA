@@ -178,7 +178,7 @@ test('photo slots show their photo, or a labelled placeholder when empty', async
 
 test('About and Accountability use SRCA’s own documents', async () => {
   const about = await html('/about');
-  for (const text of ['Corey and Janis Lindley', 'CT 134 of 2026', 'Rising Together, Caring Forever',
+  for (const text of ['Corey and Janis Lindley', 'Our values', 'Three pillars of support',
     'Faith in action', 'The Church of Jesus Christ of Latter-day Saints', 'founders-wash-station', 'office-team']) {
     assert.ok(about.includes(text), `About shows: ${text}`);
   }
@@ -529,11 +529,11 @@ test('photo consent is stated once in the footer, not under each photo', async (
   }
 });
 
-test('Contact links to the inquiry form, and About credits Orchard Charities', async () => {
+test('Contact links to the inquiry form, and Accountability credits Orchard Charities', async () => {
   const contact = await html('/contact');
   assert.ok(contact.includes('href="/get-involved#inquiry"'), 'Send a message link');
-  const about = await html('/about');
-  assert.ok(about.includes('Orchard Charities, its main funder to date'));
+  const accountability = await html('/accountability');
+  assert.ok(accountability.includes('Funded mainly by Orchard Charities'));
 });
 
 test('About describes the same three pillars as the rest of the site', async () => {

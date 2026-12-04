@@ -90,6 +90,14 @@ function baseline(key) {
     defaults.foundersPhoto = slots['about-founders'].photo;
   }
   if (definition(key).pillarSlug) defaults.headerPhoto = slots[`our-work-${key}`].photo;
+  // Missing or unavailable library photos render as placeholders. Import that
+  // same state into editable baseline sections instead of an unsavable choice.
+  for (const section of defaults.sections || []) {
+    const schema = require('./site-sections').types[section.type];
+    for (const [field] of schema?.photoFields || []) {
+      if (section.content[field] && !getPhoto(section.content[field])) section.content[field] = '';
+    }
+  }
   return defaults;
 }
 
