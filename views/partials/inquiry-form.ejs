@@ -2,8 +2,8 @@
   // Shared inquiry form used on Get Involved, audience paths, and Contact.
   const path = locals.audiencePath || null;
   const showWhen = (field, ...allowed) => (allowed.includes(values[field]) ? '' : ' hidden disabled');
-  // Organization and role are required for foundations and businesses (lib/validation.js).
-  const forOrganization = ['funder', 'business'].includes(values.inquiryType);
+  // These audience types represent organizations rather than individuals.
+  const forOrganization = ['funder', 'business', 'university'].includes(values.inquiryType);
   const describe = (field, hintId) => {
     const ids = [hintId, errors[field] && `f-${field}-error`].filter(Boolean).join(' ');
     return (ids ? ` aria-describedby="${ids}"` : '') + (errors[field] ? ' aria-invalid="true"' : '');
@@ -42,7 +42,7 @@
     <%- errorText('supportType') %>
   </div>
 
-  <fieldset class="conditional" data-show-when="inquiryType:donor,funder"<%= showWhen('inquiryType', 'donor', 'funder') %>>
+  <fieldset class="conditional" data-show-when="supportType:financial;inquiryType:donor,funder"<%= values.supportType === 'financial' && ['donor', 'funder'].includes(values.inquiryType) ? '' : ' hidden disabled' %>>
     <legend class="visually-hidden">Giving details</legend>
     <label class="form-label" for="f-givingRange">Estimated giving range (USD)</label>
     <p class="form-hint" id="f-givingRange-hint">This helps our team suggest options. Not sure? Choose “Prefer to discuss”. No payment is taken here.</p>
@@ -101,8 +101,15 @@
     <div class="col-md-6"><%- include('text-field', { field: 'email', label: 'Email', type: 'email', autocomplete: 'email', required: true }) %></div>
     <div class="col-md-6"><%- include('text-field', { field: 'phone', label: 'Phone', type: 'tel', autocomplete: 'tel', optional: true }) %></div>
     <div class="col-md-6"></div>
-    <div class="col-md-6"><%- include('text-field', { field: 'organization', label: 'Organization', autocomplete: 'organization', required: forOrganization, requiredWhen: 'inquiryType:funder,business', hint: 'Required for foundations and businesses. Leave blank if you’re contacting us as an individual.' }) %></div>
-    <div class="col-md-6"><%- include('text-field', { field: 'role', label: 'Your role', autocomplete: 'organization-title', required: forOrganization, requiredWhen: 'inquiryType:funder,business', hint: 'Required for foundations and businesses. For example: director, program officer.' }) %></div>
+    <div class="col-12">
+      <fieldset data-show-when="inquiryType:funder,business,university"<%= showWhen('inquiryType', 'funder', 'business', 'university') %>>
+        <legend class="visually-hidden">Organization details</legend>
+        <div class="row g-3">
+          <div class="col-md-6"><%- include('text-field', { field: 'organization', label: 'Organization', autocomplete: 'organization', required: forOrganization, requiredWhen: 'inquiryType:funder,business,university', hint: 'The organization or institution you represent.' }) %></div>
+          <div class="col-md-6"><%- include('text-field', { field: 'role', label: 'Your role', autocomplete: 'organization-title', required: forOrganization, requiredWhen: 'inquiryType:funder,business,university', hint: 'For example: director, program officer, faculty member or student.' }) %></div>
+        </div>
+      </fieldset>
+    </div>
     <div class="col-md-6">
       <label class="form-label" for="f-country">Country</label>
       <select class="form-select<%= errors.country ? ' is-invalid' : '' %>" id="f-country" name="country" autocomplete="country-name" required<%- describe('country') %>>

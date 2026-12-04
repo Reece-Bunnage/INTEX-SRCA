@@ -324,7 +324,7 @@ test('country and state are saved together, and organization and role are requir
   assert.ok(badCountry.includes('Choose your country from the list.'));
 });
 
-test('conditional fields are required only for the right inquiry types', async () => {
+test('conditional fields follow inquiry identity and the chosen way to help', async () => {
   const university = await (await post('/get-involved', validInquiry({ inquiryType: 'university' }))).text();
   assert.ok(university.includes('Enter your university.'));
   assert.ok(university.includes('Enter your program or department.'));
@@ -351,7 +351,7 @@ test('required inquiry fields are marked required', async () => {
   for (const id of ['f-phone', 'f-region']) {
     assert.doesNotMatch(page, new RegExp(`id="${id}"[^>]*\\brequired\\b`), `${id} is optional`);
   }
-  assert.match(page, /id="f-organization"[^>]*data-required-when="inquiryType:funder,business"/);
+  assert.match(page, /id="f-organization"[^>]*data-required-when="inquiryType:funder,business,university"/);
 });
 
 test('a valid path inquiry is stored with its fields and source page', async () => {
@@ -370,7 +370,7 @@ test('a valid path inquiry is stored with its fields and source page', async () 
   assert.equal(saved.sourcePage, '/get-involved/universities');
   assert.equal(saved.inquiryType, 'university');
   assert.equal(saved.university, 'Example University');
-  assert.equal(saved.givingRange, null, 'giving range only for donors and funders');
+  assert.equal(saved.givingRange, null, 'no giving range for a partnership');
   assert.deepEqual(saved.pillars, ['education', 'job-creation']);
   assert.equal(saved.status, 'New');
 });

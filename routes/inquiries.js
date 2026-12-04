@@ -34,7 +34,7 @@ function defaultInquiryValues({ inquiryType = '', supportType = '' } = {}) {
     inquiryType: isOption(content.inquiryTypes, inquiryType) ? inquiryType : '',
     supportType: isOption(content.supportTypes, supportType) ? supportType : '',
     pillars: [],
-    givingRange: '', // required for donors and funders: they choose one
+    givingRange: '', // required for donors and funders offering financial support
     wantsInstructions: true,
   };
 }
