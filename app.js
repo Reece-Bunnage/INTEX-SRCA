@@ -29,6 +29,7 @@ const siteEditorRoutes = require('./routes/site-editor');
 const crmRoutes = require('./routes/crm');
 const donorUpdateRoutes = require('./routes/donor-updates');
 const { asset, cacheHeaders } = require('./lib/assets');
+const honiara = require('./lib/honiara');
 const sitePhotoAccess = require('./lib/site-photo-access');
 
 const app = express();
@@ -73,6 +74,8 @@ app.use((req, res, next) => {
     'Solomon Rise & Care Association supports communities in the Solomon Islands through education, clean water and shelter, and job creation.';
   // Pages add their own browser scripts here (e.g. the map).
   res.locals.pageScripts = [];
+  // "Right now in Honiara" in the footer: day/time and saved weather (lib/honiara.js).
+  res.locals.honiara = { now: honiara.nowText(), weather: honiara.weather(), timeZone: honiara.TIME_ZONE };
   // Used by the menu to underline the page the visitor is on.
   res.locals.isCurrent = (href) =>
     href === '/' ? req.path === '/' : req.path === href || req.path.startsWith(`${href}/`);

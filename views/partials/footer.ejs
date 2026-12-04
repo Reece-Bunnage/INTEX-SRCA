@@ -10,6 +10,8 @@
             </span>
           </a>
           <p class="site-footer__blurb">Supporting communities in the Solomon Islands through education, basic human needs, and job creation.</p>
+          <%# "Right now in Honiara": time, °F weather and an animated icon (every page). %>
+          <%- include('honiara-chip') %>
         </div>
         <% navGroups.filter((group) => group.items).forEach((group) => { %>
           <div class="col-6 col-lg-2">
@@ -37,6 +39,8 @@
 
   <script src="<%= asset('/vendor/bootstrap/js/bootstrap.bundle.min.js') %>" defer></script>
   <script src="<%= asset('/js/site.js') %>" type="module"></script>
+  <script src="<%= asset('/js/honiara-clock.js') %>" defer></script>
+  <script src="<%= asset('/js/frigatebird.js') %>" defer></script>
   <% pageScripts.forEach((src) => { %>
     <script src="<%= asset(src) %>" type="module"></script>
   <% }) %>

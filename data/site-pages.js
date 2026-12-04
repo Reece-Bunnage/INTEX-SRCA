@@ -14,13 +14,15 @@ const definitions = {
     title: 'Home', path: '/',
     fields: [
       ['eyebrow', 'Above main heading', 100], ['heading', 'Main heading', 180],
-      ['intro', 'Introduction', 800], ['buttonLabel', 'Main button label', 60],
+      ['intro', 'Introduction (or a quote)', 800], ['introCredit', 'Who said it (leave blank if not a quote)', 150],
+      ['buttonLabel', 'Main button label', 60],
     ],
     photoFields: [['heroPhoto', 'Hero photo']],
     defaults: {
       pageTitle: '', pageDescription: 'Solomon Rise & Care Association supports communities in the Solomon Islands through education, clean water and shelter, and job creation.',
       eyebrow: 'To lead is to serve', heading: 'Helping families stand on their own.',
-      intro: 'We are Solomon Rise & Care Association. We work alongside communities in the Solomon Islands to help everyday progress take root.',
+      intro: 'The Solomon Islands people are amazing. Happy and friendly, despite a lot of need.',
+      introCredit: 'President Court, Solomon Islands Honiara Mission',
       buttonLabel: 'Get Involved', heroPhoto: slots['home-hero'].photo,
     },
   },

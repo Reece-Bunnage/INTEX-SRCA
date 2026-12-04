@@ -16,9 +16,18 @@
           <%# The hero text all comes from the Website editor (Home page): the small line above the heading, the heading, the intro and the button label. %>
           <p class="eyebrow"><%= pageContent.eyebrow %></p>
           <h1 class="hero__title" id="hero-title"><%= pageContent.heading %></h1>
-          <p class="hero__lead"><%= pageContent.intro %></p>
-          <%# The mission sentence is SR&C's fixed mission (data/content.js), lowercased after "Our mission:". %>
-          <p class="hero__mission"><strong>Our mission:</strong> <%= organization.mission.replace(/^To /, 'to ') %></p>
+          <%# With "Who said it" filled in, the introduction shows as a quote with its credit. %>
+          <% if (pageContent.introCredit) { %>
+            <figure class="hero__quote">
+              <blockquote class="hero__lead">“<%= pageContent.intro %>”</blockquote>
+              <figcaption>— <%= pageContent.introCredit %></figcaption>
+            </figure>
+          <% } else { %>
+            <p class="hero__lead"><%= pageContent.intro %></p>
+          <% } %>
+          <%# The mission, worded to follow on from the quote above. (SR&C's official
+              mission sentence is still in data/content.js.) %>
+          <p class="hero__mission"><strong>Our mission:</strong> meeting the needs of these Islanders through education, housing repair, clean water and humanitarian aid.</p>
           <%# Main action (Get Involved) and a quieter link to About Us. %>
           <div class="hero__actions">
             <a class="btn btn-primary btn-lg" href="/get-involved"><%= pageContent.buttonLabel %> <%- include('../partials/icon', { iconName: 'arrow', size: 18 }) %></a>
