@@ -3,6 +3,14 @@
   // Home: a greeting, one "Needs you now" bar (only when something is
   // overdue), and big buttons to each place. Numbers on the buttons count
   // only things that need doing.
+  //
+  // `summary` comes from the /office route in routes/office.js. can() checks
+  // the signed-in person's role, so each person only sees the buttons and
+  // alerts for work they are allowed to do.
+  // The big buttons. Each has: where it goes (href), its name and one-line
+    // description, an icon, the permission needed to see it, and optionally a
+    // to-do count from the summary. The filter at the end drops buttons this
+    // person's role isn't allowed to use.
   const tiles = [
     { href: '/office/checks', label: 'Check reports', text: 'Look over reports sent in by field workers.', icon: 'review', permission: 'records.view', count: summary.toCheck, countLabel: 'waiting' },
     { href: '/office/messages', label: 'Messages', text: 'Read and answer people who wrote to us.', icon: 'people', permission: 'supporters.view', count: summary.newInquiries, countLabel: 'new' },
@@ -13,17 +21,22 @@
     { href: '/work', label: 'My work', text: 'Send in your own reports from the field.', icon: 'phone', permission: 'work.use' },
   ].filter((tile) => can(tile.permission));
 
+  // "1 person has" / "3 people have": picks the right words for the number.
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  // The "Needs you now" lines. Each line only appears when its count is more
+    // than 0 and the person may see messages; filter(Boolean) removes the rest.
   const urgent = [
     can('supporters.view') && summary.waitingForReply && { href: '/office/messages', text: `${plural(summary.waitingForReply, 'person has', 'people have')} waited more than 5 working days for a reply` },
     can('supporters.view') && summary.followUpsDue && { href: '/office/messages?view=all&followUp=due', text: `${plural(summary.followUpsDue, 'follow-up is', 'follow-ups are')} due today or late` },
   ].filter(Boolean);
 %>
 
+<%# Greets the signed-in person by their first name. %>
 <section class="home-greeting" aria-labelledby="home-title">
   <h1 id="home-title">Hello, <%= staffUser.name.split(' ')[0] %>.</h1>
 </section>
 
+<%# Only shown when something is overdue, so it never becomes background noise. %>
 <% if (urgent.length) { %>
   <section class="needs-now" aria-labelledby="needs-now-title">
     <h2 id="needs-now-title"><%- include('../../partials/icon', { iconName: 'alert', size: 22 }) %> Needs you now</h2>
@@ -37,6 +50,7 @@
 
 <section aria-labelledby="home-tiles-title">
   <h2 class="home-tiles__title" id="home-tiles-title">What do you want to do?</h2>
+  <%# One big clickable card per button: icon, to-do tag (top right), name, and a short sentence. %>
   <ul class="home-tiles">
     <% tiles.forEach((tile) => { %>
       <li>

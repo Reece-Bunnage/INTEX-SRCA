@@ -1,3 +1,10 @@
+<%# Home page (route: routes/pages.js, homePageData).
+    pageContent  text staff edit in the office Website editor (heading, intro, button)
+    hero         the lead photo from the photo register (data/photos.js)
+    places/mapPlaces, results  the impact map markers and headline numbers (data/impact.js)
+    story        the featured before/after success story (data/content.js)
+    head and footer are shared partials: the menu, page title and site footer.
+    Comments written this way are never sent to visitors' browsers. %>
 <%- include('../partials/head') %>
 
 <main id="main">
@@ -6,20 +13,25 @@
     <div class="container">
       <div class="row align-items-center gy-5 gx-lg-5">
         <div class="col-lg-6">
+          <%# The hero text all comes from the Website editor (Home page): the small line above the heading, the heading, the intro and the button label. %>
           <p class="eyebrow"><%= pageContent.eyebrow %></p>
           <h1 class="hero__title" id="hero-title"><%= pageContent.heading %></h1>
           <p class="hero__lead"><%= pageContent.intro %></p>
+          <%# The mission sentence is SR&C's fixed mission (data/content.js), lowercased after "Our mission:". %>
           <p class="hero__mission"><strong>Our mission:</strong> <%= organization.mission.replace(/^To /, 'to ') %></p>
+          <%# Main action (Get Involved) and a quieter link to About Us. %>
           <div class="hero__actions">
             <a class="btn btn-primary btn-lg" href="/get-involved"><%= pageContent.buttonLabel %> <%- include('../partials/icon', { iconName: 'arrow', size: 18 }) %></a>
             <a class="link-arrow" href="/about">Meet SR&amp;C</a>
           </div>
         </div>
         <div class="col-lg-6">
+          <%# The lead photo. The photo partial shows a labelled placeholder if no photo with permission is chosen; eager: true loads it straight away because it is at the top of the page. %>
           <figure class="hero-art">
             <div class="hero-art__frame">
               <%- include('../partials/photo', { photo: hero.photo, hint: hero.hint, eager: true, sizes: '(min-width: 1200px) 620px, (min-width: 992px) 50vw, 100vw' }) %>
             </div>
+            <%# A decorative "stamp" over the photo corner. %>
             <p class="hero-art__stamp"><span class="eyebrow">The Happy Isles</span>Rising together,<br>caring forever.</p>
             <figcaption class="hero-art__caption">
               <span><%= hero.photo ? hero.photo.caption : '' %></span>
@@ -41,6 +53,7 @@
         </div>
         <p class="section-head__lead">Projects and SR&amp;C businesses across the Solomon Islands. Choose a marker to learn more.</p>
       </div>
+      <%# The map (markers + details card) and the line of headline numbers under it. %>
       <%- include('../partials/impact-map', { variant: 'home' }) %>
       <%- include('../partials/results-strip') %>
     </div>
@@ -54,10 +67,12 @@
           <p class="eyebrow">About SR&amp;C</p>
           <h2 class="section-title" id="about-group-title">A partner for everyday progress.</h2>
         </div>
+        <%# Founding year and founders come from data/content.js. %>
         <p class="group-head__lead">Founded in <%= organization.founded %> by <%= organization.founders %> while they were serving a mission in the Solomon Islands, SR&amp;C now has <%= results.figures['local-employees'].toLocaleString('en-US') %> local employees working across three pillars.</p>
       </div>
 
       <h3 class="subsection-title">Our work: three pillars</h3>
+      <%# Three cards: Education, Basic human needs, Job creation (each links to its page). %>
       <%- include('../partials/pillar-cards') %>
 
       <div class="row gy-4 gx-lg-5 align-items-center story-row">
@@ -74,12 +89,14 @@
           </div>
         </div>
         <div class="col-lg-6">
+          <%# The featured success story text (data/content.js), with its source shown underneath. %>
           <div class="story__meta">
             <p class="eyebrow mb-0">Success story</p>
           </div>
           <h3 class="section-title"><%= story.title %></h3>
           <% story.body.forEach((paragraph) => { %><p class="story__body"><%= paragraph %></p><% }) %>
           <p class="story__note"><%= story.source %></p>
+          <%# Link to the pillar page this story belongs to. %>
           <a class="link-arrow" href="/our-work/<%= story.pillar %>">More from this pillar</a>
         </div>
       </div>
