@@ -20,7 +20,7 @@
   <div class="mb-4">
     <label class="form-label" for="f-inquiryType">I’m getting in touch as</label>
     <select class="form-select<%= errors.inquiryType ? ' is-invalid' : '' %>" id="f-inquiryType" name="inquiryType" data-controls-conditions<%- describe('inquiryType') %>>
-      <option value="">Choose one</option>
+      <option value="" disabled hidden<%= !values.inquiryType ? ' selected' : '' %>>Choose one</option>
       <% inquiryTypes.forEach((type) => { %>
         <option value="<%= type.value %>"<%= values.inquiryType === type.value ? ' selected' : '' %>><%= type.label %></option>
       <% }) %>
@@ -32,7 +32,7 @@
     <label class="form-label" for="f-supportType">Ways to help</label>
     <p class="form-hint" id="f-supportType-hint">Choose the option that best matches what you have in mind.</p>
     <select class="form-select<%= errors.supportType ? ' is-invalid' : '' %>" id="f-supportType" name="supportType" data-controls-conditions<%- describe('supportType', 'f-supportType-hint') %>>
-      <option value="">Choose one</option>
+      <option value="" disabled hidden<%= !values.supportType ? ' selected' : '' %>>Choose one</option>
       <% supportTypes.forEach((type) => { %>
         <option value="<%= type.value %>"<%= values.supportType === type.value ? ' selected' : '' %>><%= type.label %></option>
       <% }) %>
@@ -103,7 +103,7 @@
     <div class="col-md-6">
       <label class="form-label" for="f-country">Country</label>
       <select class="form-select<%= errors.country ? ' is-invalid' : '' %>" id="f-country" name="country" autocomplete="country-name"<%- describe('country') %>>
-        <option value="">Choose your country</option>
+        <option value="" disabled hidden<%= !values.country ? ' selected' : '' %>>Choose your country</option>
         <% countryGroups.common.forEach((name) => { %><option value="<%= name %>"<%= values.country === name ? ' selected' : '' %>><%= name %></option><% }) %>
         <option disabled>──────────</option>
         <% countryGroups.other.forEach((name) => { %><option value="<%= name %>"<%= values.country === name ? ' selected' : '' %>><%= name %></option><% }) %>
