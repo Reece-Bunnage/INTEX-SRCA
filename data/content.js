@@ -16,6 +16,7 @@ const navGroups = [
     items: [
       { label: 'About Us', href: '/about' },
       { label: 'Our Work', href: '/our-work' },
+      { label: 'Solomon Islands', href: '/solomon-islands' },
     ],
   },
   {

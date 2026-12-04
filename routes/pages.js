@@ -158,6 +158,18 @@ router.get('/impact/:pillar', (req, res, next) => {
   res.redirect(301, `/our-work/${req.params.pillar}`);
 });
 
+// ------------------------------------------------------ Solomon Islands
+
+// Solomon Islands: the "Welcome to the Solomon Islands" section (wantok,
+// the flag photo, joy, traditions, values and fun), from the Website editor.
+async function solomonIslandsPageData(pageContent) {
+  pageContent ||= (await sitePages.publicSnapshot('solomon-islands')).pageContent;
+  return { pageContent, pageTitle: pageContent.pageTitle, pageDescription: pageContent.pageDescription };
+}
+router.get('/solomon-islands', async (req, res) => {
+  res.render('pages/solomon-islands', await solomonIslandsPageData());
+});
+
 // ------------------------------------------------------- Accountability
 
 // Accountability: how money is used and overseen, and the areas SR&C supports.
@@ -192,3 +204,4 @@ module.exports.homePageData = homePageData;
 module.exports.aboutPageData = aboutPageData;
 module.exports.accountabilityPageData = accountabilityPageData;
 module.exports.ourWorkPageData = ourWorkPageData;
+module.exports.solomonIslandsPageData = solomonIslandsPageData;

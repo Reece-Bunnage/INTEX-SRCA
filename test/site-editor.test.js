@@ -76,13 +76,13 @@ test('saved drafts render escaped content through public templates without chang
 });
 
 test('section buttons change the form only; Save draft saves them as one version', async () => {
-  let res = await request('/office/website/about', 'editor', await draft('about', { heading: 'A new heading', 'section.about-3.copy2': 'Values edited with the move', sectionAction: 'up:about-3' }));
+  let res = await request('/office/website/about', 'editor', await draft('about', { heading: 'A new heading', 'section.about-4.copy2': 'Values edited with the move', sectionAction: 'up:about-4' }));
   assert.equal(res.status, 200);
   assert.equal((await pages.latest('about')).version, 1, 'moving a section saves nothing');
   let fields = formFields(await res.text());
-  assert.equal(JSON.parse(fields.sections)[1].type, 'about-3');
+  assert.equal(JSON.parse(fields.sections)[1].type, 'about-4');
   assert.equal(fields.heading, 'A new heading', 'other edits stay on screen');
-  assert.equal(fields['section.about-3.copy2'], 'Values edited with the move');
+  assert.equal(fields['section.about-4.copy2'], 'Values edited with the move');
 
   res = await request('/office/website/about', 'editor', { ...fields, sectionAction: 'add:text-photo' });
   assert.equal(res.status, 200);
@@ -98,7 +98,7 @@ test('section buttons change the form only; Save draft saves them as one version
   assert.equal((await request('/office/website/about', 'editor', fields)).status, 303);
   const current = await pages.latest('about');
   assert.equal(current.version, 2, 'one Save draft, one version');
-  assert.equal(current.content.sections[1].type, 'about-3');
+  assert.equal(current.content.sections[1].type, 'about-4');
   assert.equal(current.content.heading, 'A new heading');
   let html = await (await request('/office/website/about/preview')).text();
   assert.ok(html.indexOf('Values edited with the move') < html.indexOf('Our founders'));
@@ -127,8 +127,8 @@ test('section schema rejects invalid composition and unsafe references without w
     assert.equal((await pages.latest('about')).version, 1);
   }
   for (const extra of [
-    { 'section.about-3.copy2': '' },
-    { sectionAction: 'add:about-3' },
+    { 'section.about-4.copy2': '' },
+    { sectionAction: 'add:about-4' },
     { sectionAction: 'add:accountability-1' },
     { sectionAction: 'remove:missing' },
   ]) assert.equal((await request('/office/website/about', 'editor', await draft('about', extra))).status, 422);
@@ -168,10 +168,10 @@ test('the no-JavaScript editor form saves flat fields and section composition be
     fields[decode(match[1])] = option ? decode(option[1]) : '';
   }
   const metadata = JSON.parse(fields.sections);
-  assert.equal(metadata.length, 6);
+  assert.equal(metadata.length, 4);
   assert.equal(metadata[0].content, undefined, 'only section identity is transported in the hidden list');
   fields['section.about-2.biography'] = 'Biography paragraph. '.repeat(250);
-  for (const field of ['section.about-1.copy2', 'section.about-1.copy5', 'section.about-3.copy4', 'section.about-3.copy6']) fields[field] = 'Long draft paragraph. '.repeat(130);
+  for (const field of ['section.about-1.copy2', 'section.about-1.copy5', 'section.about-4.copy4', 'section.about-4.copy6']) fields[field] = 'Long draft paragraph. '.repeat(130);
   fields.sectionAction = 'down:about-1';
   assert.ok(new URLSearchParams(fields).toString().length > 20 * 1024);
   const moved = await request('/office/website/about', 'editor', fields);

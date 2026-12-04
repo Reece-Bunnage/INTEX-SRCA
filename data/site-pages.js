@@ -45,6 +45,18 @@ const definitions = {
   },
 };
 
+// The Solomon Islands page (About SR&C menu): one big section about the
+// islands, wantok and the people, edited like the other pages.
+definitions['solomon-islands'] = {
+  title: 'Solomon Islands', path: '/solomon-islands', view: 'solomon-islands', sectionGroup: 'solomon-islands',
+  fields: [['heading', 'Big name at the top', 180]], photoFields: [],
+  defaults: {
+    pageTitle: 'Solomon Islands', heading: 'Solomon Islands',
+    pageDescription: 'Welcome to the Solomon Islands: wantok, the flag, and the joy, traditions and values of the Happy Isles.',
+    sections: initialSections('solomon-islands'),
+  },
+};
+
 definitions.accountability = {
   title: 'Accountability', path: '/accountability', view: 'accountability', sectionGroup: 'accountability',
   fields: [['heading', 'Main heading', 180], ['intro', 'Introduction', 800]], photoFields: [],

@@ -2955,3 +2955,87 @@ img.place-card__image,
 .branch__perch { right: calc(-1 * min(72px, (100vw - 100%) / 2 - 14px)); }
 .site-header__branch { overflow-x: clip; }
 @media (min-width: 768px) and (max-width: 1199px) { .frigatebird svg { width: 34px; } }
+
+/* About page: "About the Solomon Islands" (views/partials/cms/about-islands.ejs).
+   Flag colours: sea blue, land green, sunshine yellow. */
+.islands {
+  --flag-blue: #0f4c9c;
+  --flag-green: #1f7a3e;
+  --flag-yellow: #f4cd34;
+  padding-block: clamp(4rem, 8vw, 7rem);
+  background: var(--srca-tint);
+}
+/* A green section with waves (Our values, Solomon Islands): white space
+   between the bottom wave and the Get Involved band below. */
+.waves-wrap { margin-bottom: clamp(3rem, 6vw, 5rem); }
+.islands__head { max-width: 52rem; margin: 0 auto 3rem; text-align: center; }
+.islands__title { margin: 0; font-family: var(--srca-font-heading); line-height: 1; }
+.islands__before { display: block; font-size: clamp(1.4rem, 1.1rem + 1vw, 2rem); font-style: italic; color: var(--srca-text-muted); }
+.islands__name {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: clamp(3.2rem, 1.8rem + 6vw, 6.5rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--srca-primary);
+}
+.islands__stripe {
+  display: block;
+  width: min(22rem, 70%);
+  height: 10px;
+  margin: 1.25rem auto 1.5rem;
+  border-radius: 999px;
+  background: linear-gradient(105deg, var(--flag-blue) 0 46%, var(--flag-yellow) 46% 54%, var(--flag-green) 54% 100%);
+}
+.islands__lead { margin: 0; font-size: clamp(1.15rem, 1rem + 0.6vw, 1.45rem); font-weight: 600; }
+
+.islands__wantok {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+  padding: clamp(1.75rem, 3vw, 2.5rem);
+  border-radius: 1.5rem;
+  color: var(--srca-on-primary);
+  background: var(--srca-primary);
+  font-size: 1.1rem;
+}
+.islands__word {
+  margin: 0;
+  font-family: var(--srca-font-heading);
+  font-size: clamp(3rem, 2rem + 4vw, 4.5rem);
+  font-style: italic;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--flag-yellow);
+}
+.islands__say { margin: 0.5rem 0 1.25rem; font-size: 1rem; opacity: 0.85; }
+
+.islands__photo { height: 100%; margin: 0; overflow: hidden; border-radius: 1.5rem; background: var(--srca-surface); }
+.islands__photo img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+.islands__photo figcaption { display: flex; flex-direction: column; gap: 0.25rem; padding: 1.1rem 1.4rem 1.3rem; }
+.islands__photo figcaption strong { font-family: var(--srca-font-heading); font-size: 1.3rem; }
+
+.islands__boxes { margin-top: 0.5rem; }
+.islands__box {
+  height: 100%;
+  padding: 1.4rem 1.4rem 1.2rem;
+  border-top: 6px solid var(--flag-blue);
+  border-radius: 1rem;
+  background: var(--srca-surface);
+}
+.islands__box--2 { border-top-color: var(--flag-green); }
+.islands__box--3 { border-top-color: var(--flag-yellow); }
+.islands__box--4 { border-top-color: var(--srca-accent); }
+.islands__box h3 { margin: 0 0 0.4rem; font-family: var(--srca-font-heading); font-size: 1.5rem; }
+.islands__box p { margin: 0; }
+
+.islands__closing {
+  max-width: 44rem;
+  margin: 3.5rem auto 0;
+  font-family: var(--srca-font-heading);
+  font-size: clamp(1.5rem, 1.1rem + 1.5vw, 2.25rem);
+  line-height: 1.3;
+  text-align: center;
+}
+.islands__closing strong { color: var(--srca-accent); }

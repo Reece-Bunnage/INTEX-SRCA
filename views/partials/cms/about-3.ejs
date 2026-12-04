@@ -1,3 +1,6 @@
+<%# Our values, in green with ocean waves above and below (partials/ocean-wave). %>
+<div class="waves-wrap">
+  <%- include('../ocean-wave', { reverse: false }) %>
   <section class="section section--tint" aria-labelledby="values-title">
     <div class="container">
       <div class="section-head">
@@ -40,3 +43,5 @@
       </div>
     </div>
   </section>
+  <%- include('../ocean-wave', { reverse: true }) %>
+</div>

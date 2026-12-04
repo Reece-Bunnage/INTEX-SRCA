@@ -90,6 +90,57 @@ const types = {
       "copy8": "Local jobs that build self-reliance. SR&C employs {{local-employees}} local people on its crews and projects, and is starting businesses of its own, so people can hold a job first and build toward a business."
     }
   },
+  // "About the Solomon Islands" (added 2026-12-03): wantok, the flag photo,
+  // four short boxes and a closing line. Every piece is edited in the Website
+  // editor; keep each one short and light.
+  "about-islands": {
+    "title": "About the Solomon Islands",
+    "partial": "cms/about-islands",
+    "fields": [
+      ["copy1", "Small line above the heading", 180],
+      ["copy2", "Words before the big name", 180],
+      ["copy4", "Text under the big name", 600],
+      ["wantokWord", "Wantok box: the word", 60],
+      ["wantokSay", "Wantok box: how to say it", 180],
+      ["wantokText", "Wantok box: what it means", 800],
+      ["flagHeading", "Photo: heading", 180],
+      ["flagText", "Photo: text", 800],
+      ["box1Heading", "Box 1: heading", 80],
+      ["box1Text", "Box 1: text", 400],
+      ["box2Heading", "Box 2: heading", 80],
+      ["box2Text", "Box 2: text", 400],
+      ["box3Heading", "Box 3: heading", 80],
+      ["box3Text", "Box 3: text", 400],
+      ["box4Heading", "Box 4: heading", 80],
+      ["box4Text", "Box 4: text", 400],
+      ["closingBold", "Closing line: the big words", 180],
+      ["closingText", "Closing line: the rest", 400]
+    ],
+    "photoFields": [
+      ["photo", "Photo"]
+    ],
+    "defaults": {
+      "copy1": "Where we work",
+      "copy2": "Welcome to the",
+      "copy4": "Nearly 1,000 islands. Around 70 languages. One big, happy family.",
+      "wantokWord": "Wantok",
+      "wantokSay": "Say it “WAN-tok”. It comes from “one talk”.",
+      "wantokText": "Your wantoks are the people who share your language: your family, your neighbours, your whole village. Wantoks look after each other, share what they have, and always make room at the table.",
+      "flagHeading": "Proud of the flag",
+      "flagText": "Blue for the sea, green for the land, a stripe of yellow sunshine and five white stars. On Independence Day, 7 July, the whole country dresses up in it.",
+      "photo": "flag-day-women",
+      "box1Heading": "Joy",
+      "box1Text": "Quick to smile, laugh and sing. There’s a reason they’re called the Happy Isles.",
+      "box2Heading": "Traditions",
+      "box2Text": "Panpipe bands, custom dances, hand-carved canoes, and shell money still made by hand.",
+      "box3Heading": "Values",
+      "box3Text": "Family first, faith in God, respect for elders, and sharing with your wantoks.",
+      "box4Heading": "For fun",
+      "box4Text": "Football and futsal, fishing, swimming, string bands and church choirs that raise the roof.",
+      "closingBold": "The Solomon Islands matter.",
+      "closingText": "Every family, every village, every wantok. That’s why we’re here."
+    }
+  },
   "about-5": {
     "title": "Stewardship",
     "partial": "cms/about-5",
@@ -433,9 +484,16 @@ const types = {
 };
 const groups = {
   "about": ["about-1", "about-2", "about-3", "about-4", "about-5", "about-6"],
+  "solomon-islands": ["about-islands"],
   "accountability": ["accountability-1", "accountability-2", "accountability-3", "accountability-4"],
   "education": ["education-goals", "education-programs", "pillar-3", "pillar-4", "pillar-5", "pillar-6"],
   "basic-needs": ["basic-needs-goals", "basic-needs-programs", "pillar-3", "pillar-4", "pillar-5", "pillar-6"],
   "job-creation": ["job-creation-goals", "job-creation-programs", "pillar-3", "pillar-4", "pillar-5", "pillar-6"]
 };
-module.exports = { types, groups };
+// The sections a page starts with, when different from the full list above.
+// About starts with: who we are, founders, the three pillars and our values.
+// Stewardship and organization can still be added back in the Website editor.
+const startingSections = {
+  "about": ["about-1", "about-2", "about-4", "about-3"]
+};
+module.exports = { types, groups, startingSections };

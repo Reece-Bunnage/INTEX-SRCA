@@ -37,7 +37,7 @@ async function pressSectionButton(action, cookie) {
 
 test('no section is open when the editor first loads', async () => {
   const page = await (await fetch(`${baseUrl}/office/website/about`, { headers: { cookie: await sessionCookie('editor') } })).text();
-  assert.equal((page.match(/<details class="cms-editor-section"/g) || []).length, 6);
+  assert.equal((page.match(/<details class="cms-editor-section"/g) || []).length, 4);
   assert.doesNotMatch(page, /<details class="cms-editor-section"[^>]*\bopen\b/);
   assert.doesNotMatch(page, /unsaved changes to the page sections/);
 });
@@ -61,8 +61,8 @@ test('moving follows the section; removing says so; neither saves', async () => 
   assert.match(page, /<details class="cms-editor-section" id="section-about-1" open>\s*<summary autofocus>2\./);
   assert.match(page, /Section moved to number 2\. Choose Save draft to keep this order\./);
 
-  page = await (await pressSectionButton('remove:about-6', cookie)).text();
+  page = await (await pressSectionButton('remove:about-3', cookie)).text();
   assert.match(page, /Section removed\. Choose Save draft to keep this change\./);
-  assert.doesNotMatch(page, /id="section-about-6"/);
+  assert.doesNotMatch(page, /id="section-about-3"/);
   assert.equal((await pages.latest('about')).version, 1, 'still nothing saved');
 });

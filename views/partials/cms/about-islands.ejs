@@ -1,0 +1,59 @@
+<%# About page: "About the Solomon Islands" (section type about-islands in
+    data/site-sections.js). Every word and the photo are edited in the Website
+    editor; the big name is the page's "Big name at the top" field. Styles: the .islands rules in public/css/site.css. %>
+<% const c = section.content; const photo = getSitePhoto(c.photo); %>
+<%# Ocean waves above and below, the same as the home page (partials/ocean-wave). %>
+<div class="waves-wrap">
+<%- include('../ocean-wave', { reverse: false }) %>
+<section class="section islands" aria-labelledby="islands-title">
+  <div class="container">
+    <%# Heading: a small line, then the name of the country, very big. %>
+    <div class="islands__head">
+      <p class="eyebrow"><%= c.copy1 %></p>
+      <h1 class="islands__title" id="islands-title">
+        <span class="islands__before"><%= c.copy2 %></span>
+        <span class="islands__name"><%= locals.pageContent && pageContent.heading %></span>
+      </h1>
+      <%# A thin stripe in the flag's colours under the name. %>
+      <span class="islands__stripe" aria-hidden="true"></span>
+      <p class="islands__lead"><%= c.copy4 %></p>
+    </div>
+
+    <%# Wantok (left) and the flag photo (right). %>
+    <div class="row g-4 align-items-stretch">
+      <div class="col-lg-5">
+        <div class="islands__wantok">
+          <p class="islands__word" lang="pis"><%= c.wantokWord %></p>
+          <p class="islands__say"><%= c.wantokSay %></p>
+          <p class="mb-0"><%= c.wantokText %></p>
+        </div>
+      </div>
+      <div class="col-lg-7">
+        <figure class="islands__photo">
+          <%- include('../photo', { photo, hint: 'Choose an approved photo for this section.', sizes: '(min-width: 1200px) 760px, (min-width: 992px) 58vw, 100vw' }) %>
+          <figcaption>
+            <strong><%= c.flagHeading %></strong>
+            <span><%= c.flagText %></span>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <%# Four short boxes, each with a top edge in one of the flag's colours. %>
+    <div class="row g-4 islands__boxes">
+      <% [1, 2, 3, 4].forEach((n) => { %>
+        <div class="col-sm-6 col-lg-3">
+          <article class="islands__box islands__box--<%= n %>">
+            <h3><%= c[`box${n}Heading`] %></h3>
+            <p><%= c[`box${n}Text`] %></p>
+          </article>
+        </div>
+      <% }) %>
+    </div>
+
+    <%# The closing line: the big words in red, then the rest. %>
+    <p class="islands__closing"><strong><%= c.closingBold %></strong> <%= c.closingText %></p>
+  </div>
+</section>
+<%- include('../ocean-wave', { reverse: true }) %>
+</div>

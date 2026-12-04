@@ -1,0 +1,10 @@
+<%# Solomon Islands page (route: routes/pages.js, solomonIslandsPageData).
+    The whole page is one Website editor section: views/partials/cms/about-islands.ejs. %>
+<%- include('../partials/head') %>
+
+<main id="main">
+  <%- include('../partials/cms-sections', { sections: pageContent.sections }) %>
+  <%- include('../partials/cta-band') %>
+</main>
+
+<%- include('../partials/footer') %>

@@ -61,6 +61,11 @@ const photos = {
   'office-team': photo('office-team', 1280, 960,
     'About twenty adults from the SR&C team pose together in an office.',
     'The SR&C office team.'),
+  // PREVIEW: added 2026-12-03. Permission from the women shown to be confirmed.
+  // Web copies use quality 84 (the original is already compressed).
+  'flag-day-women': photo('flag-day-women', 1280, 853,
+    'A group of smiling women dressed in the blue, green and yellow of the Solomon Islands flag, with flowers in their hair.',
+    'Dressed in the colours of the flag.'),
   'community-member': photo('community-member', 964, 1280,
     'A smiling woman stands beside a flowering hedge, holding a tote bag.',
     'A community member.'),

@@ -1,7 +1,7 @@
 const express = require('express');
 const pages = require('../data/site-pages');
 const { loadStaff, requireStaff } = require('../lib/staff-session');
-const { homePageData, aboutPageData, accountabilityPageData, pillarPageData, ourWorkPageData } = require('./pages');
+const { homePageData, aboutPageData, accountabilityPageData, pillarPageData, ourWorkPageData, solomonIslandsPageData } = require('./pages');
 const { pillars } = require('../data/content');
 const { types, groups } = require('../data/site-sections');
 const { validSlug, validPeriod } = require('../data/site-content-types');
@@ -146,7 +146,7 @@ router.get(paths('/preview'), requireStaff('content.view'), async (req, res, nex
   if (!config) return next();
   const draft = req.query.version === undefined ? await pages.latest(key) : await pages.revision(key, req.query.version);
   if (!config || !draft) return next();
-  const builders = { home: homePageData, about: aboutPageData, accountability: accountabilityPageData };
+  const builders = { home: homePageData, about: aboutPageData, accountability: accountabilityPageData, 'solomon-islands': solomonIslandsPageData };
   let data;
   if (config.kind) {
     const snapshot = await pages.publicSnapshot('home');
