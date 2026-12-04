@@ -5,11 +5,11 @@
 <div class="results-strip">
   <h3 class="visually-hidden">Headline results</h3>
   <% results.stats.forEach((stat) => { %>
+    <%# The "As of" date is shown once for the whole row, beside the numbers. %>
     <div class="stat">
       <p class="stat__value"><%= stat.value %></p>
       <p class="stat__label"><%= stat.label %></p>
       <p class="stat__note"><%= stat.note %></p>
-      <p class="stat__note"><%= stat.asOf ? `As of ${stat.asOf}` : 'No approved entries yet' %></p>
     </div>
   <% }) %>
   <div class="results-strip__meta">

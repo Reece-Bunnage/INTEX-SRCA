@@ -111,7 +111,7 @@ test('home shows the interactive map, headline results and the About SR&C group'
     assert.ok(page.includes(`href="${href}"`), `home links to ${href}`);
   }
   assert.ok(!page.includes('Find the path that fits you.'), 'Get Involved panel removed from home');
-  assert.ok(page.includes('From patched iron to a safe, raised home.'), 'real success story');
+  assert.ok(page.includes('From sad &amp; sunken<br>to <span class="story__script">happy home</span>'), 'real success story');
   assert.ok(page.includes('home-repair-before-640.jpg') && page.includes('home-repair-after-640.jpg'), 'before and after photos');
   assert.ok(!page.includes('Demo story'), 'home story is not fictional');
   assert.ok(page.includes('Our mission:'), 'mission');

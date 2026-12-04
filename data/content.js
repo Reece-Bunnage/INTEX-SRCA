@@ -259,7 +259,7 @@ const stories = [
   {
     slug: 'home-rebuilt',
     pillar: 'basic-needs',
-    title: 'From patched iron to a safe, raised home.',
+    title: 'From sad & sunken to happy home',
     body: [
       'This house had rusted, patched corrugated iron walls and a sagging roof. Today it is a rebuilt raised home with bright blue walls, a veranda and its own water tank beside it.',
       'SR&C repairs and rebuilds homes for vulnerable families, including widows, the elderly and single parents, and reinforces them against cyclones and other disasters.',
@@ -307,7 +307,7 @@ const stories = [
 const featuredStory = {
   slug: 'home-rebuilt',
   pillar: 'basic-needs',
-  title: 'From patched iron to a safe, raised home.',
+  title: 'From sad & sunken to happy home',
   body: [
     'This house had rusted, patched corrugated iron walls and a sagging roof. Today it is a rebuilt raised home with bright blue walls, a veranda and its own water tank beside it.',
     'SR&C repairs and rebuilds homes for vulnerable families, including widows, the elderly and single parents, and reinforces them against cyclones and other disasters. Local SR&C crews do the building, so the work also creates jobs.',

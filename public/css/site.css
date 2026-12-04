@@ -553,7 +553,15 @@ img {
   margin-bottom: 0.4rem !important;
   font-family: var(--srca-font-heading);
   font-size: clamp(2.4rem, 2rem + 1.5vw, 2.9rem);
+  font-weight: 700;
   line-height: 1;
+  color: var(--srca-accent);
+}
+
+/* Home success story: "happy home" in red italics. */
+.story__script {
+  font-style: italic;
+  color: var(--srca-accent);
 }
 
 .stat__label {
