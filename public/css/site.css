@@ -2737,7 +2737,55 @@ img.place-card__image,
   }
 }
 
+/* Small island details: the fish swings from its line, waves frame the map. */
+.brand__fish {
+  transform-origin: 122px 70px;
+}
+
+.brand:is(:hover, :focus-visible, :active) .brand__fish {
+  animation: fish-wiggle 850ms ease-in-out;
+}
+
+@keyframes fish-wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(9deg); }
+  45% { transform: rotate(-7deg); }
+  70% { transform: rotate(4deg); }
+}
+
+.ocean-wave {
+  height: clamp(32px, 5vw, 64px);
+  overflow: hidden;
+  background: var(--srca-bg);
+  pointer-events: none;
+}
+
+.ocean-wave--reverse {
+  transform: rotate(180deg);
+}
+
+.ocean-wave__water {
+  display: block;
+  width: 200%;
+  height: 100%;
+  /* Settle after one short drift, keeping the page quiet while reading. */
+  animation: shoreline-drift 4.8s ease-in-out;
+}
+
+.ocean-wave__wash { fill: var(--srca-tint); opacity: 0.45; }
+.ocean-wave__shore { fill: var(--srca-tint); }
+
+@keyframes shoreline-drift {
+  from { transform: translateX(-12.5%); }
+  to { transform: translateX(0); }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .brand__fish,
+  .ocean-wave__water {
+    animation: none !important;
+  }
+
   *,
   *::before,
   *::after {
