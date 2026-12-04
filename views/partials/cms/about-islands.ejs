@@ -4,9 +4,7 @@
 <%# A photo shows only once it has permission in Photo permission; until then
     (or with no photo chosen) the flag text fills the box on its own. %>
 <% const c = section.content; const photo = getSitePhoto(c.photo); %>
-<%# Ocean waves above and below, the same as the home page (partials/ocean-wave). %>
-<div class="waves-wrap">
-<%- include('../ocean-wave', { reverse: false }) %>
+<%# The shared cms-sections renderer supplies the ocean wave dividers. %>
 <section class="section islands" aria-labelledby="islands-title">
   <div class="container">
     <%# Heading: a small line, then the name of the country, very big. %>
@@ -57,5 +55,3 @@
     <p class="islands__closing"><strong><%= c.closingBold %></strong> <%= c.closingText %></p>
   </div>
 </section>
-<%- include('../ocean-wave', { reverse: true }) %>
-</div>

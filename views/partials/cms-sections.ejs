@@ -1,3 +1,15 @@
-<% sections.forEach((section) => { %>
+<%# Frame adjoining green sections together, including after staff reorder them. %>
+<%
+  const tintedPartials = new Set(['cms/about-3', 'cms/about-5', 'cms/about-islands',
+    'cms/accountability-2', 'cms/accountability-4', 'cms/pillar-2', 'cms/pillar-4', 'cms/pillar-5']);
+  const tinted = (section) => section && tintedPartials.has(cmsSectionTypes[section.type].partial);
+%>
+<% sections.forEach((section, index) => { %>
+  <% if (tinted(section) && !tinted(sections[index - 1])) { %>
+    <%- include('ocean-wave', { reverse: false, sectionEnd: false }) %>
+  <% } %>
   <%- include(cmsSectionTypes[section.type].partial, { section }) %>
+  <% if (tinted(section) && !tinted(sections[index + 1])) { %>
+    <%- include('ocean-wave', { reverse: true, sectionEnd: index === sections.length - 1 }) %>
+  <% } %>
 <% }) %>
