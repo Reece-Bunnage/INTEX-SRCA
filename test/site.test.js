@@ -459,7 +459,6 @@ test('each pillar has its own page with all five sections', async () => {
       assert.match(page, new RegExp(`>${section}</h2>`), `${slug}: ${section}`);
     }
     assert.match(page, /href="\/our-work" aria-current="page"/, `${slug}: menu marks Our Work`);
-    assert.ok(page.includes('From the SR&amp;C Company Profile'), `${slug}: goals credited to the Company Profile`);
   }
   const education = await html('/our-work/education');
   assert.ok(education.includes('Tuition assistance'), 'Company Profile programs shown');

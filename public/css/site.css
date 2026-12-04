@@ -555,7 +555,7 @@ img {
   font-size: clamp(2.4rem, 2rem + 1.5vw, 2.9rem);
   font-weight: 700;
   line-height: 1;
-  color: var(--srca-accent);
+  color: var(--srca-primary);
 }
 
 /* Home success story: "happy home" in red italics. */
@@ -1818,10 +1818,12 @@ legend.form-label {
 }
 
 .pillar-result {
+  /* Number on top, then the bold label, then the note, the same in every
+     result card so cards side by side line up row for row. */
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem 1.5rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
   padding: 1.5rem 1.75rem;
   border: 1px solid var(--srca-border);
   border-radius: var(--srca-radius-lg);

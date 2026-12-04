@@ -63,7 +63,7 @@ definitions.accountability = {
   defaults: {
     pageTitle: 'Accountability', pageDescription: 'How SR&C is funded and run: funding, reporting, where support goes, governance and plans.',
     heading: 'How SR&C is funded and run.',
-    intro: 'SR&C’s funding, reporting, programs and governance, from its Company Profile and program data, November 2026.',
+    intro: 'Where SR&C’s money comes from, where it goes, and who makes the decisions.',
     sections: initialSections('accountability'),
   },
 };

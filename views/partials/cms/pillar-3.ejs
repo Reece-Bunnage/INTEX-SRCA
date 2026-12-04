@@ -18,10 +18,25 @@
             </div>
           </div>
         <% } %>
-        <% if (pillar.reportedResults.length) { %>
+        <%# When every reported result has a number (job creation: 600+ microloans),
+            each gets the same card as the headline number beside it. Otherwise
+            they're listed. %>
+        <% if (pillar.reportedResults.length && pillar.reportedResults.every((result) => result.value)) { %>
+          <% pillar.reportedResults.forEach((result) => { %>
+            <div class="col-lg-6">
+              <div class="pillar-result h-100">
+                <p class="pillar-result__value"><%= result.value %></p>
+                <div>
+                  <p class="pillar-result__label"><%= result.label %></p>
+                  <% if (result.note) { %><p class="pillar-result__note"><%= result.note %></p><% } %>
+                </div>
+              </div>
+            </div>
+          <% }) %>
+        <% } else if (pillar.reportedResults.length) { %>
           <div class="col-lg-6">
             <div class="reported-results h-100">
-              <h3 class="subsection-title">What SR&amp;C reports on <span class="status-chip status-chip--draft ms-1">Company Profile</span></h3>
+              <h3 class="subsection-title">What SR&amp;C reports on</h3>
               <ul>
                 <% pillar.reportedResults.forEach((result) => { %>
                   <li>

@@ -514,10 +514,9 @@ const otherWays = [
 // see fillFigures in data/impact.js). A spending breakdown can be added once SR&C
 // publishes financial statements.
 const supportAreas = [
-  { title: 'School fees and supplies', value: '{{children-in-school}}', text: 'children and youth kept in school this year, from nursery to Form 7.' },
-  { title: 'Clean water and sanitation', value: '{{wash-stations}}', text: 'WASH stations built at members’ homes, serving {{people-served}} people.' },
+  { title: 'School fees', value: '{{children-in-school}}', text: 'children and youth kept in school this year, from nursery to Form 7.' },
+  { title: 'Clean water', value: '{{wash-stations}}', text: 'WASH stations built at members’ homes, serving {{people-served}} people.' },
   { title: 'Food support', value: '65', text: 'widows and single mothers receiving food, with no way to earn a living and no family to help.' },
-  { title: 'Safe homes', value: null, text: 'Homes repaired and rebuilt for widows, the elderly and single parents, and reinforced against cyclones.' },
   { title: 'Local jobs', value: '{{local-employees}}', text: 'local employees on SR&C crews and projects.' },
 ];
 
