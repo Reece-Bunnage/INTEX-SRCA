@@ -171,7 +171,7 @@ test('the no-JavaScript editor form saves flat fields and section composition be
     fields[decode(match[1])] = option ? decode(option[1]) : '';
   }
   const metadata = JSON.parse(fields.sections);
-  assert.equal(metadata.length, 4);
+  assert.equal(metadata.length, 5);
   assert.equal(metadata[0].content, undefined, 'only section identity is transported in the hidden list');
   fields['section.about-2.biography'] = 'Biography paragraph. '.repeat(250);
   for (const field of ['section.about-1.copy2', 'section.about-1.copy5', 'section.about-4.copy4', 'section.about-4.copy6', 'section.about-3.copy4', 'section.about-3.copy6']) fields[field] = 'Long draft paragraph. '.repeat(130);

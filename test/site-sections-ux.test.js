@@ -37,7 +37,7 @@ async function pressSectionButton(action, cookie) {
 
 test('no section is open when the editor first loads', async () => {
   const page = await (await fetch(`${baseUrl}/office/website/about`, { headers: { cookie: await sessionCookie('editor') } })).text();
-  assert.equal((page.match(/<details class="cms-editor-section"/g) || []).length, 4);
+  assert.equal((page.match(/<details class="cms-editor-section"/g) || []).length, 5);
   assert.doesNotMatch(page, /<details class="cms-editor-section"[^>]*\bopen\b/);
   assert.doesNotMatch(page, /unsaved changes to the page sections/);
 });
@@ -49,8 +49,8 @@ test('adding a section saves nothing, and opens and focuses the new section', as
   const page = await res.text();
   const [, id] = page.match(/<details class="cms-editor-section" id="section-([0-9a-f-]{36})" open>/) || [];
   assert.ok(id, 'the new section is open');
-  assert.match(page, new RegExp(`id="section-${id}" open>\\s*<summary autofocus>5\\. Text and photo`));
-  assert.match(page, /Section added as number 5\. It isn’t saved yet: fill it in, then choose Save draft\./);
+  assert.match(page, new RegExp(`id="section-${id}" open>\\s*<summary autofocus>6\\. Text and photo`));
+  assert.match(page, /Section added as number 6\. It isn’t saved yet: fill it in, then choose Save draft\./);
   assert.match(page, /You have unsaved changes to the page sections\. Choose Save draft to keep them\./);
   assert.equal((page.match(/<details class="cms-editor-section"[^>]*\bopen\b/g) || []).length, 1, 'only that section is open');
 });

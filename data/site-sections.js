@@ -491,9 +491,10 @@ const groups = {
   "job-creation": ["job-creation-goals", "job-creation-programs", "pillar-3", "pillar-4", "pillar-5", "pillar-6"]
 };
 // The sections a page starts with, when different from the full list above.
-// About starts with: who we are, founders, the three pillars and our values.
-// Stewardship and organization can still be added back in the Website editor.
+// About starts with: who we are, founders, the three pillars, our values and
+// more about SR&C (legal status, supporters). Stewardship can still be added
+// back in the Website editor.
 const startingSections = {
-  "about": ["about-1", "about-2", "about-4", "about-3"]
+  "about": ["about-1", "about-2", "about-4", "about-3", "about-6"]
 };
 module.exports = { types, groups, startingSections };

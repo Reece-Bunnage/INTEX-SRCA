@@ -3015,6 +3015,10 @@ img.place-card__image,
 .islands__photo img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
 .islands__photo figcaption { display: flex; flex-direction: column; gap: 0.25rem; padding: 1.1rem 1.4rem 1.3rem; }
 .islands__photo figcaption strong { font-family: var(--srca-font-heading); font-size: 1.3rem; }
+/* No photo yet: the flag text fills the box, centred, with a flag stripe on top. */
+.islands__photo--text { display: flex; flex-direction: column; justify-content: center; border-top: 10px solid var(--flag-blue); font-size: 1.15rem; }
+.islands__photo--text figcaption { padding: 2rem; }
+.islands__photo--text figcaption strong { font-size: clamp(1.8rem, 1.4rem + 1.5vw, 2.4rem); }
 
 .islands__boxes { margin-top: 0.5rem; }
 .islands__box {

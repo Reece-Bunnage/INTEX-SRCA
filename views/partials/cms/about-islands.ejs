@@ -1,6 +1,8 @@
 <%# About page: "About the Solomon Islands" (section type about-islands in
     data/site-sections.js). Every word and the photo are edited in the Website
     editor; the big name is the page's "Big name at the top" field. Styles: the .islands rules in public/css/site.css. %>
+<%# A photo shows only once it has permission in Photo permission; until then
+    (or with no photo chosen) the flag text fills the box on its own. %>
 <% const c = section.content; const photo = getSitePhoto(c.photo); %>
 <%# Ocean waves above and below, the same as the home page (partials/ocean-wave). %>
 <div class="waves-wrap">
@@ -29,8 +31,8 @@
         </div>
       </div>
       <div class="col-lg-7">
-        <figure class="islands__photo">
-          <%- include('../photo', { photo, hint: 'Choose an approved photo for this section.', sizes: '(min-width: 1200px) 760px, (min-width: 992px) 58vw, 100vw' }) %>
+        <figure class="islands__photo<%= photo ? '' : ' islands__photo--text' %>">
+          <% if (photo) { %><%- include('../photo', { photo, sizes: '(min-width: 1200px) 760px, (min-width: 992px) 58vw, 100vw' }) %><% } %>
           <figcaption>
             <strong><%= c.flagHeading %></strong>
             <span><%= c.flagText %></span>
