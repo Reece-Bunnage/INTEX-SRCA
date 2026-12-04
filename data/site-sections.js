@@ -123,9 +123,7 @@ const types = {
       ["copy7", "Heading: Legal status", 180],
       ["copy8", "Heading: Acknowledged supporters", 180],
       ["copy9", "Text: SR&C is grateful for the Lindley Family, The Church of ", 3000],
-      ["legalText", "Legal status", 3000],
-      ["historyNote", "History note", 3000],
-      ["leadershipNote", "Leadership note", 3000]
+      ["legalText", "Legal status", 3000]
     ],
     "defaults": {
       "copy1": "Our organization",
@@ -137,9 +135,7 @@ const types = {
       "copy7": "Legal status",
       "copy8": "Acknowledged supporters",
       "copy9": "SR&C is grateful for Orchard Charities, its main funder to date; the Lindley Family; The Church of Jesus Christ of Latter-day Saints; and the local Church leaders, Relief Society sisters, volunteers, and community members who make its work possible.",
-      "legalText": "A nonprofit registered under the Charitable Trust Act of the Solomon Islands, CT 134 of 2026.",
-      "historyNote": "Key milestones to be added",
-      "leadershipNote": "Committee members to be added"
+      "legalText": "A nonprofit registered under the Charitable Trust Act of the Solomon Islands, CT 134 of 2026."
     }
   },
   "accountability-1": {

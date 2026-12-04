@@ -182,6 +182,9 @@ test('About and Accountability use SRCA’s own documents', async () => {
     'Faith in action', 'The Church of Jesus Christ of Latter-day Saints', 'founders-wash-station', 'office-team']) {
     assert.ok(about.includes(text), `About shows: ${text}`);
   }
+  for (const removed of ['Key milestones to be added', 'Committee members to be added']) {
+    assert.ok(!about.includes(removed), `no placeholder: ${removed}`);
+  }
   const accountability = await html('/accountability');
   assert.ok(accountability.includes('monthly reports submitted to donors and authorities'));
   assert.ok(accountability.includes('CT 134 of 2026'), 'legal status');
