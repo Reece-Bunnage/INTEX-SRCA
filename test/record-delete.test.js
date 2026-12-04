@@ -117,7 +117,10 @@ test('deleting a checked report hides it, erases its photos and logs who did it'
   assert.equal((await resend.json()).result, 'deleted');
   assert.equal(await workRecords.getRecord(id), null, 'still deleted');
 
-  // Another worker still can't learn anything about it.
-  assert.equal((await postJson('/work/api/records', newRecord(), await sessionCookie(5))).status, 403);
-  assert.deepEqual((await (await get('/work/api/records', await sessionCookie(5))).json()).deletedIds, []);
+  // Another worker still can't learn anything about it. Mary A. (id 5) does
+  // home visits, so her record passes the checks and reaches the owner check.
+  const mary = await sessionCookie(5);
+  const marysCopy = newRecord({ kind: 'home_visit', details: { household: 'Family K.' }, photoIds: [], photosExpected: 0 });
+  assert.equal((await postJson('/work/api/records', marysCopy, mary)).status, 403);
+  assert.deepEqual((await (await get('/work/api/records', mary)).json()).deletedIds, []);
 });
