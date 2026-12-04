@@ -188,8 +188,10 @@ transaction and is safe to run twice. After it runs:
 2. `npm run stories:import` copies the public success stories from
    `data/content.js` into the database, so the Our Work pages keep showing them.
 
-`university_application` (migration 003) is no longer used: University Projects
-now asks teams to email their pitch.
+University Projects asks teams to email their pitch. Migration 018 drops the
+unused `university_application` table (from migration 003) along with four
+other tables the app never used: `work_item`, `business_profile`,
+`metric_type` and `entry_metric`.
 
 All migrations through `012_donor_updates.sql` have been applied to AWS
 (checked December 3, 2026). Deployment never runs them; run each new one on

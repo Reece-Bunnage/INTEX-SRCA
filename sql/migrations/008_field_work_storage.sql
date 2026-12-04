@@ -1,7 +1,15 @@
 -- Durable mobile work records and private evidence. Apply as schema owner.
 -- Existing entries are retained; a phone entry may await a work-item link.
 BEGIN;
-ALTER TABLE public.field_entry ALTER COLUMN work_item_id DROP NOT NULL;
+-- Migration 018 drops work_item_id, so skip this when it's gone (this file can be run again).
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+             WHERE table_schema = 'public' AND table_name = 'field_entry' AND column_name = 'work_item_id') THEN
+    ALTER TABLE public.field_entry ALTER COLUMN work_item_id DROP NOT NULL;
+  END IF;
+END
+$$;
 ALTER TABLE public.field_entry
   ADD COLUMN IF NOT EXISTS client_uuid uuid UNIQUE,
   ADD COLUMN IF NOT EXISTS client_revision uuid,

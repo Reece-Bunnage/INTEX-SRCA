@@ -2,6 +2,8 @@
 
 **Status:** proposal for review, 2 December 2026. Nothing here has been run against the AWS database.
 
+> **Update, 3 December 2026:** migration 018 drops `work_item`, `business_profile`, `metric_type`, `entry_metric` and `university_application`, and the column `field_entry.work_item_id`. They were empty and the app never used them. The diagrams and tables below still show them as originally proposed.
+
 > **Update, 2 December 2026:** sign-in, sessions, the forms inbox and contacts, the website editor, stories and consent now run on PostgreSQL, using the smaller migrations in `sql/migrations/` (003-007) rather than this proposal. See the "Database" section of the main README. The field app now has a separate implementation in migration `008_field_work_storage.sql` and `data/work-records.js`; see `../field-app.md`. It stores compressed private JPEGs in `entry_media.jpeg_bytes` rather than an external object store. Phone entries may await a work-item link (`work_item_id` is nullable). The email, withdrawal-request and photo-register parts of this proposal are still to do. Migration 008 must be applied as schema owner before deploying the mobile changes.
 
 Everything was tested on a throwaway local PostgreSQL 17 cluster loaded from `srca_schema.sql` (see [Validation](#7-validation)).

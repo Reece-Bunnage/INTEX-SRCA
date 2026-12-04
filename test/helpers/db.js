@@ -94,7 +94,7 @@ async function resetDatabase({ stories = true, office = false } = {}) {
   const tables = [
     'entry_media', 'field_entry', 'staff_session', 'staff_work_assignment', 'audit_event', 'inquiry_journey_event', 'inquiry_note',
     'inquiry_pillar', 'inquiry_support', 'inquiry', 'contact', 'organization', 'site_page_revision',
-    'story_revision', 'story', 'consent_record', 'university_application', 'staff_user',
+    'story_revision', 'story', 'consent_record', 'staff_user',
   ];
   // story.published_version refers back to story_revision, so clear it first.
   await admin.raw('UPDATE story SET published_version = NULL');

@@ -22,7 +22,8 @@ The migration retains existing entries, adds sync metadata to `field_entry`
 and private evidence storage to `entry_media`, and grants the limited
 `srca_app` role the needed access. It can be run again safely. Phone entries
 can be submitted before the office links a `work_item`, so that FK is now
-nullable. Existing linked entries retain their links. Legacy entries without
+nullable. Existing linked entries retain their links. (Migration 018 later
+dropped `work_item` and `field_entry.work_item_id`: no entry was ever linked.) Legacy entries without
 a phone UUID are not treated as mobile records or included in phone lists.
 
 Records, review decisions, corrections, conflicts, and audit entries persist

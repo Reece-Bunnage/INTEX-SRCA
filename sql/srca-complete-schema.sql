@@ -1,6 +1,6 @@
 -- SRCA COMPLETE DATABASE SCHEMA
 -- Deliverable: PostgreSQL 17 schema matching AWS srca_db, verified 2026-12-03.
--- Includes the original schema and migrations 001-016 in order.
+-- Includes the original schema and migrations 001-018 in order.
 --
 -- RUN ONLY against a NEW, EMPTY database as a schema owner with permission
 -- to create roles (or have an administrator create srca_app beforehand).
@@ -516,7 +516,15 @@ COMMIT;
 -- Durable mobile work records and private evidence. Apply as schema owner.
 -- Existing entries are retained; a phone entry may await a work-item link.
 BEGIN;
-ALTER TABLE public.field_entry ALTER COLUMN work_item_id DROP NOT NULL;
+-- Migration 018 drops work_item_id, so skip this when it's gone (this file can be run again).
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+             WHERE table_schema = 'public' AND table_name = 'field_entry' AND column_name = 'work_item_id') THEN
+    ALTER TABLE public.field_entry ALTER COLUMN work_item_id DROP NOT NULL;
+  END IF;
+END
+$$;
 ALTER TABLE public.field_entry
   ADD COLUMN IF NOT EXISTS client_uuid uuid UNIQUE,
   ADD COLUMN IF NOT EXISTS client_revision uuid,
@@ -1204,4 +1212,69 @@ FROM jsonb_to_recordset($sitephotos$[
 ]$sitephotos$::jsonb) AS p(photo_key text,caption text,alt_text text,includes_children boolean,approved boolean,confirmed_by text,confirmed_on date,guardian_consent boolean,guardian_name text,notes text);
 GRANT SELECT, INSERT, UPDATE ON public.site_photo TO srca_app;
 GRANT USAGE, SELECT ON SEQUENCE public.site_photo_site_photo_id_seq TO srca_app;
+COMMIT;
+
+-- ============================================================================
+-- SOURCE: sql/migrations/017_delete_checked_reports.sql
+-- ============================================================================
+
+-- Admins can delete reports that were already checked. Apply as schema owner
+-- before deploying the delete button.
+--
+-- A deleted report keeps its row, marked deleted, instead of being removed:
+-- phones resend any record the office no longer lists, so the row is what
+-- tells a phone to drop its copy instead of sending it back. It also keeps
+-- consent, metric and donor-update links valid and leaves the audit trail
+-- whole. Its photos are erased (jpeg_bytes set to NULL) when it is deleted.
+BEGIN;
+ALTER TABLE public.field_entry
+  ADD COLUMN IF NOT EXISTS deleted_at timestamptz,
+  ADD COLUMN IF NOT EXISTS deleted_by bigint REFERENCES public.staff_user(staff_id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS field_entry_deleted_worker_idx
+  ON public.field_entry (recorded_by) WHERE deleted_at IS NOT NULL;
+COMMIT;
+
+-- ============================================================================
+-- SOURCE: sql/migrations/018_drop_unused_tables.sql
+-- ============================================================================
+
+-- Drops five tables the app never used. Apply as schema owner (postgres).
+--
+--   work_item, business_profile    projects and businesses from the original
+--                                   design; the app keeps these in content
+--   metric_type, entry_metric      per-entry metrics; results are calculated
+--                                   from field_entry.details instead
+--   university_application         migration 003; teams now email their pitch
+--
+-- All five were empty on AWS when this was written (3 December 2026), and no
+-- field_entry pointed at a work_item. The check below stops the migration,
+-- changing nothing, if any of them has gained a row since.
+-- field_entry.work_item_id goes too: its only purpose was the link to work_item.
+-- No CASCADE: if anything else depends on these tables, the drop fails and
+-- nothing changes.
+BEGIN;
+DO $$
+DECLARE
+  t text;
+  has_rows boolean;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['work_item', 'business_profile', 'metric_type', 'entry_metric', 'university_application'] LOOP
+    IF to_regclass('public.' || t) IS NOT NULL THEN
+      EXECUTE format('SELECT EXISTS (SELECT 1 FROM public.%I)', t) INTO has_rows;
+      IF has_rows THEN
+        RAISE EXCEPTION 'public.% has rows; not dropping it', t;
+      END IF;
+    END IF;
+  END LOOP;
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+             WHERE table_schema = 'public' AND table_name = 'field_entry' AND column_name = 'work_item_id') THEN
+    IF EXISTS (SELECT 1 FROM public.field_entry WHERE work_item_id IS NOT NULL) THEN
+      RAISE EXCEPTION 'field_entry rows link to work_item; not dropping it';
+    END IF;
+  END IF;
+END
+$$;
+ALTER TABLE public.field_entry DROP COLUMN IF EXISTS work_item_id;
+DROP TABLE IF EXISTS public.entry_metric, public.business_profile, public.metric_type,
+  public.work_item, public.university_application;
 COMMIT;
