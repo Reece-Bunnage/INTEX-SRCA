@@ -1,0 +1,28 @@
+<%- include('../partials/start') %>
+<a class="back-link" href="/office/consent"><%- include('../../partials/icon', { iconName: 'back', size: 22 }) %> Back to photos</a>
+<h1>Add photo</h1>
+<p>Upload a photo and record permission to use it. It will be available in the Website editor’s photo choices, including Text and photo sections.</p>
+<p class="muted">Photos showing children stay private until a parent or guardian’s permission is recorded. Adding a photo does not add it to a public page.</p>
+<%- include('../../partials/error-summary') %>
+<form method="post" action="/office/consent/new" enctype="multipart/form-data" class="panel" novalidate>
+  <input type="hidden" name="formToken" value="<%= formToken %>">
+  <div class="field<%= errors.photo ? ' field--error' : '' %>">
+    <label class="form-label" for="f-photo">Photo</label>
+    <p class="form-hint" id="f-photo-hint">JPG, PNG or WebP, up to 10 MB. If a form needs correcting, choose the file again before saving.</p>
+    <input class="form-control" id="f-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required aria-describedby="f-photo-hint<%= errors.photo ? ' f-photo-error' : '' %>"<%- errors.photo ? ' aria-invalid="true"' : '' %>>
+    <% if (errors.photo) { %><p class="field-error" id="f-photo-error"><%= errors.photo %></p><% } %>
+  </div>
+  <%- include('../partials/field', { name: 'caption', label: 'Short description', value: values.caption, error: errors.caption, maxlength: 150 }) %>
+  <%- include('../partials/field', { name: 'alt', label: 'Alternative text', value: values.alt, error: errors.alt, maxlength: 500, hint: 'Describe what is visible for someone using a screen reader.' }) %>
+  <%- include('../partials/field', { name: 'notes', label: 'Internal notes', value: values.notes, error: errors.notes, maxlength: 1000, multiline: true, optional: true, hint: 'Source or permission details. These notes are not published.' }) %>
+  <%- include('../partials/field', { name: 'confirmedBy', label: 'Who said yes to using this photo?', value: values.confirmedBy, error: errors.confirmedBy, maxlength: 150 }) %>
+  <%- include('../partials/field', { name: 'confirmedOn', label: 'When did they say yes?', type: 'date', value: values.confirmedOn, error: errors.confirmedOn }) %>
+  <%- include('../partials/field', { name: 'children', label: 'Are there children in this photo?', value: typeof values.children === 'boolean' ? (values.children ? 'yes' : 'no') : '', error: errors.children, options: [{value:'',label:'Choose one'}, {value:'no',label:'No'}, {value:'yes',label:'Yes'}] }) %>
+  <fieldset class="panel" data-upload-guardian>
+    <legend>For photos with children</legend>
+    <%- include('../partials/field', { name: 'guardianConsent', label: 'Did a parent or guardian say yes?', value: values.guardianConsent ? 'yes' : 'no', error: errors.guardianConsent, options: [{value:'no',label:'No, not yet'}, {value:'yes',label:'Yes'}] }) %>
+    <%- include('../partials/field', { name: 'guardianName', label: 'Parent or guardian’s name', value: values.guardianName, error: errors.guardianName, maxlength: 120, hint: 'Required when a parent or guardian has said yes.' }) %>
+  </fieldset>
+  <button class="btn btn-primary" type="submit">Add photo</button>
+</form>
+<%- include('../partials/end') %>

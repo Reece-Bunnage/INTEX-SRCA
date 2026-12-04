@@ -3,6 +3,7 @@
     Click a photo to see who said yes, edit it, or remove it from the site. %>
 
 <h1 class="msg-title">Photo permission</h1>
+<% if (canEdit) { %><p><a class="btn btn-primary" href="/office/consent/new"><%- include('../../partials/icon', { iconName: 'plus', size: 22 }) %> Add photo</a></p><% } %>
 <p class="muted">Every photo on the website, and who said yes to using it. Click a photo to see its details, change them, or remove it from the site.</p>
 <p class="site-note">Photo details and permission changes are saved. Removing a photo hides it from public pages and blocks new requests for its image files. Field-report evidence stays private under Check reports.</p>
 

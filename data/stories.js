@@ -12,7 +12,7 @@
 const db = require('../db/knex');
 const content = require('./content');
 const audit = require('./audit');
-const { getPhoto, photos: photoRegister } = require('./photos');
+const { getPhoto, libraryKeys } = require('./photos');
 
 // "Deleted" stories are hidden, not erased: the website's database account
 // can't delete story rows, and the record is kept for history.
@@ -33,7 +33,7 @@ function storyPhoto(key) {
 
 /** Photos staff can choose for a story: the site's register, approved ones only. */
 function photoLibrary() {
-  return Object.keys(photoRegister).map(storyPhoto).filter(Boolean);
+  return libraryKeys().map(storyPhoto).filter(Boolean);
 }
 
 // ----------------------------------------------------------------- Consent

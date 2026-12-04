@@ -227,6 +227,10 @@ function getPhoto(key) {
   if (rules) {
     const row = rules.get(key);
     if (!require('./site-photos').allowed(row)) return null;
+    if (!entry && row.width && row.height) entry = {
+      name: key, width: row.width, height: row.height,
+      consent: { status: 'approved' },
+    };
     if (entry) entry = { ...entry, caption: row.caption, alt: row.alt_text, includesChildren: row.includes_children,
       consent: { ...entry.consent, status: 'approved', guardianConsent: row.guardian_consent } };
   }
@@ -259,4 +263,5 @@ function getPillarPhotos(pillar) {
     .filter(Boolean);
 }
 
-module.exports = { photos, slots, getPhoto, getSlot, getPillarPhotos };
+const libraryKeys = () => [...new Set([...Object.keys(photos), ...(require('../lib/photo-context').getStore()?.keys() || [])])];
+module.exports = { photos, slots, getPhoto, getSlot, getPillarPhotos, libraryKeys };

@@ -39,6 +39,8 @@ const universityReviews = require('../data/university-reviews');
 const sitePhotos = require('../data/site-photos');
 const staffForm = require('../lib/staff-form-token');
 const photoDirectory = require('../lib/site-photo-access').directory;
+const multer = require('multer');
+const { MAX_FILE_BYTES, photoFields, preparePhoto } = require('../lib/site-photo-upload');
 const { createHash, timingSafeEqual } = require('node:crypto');
 const { readCookie } = require('../lib/staff-session');
 const { CATEGORIES, QUEUES, categoryFor, inQueue } = require('../lib/form-inbox');
@@ -883,11 +885,39 @@ router.get('/office/consent', requireStaff('consent.view'), async (req, res) => 
   const photos = await sitePhotos.list();
   page(res, 'consent', {
     pageTitle: 'Photo permission',
+    canEdit: can(req.staffUser, 'consent.edit'),
     filter,
     // Numbers shown on the filter chips.
     counts: { all: photos.length, children: photos.filter((p) => p.children).length, removed: photos.filter((p) => p.withdrawal).length },
     photos: photos.filter((p) => filter === 'children' ? p.children : filter === 'removed' ? p.withdrawal : true),
   });
+});
+
+function renderPhotoUpload(req, res, extra = {}) {
+  page(res, 'photo-new', { pageTitle: 'Add photo', formToken: staffForm.token(req),
+    values: {}, ...extra });
+}
+
+router.get('/office/consent/new', requireStaff('consent.edit'), (req, res) => renderPhotoUpload(req, res));
+const receivePhoto = multer({ storage: multer.memoryStorage(), limits: {
+  fileSize: MAX_FILE_BYTES, files: 1, fields: 12, fieldSize: 4000, parts: 14,
+} }).single('photo');
+router.post('/office/consent/new', requireStaff('consent.edit'), (req, res, next) => {
+  receivePhoto(req, res, (error) => {
+    if (!error) return next();
+    if (!(error instanceof multer.MulterError)) return next(error);
+    renderPhotoUpload(req, res, { status: 422, values: photoFields(req.body).values,
+      errors: { photo: error.code === 'LIMIT_FILE_SIZE' ? 'Choose a photo up to 10 MB.' : 'Upload one photo with its permission details. Choose the file again.' } });
+  });
+}, photoFormGuard, async (req, res) => {
+  const { values, errors } = photoFields(req.body);
+  if (!req.file) errors.photo = 'Choose a JPG, PNG or WebP photo.';
+  if (hasErrors(errors)) return renderPhotoUpload(req, res, { status: 422, values, errors });
+  let variants;
+  try { variants = await preparePhoto(req.file.buffer); }
+  catch (error) { return renderPhotoUpload(req, res, { status: 422, values, errors: { photo: error.message } }); }
+  const key = await sitePhotos.create(req.staffUser.id, values, variants);
+  done(res, `/office/consent/photos/${key}`, 'photo-saved');
 });
 
 function renderPhoto(req, res, photo, extra = {}) {
@@ -918,6 +948,8 @@ router.get('/office/consent/photos/:key/image/:size', requireStaff('consent.view
   const photo = await findSitePhoto(req.params.key);
   if (!photo || !['640', '1280'].includes(req.params.size)) return next();
   res.set('Cache-Control', 'private, no-store');
+  const stored = await sitePhotos.image(photo.key, req.params.size);
+  if (stored) return res.type('image/jpeg').send(stored.jpeg_bytes);
   res.sendFile(`${photo.key}-${req.params.size}.jpg`, { root: photoDirectory, cacheControl: false });
 });
 

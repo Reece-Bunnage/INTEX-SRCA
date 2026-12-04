@@ -1,6 +1,6 @@
 const db = require('../db/knex');
 const audit = require('./audit');
-const { photos } = require('./photos');
+const { randomUUID } = require('node:crypto');
 
 const base = (knex = db) => knex('site_photo as p')
   .leftJoin('staff_user as e', 'e.staff_id', 'p.updated_by')
@@ -12,9 +12,31 @@ const toPhoto = row => ({ key: row.photo_key, version: row.version, alt: row.alt
     confirmedOn: String(row.confirmed_on).slice(0, 10), guardianConsent: row.guardian_consent, guardianName: row.guardian_name },
   editedBy: row.editor_name, editedAt: row.updated_at,
   withdrawal: row.withdrawn_at ? { reason: row.withdrawal_reason, withdrawnAt: row.withdrawn_at, withdrawnBy: row.withdrawn_name || 'Former staff member' } : null });
-async function list() { return (await base().orderBy('p.photo_key')).filter(row => photos[row.photo_key]).map(toPhoto); }
-async function get(key) { if (!Object.hasOwn(photos, key)) return null; const row = await base().where('p.photo_key', key).first(); return row ? toPhoto(row) : null; }
-async function permissions() { return new Map((await db('site_photo').select('*')).map(row => [row.photo_key, row])); }
+async function list() { return (await base().orderBy('p.photo_key')).map(toPhoto); }
+async function get(key) { const row = await base().where('p.photo_key', key).first(); return row ? toPhoto(row) : null; }
+async function permissions() {
+  const rows = await db('site_photo as p').leftJoin('site_photo_image as i', function () {
+    this.on('i.photo_key', '=', 'p.photo_key').andOnVal('i.variant', 1280);
+  }).select('p.*', 'i.width', 'i.height');
+  return new Map(rows.map(row => [row.photo_key, row]));
+}
+const image = (key, variant) => db('site_photo_image').where({ photo_key: key, variant: Number(variant) }).first('jpeg_bytes');
+async function create(actorId, fields, variants) {
+  const key = `upload-${randomUUID()}`;
+  await db.transaction(async trx => {
+    const [row] = await trx('site_photo').insert({
+      photo_key: key, caption: fields.caption, alt_text: fields.alt, notes: fields.notes,
+      confirmed_by: fields.confirmedBy, confirmed_on: fields.confirmedOn,
+      includes_children: fields.children, approved: true,
+      guardian_consent: fields.children && fields.guardianConsent,
+      guardian_name: fields.children ? fields.guardianName : '', updated_by: actorId,
+    }).returning('site_photo_id');
+    await trx('site_photo_image').insert(variants.map(variant => ({ ...variant, photo_key: key })));
+    await audit.log(trx, actorId, 'site_photo', row.site_photo_id, 'uploaded',
+      'Added a website photo and its permission details.', { photoKey: key, version: 1 });
+  });
+  return key;
+}
 function allowed(row) {
   return Boolean(row && row.approved && !row.withdrawn_at && row.confirmed_by?.trim()
     && String(row.confirmed_on).slice(0, 10) <= new Date().toISOString().slice(0, 10)
@@ -42,4 +64,4 @@ async function change(actorId, key, version, action, fields = {}) {
     return 'saved';
   });
 }
-module.exports = { list, get, permissions, allowed, change };
+module.exports = { list, get, permissions, allowed, change, create, image };
