@@ -258,7 +258,7 @@ test('legacy donor and business pages redirect to the current prefilled inquiry 
     assert.ok(page.includes(`<option value="${support}" selected>`));
     assert.match(page, /id="inquiry"/);
     assert.match(page, /data-show-when="inquiryType:university" hidden disabled/, 'university fields hidden');
-    if (type === 'donor') assert.match(page, /data-show-when="inquiryType:donor,funder"\s*>/, 'giving range shown for donors');
+    if (type === 'donor') assert.match(page, /data-show-when="supportType:financial;inquiryType:donor,funder"\s*>/, 'giving range shown for donors offering funds');
     const equipment = await get(`/get-involved/${slug}?support=equipment`);
     assert.equal(equipment.headers.get('location'), `/get-involved?type=${type}&support=equipment#inquiry`);
     const invalidSupport = await get(`/get-involved/${slug}?support=invalid`);
@@ -283,7 +283,7 @@ test('university inquiry page retains its form and university fields', async () 
   assert.match(page, /<option value="university" selected>/);
   assert.match(page, /data-show-when="inquiryType:university"\s*>/, 'university fields shown');
   assert.match(page, /id="f-program"/);
-  assert.match(page, /data-show-when="inquiryType:donor,funder" hidden disabled/, 'giving range hidden');
+  assert.match(page, /data-show-when="supportType:financial;inquiryType:donor,funder" hidden disabled/, 'giving range hidden');
 });
 
 test('other ways in pre-fill the general form from the link', async () => {
@@ -358,6 +358,8 @@ test('a valid path inquiry is stored with its fields and source page', async () 
   const res = await post('/get-involved/universities', validInquiry({
     inquiryType: 'university',
     university: 'Example University',
+    organization: 'Example University',
+    role: 'Student team lead',
     program: 'Information Systems',
     supportType: 'partnership',
     pillars: ['education', 'job-creation'],
