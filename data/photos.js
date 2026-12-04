@@ -61,7 +61,8 @@ const photos = {
   'office-team': photo('office-team', 1280, 960,
     'About twenty adults from the SR&C team pose together in an office.',
     'The SR&C office team.'),
-  // PREVIEW: added 2026-12-03. Permission from the women shown to be confirmed.
+  // Solomon Islands page. From the Box folder; use confirmed 2026-12-03
+  // (Photo permission record: sql/migrations/020_flag_photo_permission.sql).
   // Web copies use quality 84 (the original is already compressed).
   'flag-day-women': photo('flag-day-women', 1280, 853,
     'A group of smiling women dressed in the blue, green and yellow of the Solomon Islands flag, with flowers in their hair.',
