@@ -4,7 +4,7 @@
  */
 
 import * as store from './store.js';
-import { syncAll } from './sync.js';
+import { syncAll, removeFromPhone, neverSent } from './sync.js';
 import { loadAllRecords, el, icon, formatDay, formatWhen, recordTitle, statusChip } from './ui.js';
 
 const view = document.querySelector('[data-record-view]');
@@ -31,6 +31,17 @@ async function render() {
   if (record.state === 'draft') actions.append(el('a', { class: 'btn btn-primary w-100', href: `/work/new?id=${record.id}` }, icon('edit'), 'Finish this record'));
   if (status.canEdit) actions.append(el('a', { class: 'btn btn-primary w-100', href: `/work/new?id=${record.id}` }, icon('edit'), 'Edit record'));
   if (record.state === 'conflict') actions.append(el('a', { class: 'btn btn-outline-primary w-100', href: '/work/help' }, 'Get help from the office'));
+  // Only records the office never received: those exist on this phone alone.
+  if (neverSent(record)) {
+    const remove = el('button', { class: 'btn btn-outline-danger w-100', type: 'button' }, icon('x'), 'Delete this record');
+    remove.addEventListener('click', async () => {
+      if (!window.confirm('Delete this record and its photos from this phone? It hasn’t been sent, so the office will never see it. This can’t be undone.')) return;
+      remove.disabled = true;
+      await removeFromPhone(record.id);
+      window.location.assign('/work/records');
+    });
+    actions.append(remove);
+  }
 
   const photos = record.source === 'phone' ? (await store.photosFor(record.id)).filter((p) => (record.photoIds || []).includes(p.id)) : [];
   const photoLines = photos.map((photo, i) => el('li', {}, `${photo.kind === 'receipt' ? 'Receipt' : `Photo ${i + 1}`}: `,

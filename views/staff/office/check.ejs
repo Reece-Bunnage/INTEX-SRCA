@@ -108,7 +108,10 @@
           </form>
         </details>
       </section>
-    <% } else if (record.status === 'changes_requested') { %>
+    <% } else if (errors.record) { %>
+      <div class="notice notice--warning" role="alert"><%- include('../../partials/icon', { iconName: 'alert', size: 22 }) %><p><%= errors.record %></p></div>
+    <% } %>
+    <% if (record.status === 'changes_requested') { %>
       <div class="notice notice--warning"><%- include('../../partials/icon', { iconName: 'edit', size: 22 }) %><div><p class="notice__title">Sent back to the worker<%= record.reviewer ? ` by ${record.reviewer.name}` : '' %></p><p>“<%= record.reviewNote %>”</p></div></div>
     <% } else if (record.status === 'accepted') { %>
       <div class="notice notice--success"><%- include('../../partials/icon', { iconName: 'checkCircle', size: 22 }) %><p>Approved<%= record.reviewer ? ` by ${record.reviewer.name}` : '' %> on <%= fmt.when(record.reviewedAt) %>.</p></div>
@@ -177,6 +180,16 @@
     <section class="check-more__part" aria-labelledby="history-title">
       <h2 id="history-title">What has happened</h2>
       <ul class="timeline"><% record.history.forEach((entry) => { %><li><%= entry.authorName %>: <%= entry.summary %><time datetime="<%= entry.createdAt %>"><%= fmt.when(entry.createdAt) %></time></li><% }) %></ul>
+    </section>
+  <% } %>
+
+  <% if (canDelete) { %>
+    <section class="check-more__part" aria-labelledby="delete-title">
+      <h2 id="delete-title">Delete this report</h2>
+      <p>Removes the report from every list and from the website figures, and erases its photos and receipt. The worker’s phone removes its copy too. The audit log keeps a note that you deleted it.</p>
+      <form method="post" action="/office/checks/<%= record.id %>/delete" data-confirm="Delete this report and erase its photos? This can’t be undone.">
+        <button class="btn btn-outline-danger" type="submit">Delete report</button>
+      </form>
     </section>
   <% } %>
 </details>

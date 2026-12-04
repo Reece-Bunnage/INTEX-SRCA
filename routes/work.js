@@ -142,7 +142,7 @@ function recordProblems(user, body) {
 router.get(['/work/api/records', '/work/demo-api/records'], requireWorkerApi, async (req, res) => {
   await staff.recordPhoneContact(req.staffUser.id);
   res.set('Cache-Control', 'private, no-store');
-  res.json({ records: await records.recordsForWorker(req.staffUser.id), serverTime: new Date().toISOString(), storage: 'postgresql' });
+  res.json({ records: await records.recordsForWorker(req.staffUser.id), deletedIds: await records.deletedIdsForWorker(req.staffUser.id), serverTime: new Date().toISOString(), storage: 'postgresql' });
 });
 
 router.post(['/work/api/records', '/work/demo-api/records'], express.json({ limit: '50kb' }), requireWorkerApi, async (req, res) => {
@@ -150,7 +150,7 @@ router.post(['/work/api/records', '/work/demo-api/records'], express.json({ limi
   const problems = recordProblems(req.staffUser, req.body || {});
   if (problems.length) return res.status(422).json({ error: 'invalid', problems });
   const outcome = await records.receiveRecordFromPhone(req.staffUser.id, req.body);
-  const status = { created: 201, updated: 200, duplicate: 200, conflict: 409, forbidden: 403, invalid: 422 }[outcome.result] || 500;
+  const status = { created: 201, updated: 200, duplicate: 200, conflict: 409, forbidden: 403, invalid: 422, deleted: 410 }[outcome.result] || 500;
   res.status(status).json(outcome);
 });
 

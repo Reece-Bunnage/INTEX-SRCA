@@ -8,7 +8,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validId = (id) => typeof id === 'string' && UUID.test(id);
 const iso = (value) => value ? new Date(value).toISOString() : null;
 const statuses = { submitted: ['Waiting for a check', 'info'], accepted: ['Accepted', 'success'], changes_requested: ['Needs a change', 'warning'] };
-const base = (knex = db) => knex('field_entry').whereNotNull('client_uuid');
+// Deleted reports keep their row (sql/migrations/017) but are gone everywhere else.
+const base = (knex = db) => knex('field_entry').whereNotNull('client_uuid').whereNull('deleted_at');
 const kindLabel = (kind) => recordKinds.find((item) => item.value === kind)?.label || kind;
 
 function title(record) {
@@ -101,6 +102,29 @@ async function getRecord(id) {
 
 const recordsForWorker = async (workerId) => (await listRecords({ workerId })).map(phoneCopy);
 
+/** Ids of this worker's reports the office deleted, so the phone can drop its copies. */
+async function deletedIdsForWorker(workerId) {
+  return (await db('field_entry').where({ recorded_by: workerId }).whereNotNull('client_uuid').whereNotNull('deleted_at')
+    .select('client_uuid')).map((row) => row.client_uuid);
+}
+
+/**
+ * Admins delete reports that were already checked (approved or sent back).
+ * The row stays, marked deleted, so phones stop sending it; its photos are erased.
+ */
+async function deleteRecord(actorId, id) {
+  if (!validId(id)) return false;
+  return db.transaction(async (trx) => {
+    const row = await base(trx).where({ client_uuid: id }).forUpdate().first();
+    if (!row || !['accepted', 'changes_requested'].includes(row.review_status)) return false;
+    await trx('field_entry').where({ entry_id: row.entry_id }).update({ deleted_at: trx.fn.now(), deleted_by: actorId, updated_at: trx.fn.now() });
+    await trx('entry_media').where({ entry_id: row.entry_id }).update({ jpeg_bytes: null, removed_at: trx.raw('COALESCE(removed_at, now())') });
+    const name = title({ kind: row.entry_type, details: row.details || {}, community: row.location_description });
+    await audit.log(trx, actorId, 'field_entry', row.entry_id, 'deleted', `Deleted the report: ${name}`);
+    return true;
+  });
+}
+
 function fields(payload) {
   return {
     entry_type: payload.kind, details: JSON.stringify(payload.details || {}), entry_date: payload.occurredOn,
@@ -120,8 +144,10 @@ async function receiveRecordFromPhone(workerId, payload) {
       await audit.log(trx, workerId, 'field_entry', created.entry_id, 'submitted', 'Sent from phone');
       return { result: 'created', record: phoneCopy(await describe(created, trx)) };
     }
-    const row = await base(trx).where({ client_uuid: payload.id }).forUpdate().first();
+    const row = await trx('field_entry').where({ client_uuid: payload.id }).forUpdate().first();
     if (Number(row.recorded_by) !== Number(workerId)) return { result: 'forbidden' };
+    // The office deleted it: the phone drops its copy instead of sending it again.
+    if (row.deleted_at) return { result: 'deleted' };
     const existing = await describe(row, trx);
     const previousConflict = row.conflicts.find((item) => item.revision === payload.revision && !item.resolvedAt);
     if (previousConflict) return { result: 'conflict', record: phoneCopy(existing) };
@@ -220,6 +246,6 @@ async function summary() {
     openConflicts: records.reduce((count, row) => count + row.conflicts.filter((item) => !item.resolvedAt).length, 0) };
 }
 
-module.exports = { listRecords, checkedRecordsPage, waitingQueue, waitingCount, getRecord, recordsForWorker,
+module.exports = { listRecords, checkedRecordsPage, waitingQueue, waitingCount, getRecord, recordsForWorker, deletedIdsForWorker, deleteRecord,
   receiveRecordFromPhone, receivePhotoFromPhone, getEvidence, getEvidenceThumbnail,
   acceptRecord, requestChange, correctRecord, resolveConflict, summary, kindLabel, title };

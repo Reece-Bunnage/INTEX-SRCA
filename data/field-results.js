@@ -32,7 +32,7 @@ function reportEnd(report) {
 async function publicFieldResults(report) {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Guadalcanal', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const since = reportEnd(report);
-  const query = require('../db/knex')('field_entry').where('review_status', 'accepted').where('entry_date', '<=', today)
+  const query = require('../db/knex')('field_entry').whereNull('deleted_at').where('review_status', 'accepted').where('entry_date', '<=', today)
     .whereIn('entry_type', ['school_payment', 'water_station', 'business_update']);
   if (since) query.where('entry_date', '>', since);
   const rows = await query.orderBy('entry_date').orderBy('entry_id').select('entry_id', 'entry_type', 'entry_date', 'review_status', 'details');

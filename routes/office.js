@@ -166,6 +166,7 @@ async function renderCheck(req, res, record, extra = {}) {
     } : null,
     showEvidence: can(req.staffUser, 'records.evidence'),
     canReview: can(req.staffUser, 'records.review'),
+    canDelete: can(req.staffUser, 'records.delete') && ['accepted', 'changes_requested'].includes(record.status),
     ...extra,
   });
 }
@@ -215,6 +216,15 @@ router.post('/office/checks/:id/conflicts/:conflictId', requireStaff('records.re
   const choice = req.body.choice === 'used_phone' ? 'used_phone' : 'kept_office';
   if (!await records.resolveConflict(req.staffUser.id, req.params.id, req.params.conflictId, choice)) return next();
   done(res, `/office/checks/${req.params.id}`, 'conflict-resolved');
+});
+
+// Only reports already checked; ones waiting for a check are approved or sent back first.
+router.post('/office/checks/:id/delete', requireStaff('records.delete'), async (req, res, next) => {
+  const record = await records.getRecord(req.params.id);
+  if (!record) return next();
+  if (!await records.deleteRecord(req.staffUser.id, record.id)) return renderCheck(req, res, record, { status: 422,
+    errors: { record: 'Only reports that were already checked can be deleted.' } });
+  done(res, '/office/checks?view=checked', 'record-deleted');
 });
 
 // ------------------------------------------------------------ Supporters

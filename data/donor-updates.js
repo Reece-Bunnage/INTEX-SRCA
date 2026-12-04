@@ -85,7 +85,7 @@ function checkPeriod(start, end) {
  * { key, label, value, display, pillar, entryIds }.
  */
 async function buildFigures(start, end) {
-  const entries = await db('field_entry').whereNotNull('client_uuid').where('review_status', 'accepted')
+  const entries = await db('field_entry').whereNotNull('client_uuid').whereNull('deleted_at').where('review_status', 'accepted')
     .whereBetween('entry_date', [start, end])
     .select('entry_id', 'entry_type', 'details', db.raw("to_char(entry_date, 'YYYY-MM-DD') AS entry_date"));
   for (const entry of entries) entry.details = entry.details || {};
@@ -287,13 +287,13 @@ async function figureSources(id, key) {
   const rows = await db('donor_update_source as s').join('field_entry as e', 'e.entry_id', 's.entry_id')
     .where({ 's.update_id': update.id, 's.figure_key': key })
     .orderBy('e.entry_date').orderBy('e.entry_id')
-    .select('e.client_uuid', 'e.entry_type', 'e.details', 'e.location_description', 'e.review_status', db.raw("to_char(e.entry_date, 'YYYY-MM-DD') AS entry_date"));
+    .select('e.client_uuid', 'e.entry_type', 'e.details', 'e.location_description', 'e.review_status', 'e.deleted_at', db.raw("to_char(e.entry_date, 'YYYY-MM-DD') AS entry_date"));
   return {
     update, figure,
     entries: rows.map((row) => {
       const record = { kind: row.entry_type, details: row.details || {}, community: row.location_description, kindLabel: records.kindLabel(row.entry_type) };
       return { id: row.client_uuid, kindLabel: record.kindLabel, title: records.title(record), community: row.location_description,
-        occurredOn: row.entry_date, stillAccepted: row.review_status === 'accepted' };
+        occurredOn: row.entry_date, stillAccepted: row.review_status === 'accepted' && !row.deleted_at, deleted: Boolean(row.deleted_at) };
     }),
   };
 }

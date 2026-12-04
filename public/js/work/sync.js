@@ -66,6 +66,16 @@ async function send(url, options, timeoutMs) {
 
 const isTemporary = (status) => status === 408 || status === 429 || status >= 500;
 
+/** Removes a record and its photos from this phone. */
+export async function removeFromPhone(id) {
+  for (const photo of await store.photosFor(id)) await store.deletePhoto(photo.id);
+  await store.deleteRecord(id);
+}
+
+/** True while the office has never received this record, so deleting it loses nothing the office has. */
+export const neverSent = (record) => record.source !== 'office' && ['draft', 'queued'].includes(record.state)
+  && !record.version && !record.baseVersion && !(record.serverPhotoIds || []).length;
+
 async function doSync() {
   if (!isOnline()) return { offline: true };
   const summary = { sent: 0, conflicts: 0, photoFailures: 0, signedOut: false, failed: false };
@@ -133,6 +143,11 @@ async function sendRecord(record) {
   if (response.status === 403) {
     await store.putRecord({ ...record, ...attempt, lastError: 'forbidden' });
     return 'forbidden';
+  }
+  if (response.status === 410) {
+    // The office deleted this record: don't keep sending it.
+    await removeFromPhone(record.id);
+    return 'deleted';
   }
   if (response.status === 409) {
     await store.putRecord({ ...record, ...attempt, state: 'conflict', lastError: null, serverStatus: body.record?.status, version: body.record?.version });
@@ -205,9 +220,14 @@ export async function refreshFromOffice() {
   try {
     const response = await send(API, { headers: { Accept: 'application/json' } }, RECORD_TIMEOUT_MS);
     if (!response.ok) return null;
-    const { records, serverTime, storage } = await response.json();
+    const { records, serverTime, storage, deletedIds = [] } = await response.json();
     if (!Array.isArray(records)) return null;
     store.cacheServerRecords(records, serverTime);
+    // Records the office deleted leave this phone too, instead of being sent again.
+    const deleted = new Set(Array.isArray(deletedIds) ? deletedIds : []);
+    for (const local of await store.listRecords()) {
+      if (deleted.has(local.id)) await removeFromPhone(local.id);
+    }
     if (storage === 'postgresql') {
       const ids = new Set(records.map((record) => record.id));
       for (const local of await store.listRecords()) {

@@ -63,7 +63,7 @@ async function eventsPage(filters, pageNumber) {
     .select('a.*', 's.name as author_name').orderBy('a.created_at', 'desc').orderBy('a.audit_event_id', 'desc')
     .limit(paging.size).offset(paging.offset);
   const fieldIds = rows.filter((row) => row.record_type === 'field_entry').map((row) => row.record_id);
-  const fields = fieldIds.length ? await db('field_entry').whereIn('entry_id', fieldIds).select('entry_id', 'client_uuid') : [];
+  const fields = fieldIds.length ? await db('field_entry').whereIn('entry_id', fieldIds).whereNull('deleted_at').select('entry_id', 'client_uuid') : [];
   const fieldLinks = new Map(fields.map((row) => [String(row.entry_id), row.client_uuid]));
   const events = rows.map((row) => {
     const event = toEntry(row);

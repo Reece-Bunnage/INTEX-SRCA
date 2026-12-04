@@ -19,11 +19,11 @@
 <ul class="card-list">
   <% entries.forEach((entry) => { %>
     <li class="item-card">
-      <% if (canOpenReports) { %><a class="item-card__title" href="/office/checks/<%= entry.id %>"><%= entry.title %></a><% } else { %><span class="item-card__title"><%= entry.title %></span><% } %>
+      <% if (canOpenReports && !entry.deleted) { %><a class="item-card__title" href="/office/checks/<%= entry.id %>"><%= entry.title %></a><% } else { %><span class="item-card__title"><%= entry.title %></span><% } %>
       <div class="item-card__meta">
         <span><%= fmt.day(entry.occurredOn) %></span>
         <% if (entry.community) { %><span><%= entry.community %></span><% } %>
-        <%- include('../partials/status', { tone: entry.stillAccepted ? 'success' : 'warning', label: entry.stillAccepted ? 'Accepted' : 'No longer accepted' }) %>
+        <%- include('../partials/status', { tone: entry.stillAccepted ? 'success' : 'warning', label: entry.stillAccepted ? 'Accepted' : entry.deleted ? 'Deleted' : 'No longer accepted' }) %>
       </div>
     </li>
   <% }) %>
