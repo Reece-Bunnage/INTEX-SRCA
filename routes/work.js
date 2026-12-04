@@ -124,6 +124,9 @@ function recordProblems(user, body) {
   if (body.location != null && (typeof body.location !== 'object' || !Number.isFinite(body.location.lat) || Math.abs(body.location.lat) > 90 || !Number.isFinite(body.location.lon) || Math.abs(body.location.lon) > 180 || (body.location.accuracy != null && (!Number.isFinite(body.location.accuracy) || body.location.accuracy < 0)))) problems.push('Enter a valid location.');
   if (!Array.isArray(body.photoIds) || body.photoIds.length > 3 || body.photoIds.some((id) => typeof id !== 'string' || !UUID.test(id)) || new Set(body.photoIds).size !== body.photoIds.length || body.photosExpected !== body.photoIds.length) problems.push('Choose up to three photos.');
   const present = (value) => typeof value === 'string' && value.trim().length > 0;
+  // A number typed on the phone: a number, or digits as text (commas allowed).
+  const amount = (value) => (typeof value === 'number' || present(value)) && Number.isFinite(Number(String(value).replace(/,/g, '')))
+    ? Number(String(value).replace(/,/g, '')) : null;
   if (body.kind === 'school_payment') {
     if (!present(details.student) || !present(details.school)) problems.push('Enter the student and school.');
     if (!Number.isFinite(Number(details.amount)) || !(Number(details.amount) > 0)) problems.push('Enter the amount paid.');
@@ -132,7 +135,9 @@ function recordProblems(user, body) {
   }
   if (['home_visit', 'water_station'].includes(body.kind) && !present(details.household)) problems.push('Enter the family or household.');
   if (body.kind === 'water_station' && !options.waterStages.includes(details.stage)) problems.push('Choose a valid work stage.');
+  if (body.kind === 'water_station' && !(/^\d{1,3}$/.test(String(details.peopleServed ?? '')) && Number(details.peopleServed) >= 1)) problems.push('Enter how many people will use the water station.');
   if (body.kind === 'business_update' && (!present(details.business) || !/^\d{1,4}$/.test(String(details.employees ?? '')))) problems.push('Enter the business and number of employees.');
+  if (body.kind === 'business_update' && (amount(details.sales) === null || amount(details.sales) < 0)) problems.push('Enter this month’s sales (0 if there were none).');
   if (!body.location && !String(body.community || '').trim()) problems.push('We could not find your location. Add the community name.');
   if (JSON.stringify(details).length > 5000) problems.push('This record is too long.');
   return problems;

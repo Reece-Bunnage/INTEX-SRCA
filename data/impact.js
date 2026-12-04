@@ -6,6 +6,7 @@
 
 const { pillars } = require('./content');
 const { getPhoto, slots } = require('./photos');
+const { reportEnd, siteToday } = require('./field-results');
 
 const pillarTitle = (slug) => pillars.find((pillar) => pillar.slug === slug)?.title || '';
 
@@ -140,10 +141,18 @@ function spreadOverlapping(positions) {
 const formatDate = (iso, options = { day: 'numeric', month: 'long', year: 'numeric' }) =>
   new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
 
+// A monthly report's totals stand as of the end of its month (or today, while
+// that month is still running). Field entries are added from the day after,
+// so "as of" and "since" always agree.
+const reportDate = (report) => {
+  const end = reportEnd(report) || `${report.period}-01`;
+  const today = siteToday();
+  return end < today ? end : today;
+};
 const reportEntries = (report) => report ? [
-  { place: 'school-fees', metric: 'children-in-school', count: report.children, date: `${report.period}-01` },
-  { place: 'wash-stations', metric: 'wash-stations', count: report.washStations, peopleServed: report.peopleServed, date: `${report.period}-01` },
-  { place: null, metric: 'local-employees', count: report.employees, date: `${report.period}-01` },
+  { place: 'school-fees', metric: 'children-in-school', count: report.children, date: reportDate(report) },
+  { place: 'wash-stations', metric: 'wash-stations', count: report.washStations, peopleServed: report.peopleServed, date: reportDate(report) },
+  { place: null, metric: 'local-employees', count: report.employees, date: reportDate(report) },
 ] : approvedEntries;
 // The published report's totals, plus approved field entries dated after
 // that report's month (data/field-results.js): approving an entry adds to the
@@ -187,6 +196,13 @@ function getHeadlineResults(state = {}) {
   };
   return {
     asOf: asOfDate(state),
+    // What {{key}} placeholders in page copy and stories show (fillFigures).
+    figures: {
+      'children-in-school': children,
+      'wash-stations': washStations,
+      'people-served': peopleServed,
+      'local-employees': employees,
+    },
     source: !state.report ? 'From field entries approved by SR&C staff'
       : fieldAdditions(state)
         ? `${state.report.source}, plus field entries approved by SR&C staff${state.fieldResults.since ? ` since ${formatDate(state.fieldResults.since)}` : ''}`
@@ -215,6 +231,33 @@ function getHeadlineResults(state = {}) {
       },
     ],
   };
+}
+
+// ------------------------------------------------- Figures in page text
+
+// Page copy and stories quote results as {{children-in-school}},
+// {{wash-stations}}, {{people-served}} or {{local-employees}} instead of
+// typing the number, so the text always matches the results cards. Anything
+// else in double braces is left as written.
+const FIGURE_KEYS = ['children-in-school', 'wash-stations', 'people-served', 'local-employees'];
+const FIGURE_TOKEN = /\{\{\s*([a-z-]+)\s*\}\}/g;
+const isPlainObject = (value) => value !== null && typeof value === 'object'
+  && [Object.prototype, null].includes(Object.getPrototypeOf(value));
+
+/**
+ * Fills figure placeholders in a string, or in every string inside an array
+ * or plain object (page content, a story), from getHeadlineResults' output.
+ */
+function fillFigures(value, results) {
+  if (typeof value === 'string') {
+    return value.replace(FIGURE_TOKEN, (match, key) => (FIGURE_KEYS.includes(key)
+      ? Number(results.figures[key] || 0).toLocaleString('en-US') : match));
+  }
+  if (Array.isArray(value)) return value.map((item) => fillFigures(item, results));
+  if (isPlainObject(value)) {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, fillFigures(item, results)]));
+  }
+  return value;
 }
 
 function describeResult(place, state = {}) {
@@ -277,6 +320,8 @@ module.exports = {
   })),
   baselineReport: () => ({ period: '2026-11', children: 977, washStations: 105, peopleServed: 450, employees: 110, source: RESULTS_SOURCE }),
   RESULTS_SOURCE,
+  FIGURE_KEYS,
+  fillFigures,
   getHeadlineResults,
   getPlaces,
   getBusinesses,

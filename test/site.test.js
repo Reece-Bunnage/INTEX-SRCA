@@ -103,7 +103,7 @@ test('home shows the interactive map, headline results and the About SR&C group'
   for (const place of impact.getPlaces()) {
     assert.ok(page.includes(`data-place="${place.slug}"`), `marker for ${place.slug}`);
   }
-  assert.ok(page.includes('As of 1 November 2026'), 'as-of date of SR&C’s November 2026 totals');
+  assert.ok(page.includes('As of 30 November 2026'), 'as-of date of SR&C’s November 2026 totals: the end of that month');
   assert.ok(page.includes('From SR&amp;C’s approved program reports'), 'source of the results');
   const strip = page.slice(page.indexOf('class="results-strip"'), page.indexOf('results-strip__meta'));
   assert.ok(!strip.includes('Demo data'), 'real results are not labelled as demo');
@@ -331,6 +331,24 @@ test('conditional fields are required only for the right inquiry types', async (
 
   const equipment = await (await post('/get-involved', validInquiry({ supportType: 'equipment' }))).text();
   assert.ok(equipment.includes('Describe the phone or equipment you would like to donate.'));
+
+  for (const inquiryType of ['donor', 'funder']) {
+    const noRange = await (await post('/get-involved', validInquiry({ inquiryType, organization: 'Org', role: 'Director', givingRange: '' }))).text();
+    assert.ok(noRange.includes('Choose a giving range, or “Prefer to discuss”.'), `${inquiryType}: giving range required`);
+  }
+  const volunteer = await post('/get-involved', validInquiry({ inquiryType: 'volunteer', supportType: 'skills', givingRange: '' }));
+  assert.equal(volunteer.status, 303, 'no giving range needed for volunteers');
+});
+
+test('required inquiry fields are marked required', async () => {
+  const page = await html('/get-involved');
+  for (const id of ['f-inquiryType', 'f-supportType', 'f-givingRange', 'f-name', 'f-email', 'f-country', 'f-message', 'f-consent']) {
+    assert.match(page, new RegExp(`id="${id}"[^>]*\\brequired\\b`), `${id} is required`);
+  }
+  for (const id of ['f-phone', 'f-region']) {
+    assert.doesNotMatch(page, new RegExp(`id="${id}"[^>]*\\brequired\\b`), `${id} is optional`);
+  }
+  assert.match(page, /id="f-organization"[^>]*data-required-when="inquiryType:funder,business"/);
 });
 
 test('a valid path inquiry is stored with its fields and source page', async () => {
@@ -416,8 +434,15 @@ test('pillar pages show real success stories, not fictional ones', async () => {
     const page = await html(`/our-work/${slug}`);
     assert.ok(page.includes(title), `${slug}: real story`);
     assert.ok(!page.includes('Demo stories'), `${slug}: no fictional stories`);
-    assert.ok(page.includes('From SR&amp;C’s Company Profile and program data'), `${slug}: story source shown`);
+    assert.ok(page.includes('From SR&amp;C’s Company Profile'), `${slug}: story source shown`);
   }
+});
+
+test('figures in page copy and stories are filled in, never shown as placeholders', async () => {
+  for (const path of ['/', '/about', '/our-work', '/accountability', '/our-work/education', '/our-work/basic-needs', '/our-work/job-creation']) {
+    assert.doesNotMatch(await html(path), /\{\{/, `${path}: no {{placeholder}} left`);
+  }
+  assert.ok((await html('/our-work/basic-needs')).includes('together they give 450 people safe water'), 'story quotes the results');
 });
 
 test('each pillar has its own page with all five sections', async () => {

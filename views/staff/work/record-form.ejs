@@ -63,7 +63,7 @@
             <span class="pill-option"><input type="radio" name="stage" id="stage-<%= i %>" value="<%= stage %>"><label for="stage-<%= i %>"><%= stage %></label></span>
           <% }) %>
         </div></fieldset>
-      <div class="field"><label class="form-label" for="f-peopleServed">People who will use it <span class="form-optional">(optional)</span></label>
+      <div class="field"><label class="form-label" for="f-peopleServed">People who will use it</label>
         <input class="form-control" id="f-peopleServed" name="peopleServed" inputmode="numeric" autocomplete="off"></div>
     </div>
 
@@ -84,9 +84,10 @@
         <input class="form-control" id="f-business" name="business" list="businesses" autocomplete="off"></div>
       <div class="field"><label class="form-label" for="f-employees">People working there now</label>
         <input class="form-control" id="f-employees" name="employees" inputmode="numeric" autocomplete="off"></div>
-      <div class="field"><label class="form-label" for="f-sales">Sales this month <span class="form-optional">(optional)</span></label>
+      <div class="field"><label class="form-label" for="f-sales">Sales this month</label>
+        <p class="form-hint" id="f-sales-hint">Enter 0 if there were no sales.</p>
         <div class="input-with-unit">
-          <input class="form-control" id="f-sales" name="sales" inputmode="decimal" autocomplete="off">
+          <input class="form-control" id="f-sales" name="sales" inputmode="decimal" autocomplete="off" aria-describedby="f-sales-hint">
           <label class="visually-hidden" for="f-sales-currency">Currency</label>
           <select class="form-select" id="f-sales-currency" name="salesCurrency"><% config.currencies.forEach((c) => { %><option><%= c %></option><% }) %></select>
         </div></div>

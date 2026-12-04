@@ -12,7 +12,7 @@ const types = {
     ],
     "defaults": {
       "copy1": "Who we are",
-      "copy2": "SR&C is a nonprofit organization based in Honiara, with 110 local employees. It works to support vulnerable families and communities through practical help and local service.",
+      "copy2": "SR&C is a nonprofit organization based in Honiara, with {{local-employees}} local employees. It works to support vulnerable families and communities through practical help and local service.",
       "copy3": "Our mission",
       "copy4": "Who receives support?",
       "copy5": "SR&C’s primary beneficiaries are members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands. SR&C also extends assistance to others in the wider community when directed by Church leadership."
@@ -87,7 +87,7 @@ const types = {
       "copy5": "Basic human needs",
       "copy6": "Safer homes, clean water and emergency help. SR&C repairs and strengthens homes against natural disasters, provides water tanks, sinks and sanitation, and extends humanitarian aid to widows, older adults and families with disabilities.",
       "copy7": "Job creation",
-      "copy8": "Local jobs that build self-reliance. SR&C employs 110 local people on its crews and projects, and is starting businesses of its own, so people can hold a job first and build toward a business."
+      "copy8": "Local jobs that build self-reliance. SR&C employs {{local-employees}} local people on its crews and projects, and is starting businesses of its own, so people can hold a job first and build toward a business."
     }
   },
   "about-5": {
@@ -167,7 +167,7 @@ const types = {
       "item2title": "Accountability",
       "item2text": "All expenditures are reviewed and approved to ensure responsible stewardship.",
       "item3title": "Who is paid",
-      "item3text": "SR&C’s founders and its supporters in the United States volunteer their time and are not paid. SR&C’s paid staff are its 110 local employees in the Solomon Islands, because creating local jobs is part of SR&C’s mission."
+      "item3text": "SR&C’s founders and its supporters in the United States volunteer their time and are not paid. SR&C’s paid staff are its {{local-employees}} local employees in the Solomon Islands, because creating local jobs is part of SR&C’s mission."
     }
   },
   "accountability-2": {
@@ -211,7 +211,7 @@ const types = {
       "item2title": "How decisions are made",
       "item2text": "A committee guides decisions in consultation with donors and partners.",
       "item3title": "Who does the work",
-      "item3text": "A local team based in Honiara, with 110 local employees, all members of the Church, including many local priesthood leaders."
+      "item3text": "A local team based in Honiara, with {{local-employees}} local employees, all members of the Church, including many local priesthood leaders."
     }
   },
   "accountability-4": {

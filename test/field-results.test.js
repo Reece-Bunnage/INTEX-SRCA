@@ -37,10 +37,23 @@ test('approved entries after the report month add to its totals; each figure has
   assert.match(impact.getPlaces({ fieldResults, report }).find((p) => p.slug === 'wash-stations').result, /106 WASH stations built, serving 456 people/);
 });
 
+test('page text quotes the same figures as the results cards', () => {
+  const fieldResults = calculateFieldResults([
+    { entry_id: 1, entry_type: 'school_payment', entry_date: '2026-12-02', review_status: 'accepted', details: { student: 'Ana', school: 'School A' } },
+  ], today, since);
+  const results = impact.getHeadlineResults({ fieldResults, report });
+  assert.equal(impact.fillFigures('{{children-in-school}} children, {{ wash-stations }} stations, {{people-served}} people, {{local-employees}} staff', results),
+    '978 children, 105 stations, 450 people, 110 staff');
+  assert.equal(impact.fillFigures('{{period}} and {{unknown}}', results), '{{period}} and {{unknown}}', 'other tokens are left alone');
+  assert.deepEqual(impact.fillFigures({ title: '{{local-employees}}', body: ['a {{wash-stations}}'], n: 3, when: null }, results),
+    { title: '110', body: ['a 105'], n: 3, when: null });
+  assert.equal(impact.fillFigures('{{local-employees}}', { ...results, figures: { ...results.figures, 'local-employees': 1200 } }), '1,200');
+});
+
 test('with no new approved entries the report totals and date stand; bad counts add nothing', () => {
   const results = impact.getHeadlineResults({ fieldResults: calculateFieldResults([], today, since), report });
   assert.deepEqual(results.stats.map((s) => s.value), [977, 105, 110]);
-  assert.equal(results.asOf, '1 November 2026');
+  assert.equal(results.asOf, '30 November 2026', 'a monthly report stands as of the end of its month');
   assert.equal(results.source, report.source, 'no “plus field entries” until something is added');
   const invalid = calculateFieldResults([
     row('water_station', today, { household: 'A', stage: 'Finished and working', peopleServed: -2 }),

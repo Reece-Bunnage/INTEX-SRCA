@@ -26,7 +26,7 @@ test('approving an entry adds to the public totals; returning it takes it away a
   assert.equal((await headline()).stats[0].value, 977, 'SR&C’s November 2026 total');
   assert.ok(await records.acceptRecord(2, id));
   assert.equal((await headline()).stats[0].value, 978);
-  assert.notEqual((await headline()).stats[0].asOf, '1 November 2026', 'dated by the new entry');
+  assert.notEqual((await headline()).stats[0].asOf, '30 November 2026', 'dated by the new entry');
   for (const path of ['/', '/our-work', '/our-work/education']) {
     const response = await fetch(origin + path);
     assert.equal(response.status, 200);
@@ -36,5 +36,5 @@ test('approving an entry adds to the public totals; returning it takes it away a
   }
   await records.requestChange(2, id, 'Please check the receipt');
   assert.equal((await headline()).stats[0].value, 977);
-  assert.equal((await headline()).stats[0].asOf, '1 November 2026');
+  assert.equal((await headline()).stats[0].asOf, '30 November 2026');
 });

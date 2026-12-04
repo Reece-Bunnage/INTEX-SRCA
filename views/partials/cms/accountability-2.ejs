@@ -5,7 +5,7 @@
           <p class="eyebrow"><%= section.content.copy1 %></p>
           <h2 class="section-title" id="support-title"><%= section.content.copy2 %></h2>
         </div>
-        <span class="status-chip status-chip--draft">SR&amp;C program data, November 2026</span>
+        <span class="status-chip status-chip--draft">Approved results<%= results.asOf ? `, as of ${results.asOf}` : '' %> · food support: program data, November 2026</span>
       </div>
       <div class="row g-4">
         <% supportAreas.forEach((area) => { %>

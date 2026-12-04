@@ -142,11 +142,20 @@ async function buildFigures(start, end) {
 async function buildStories(start, end) {
   const from = new Date(`${start}T00:00:00Z`).getTime();
   const to = new Date(`${end}T00:00:00Z`).getTime() + 86400000;
-  return (await stories.listStories())
-    .filter((story) => story.isLive && story.publishedAt && new Date(story.publishedAt).getTime() >= from && new Date(story.publishedAt).getTime() < to)
+  const live = (await stories.listStories())
+    .filter((story) => story.isLive && story.publishedAt && new Date(story.publishedAt).getTime() >= from && new Date(story.publishedAt).getTime() < to);
+  // Stories can quote the website's figures as {{children-in-school}} etc.:
+  // fill them in as the website shows them, so the excerpt matches the site.
+  let fill = (text) => text;
+  if (live.some((story) => /\{\{/.test(`${story.published.title} ${story.published.body}`))) {
+    const impact = require('./impact');
+    const results = impact.getHeadlineResults(await require('./site-pages').publicSnapshot());
+    fill = (text) => impact.fillFigures(text, results);
+  }
+  return live
     .map((story) => {
-      const text = String(story.published.body || '').replace(/\s+/g, ' ').trim();
-      return { id: story.id, title: story.published.title, pillar: story.published.pillar,
+      const text = fill(String(story.published.body || '')).replace(/\s+/g, ' ').trim();
+      return { id: story.id, title: fill(story.published.title), pillar: story.published.pillar,
         excerpt: text.length > 220 ? `${text.slice(0, 217).replace(/\s+\S*$/, '')}…` : text };
     });
 }

@@ -1,6 +1,9 @@
 <%
   // Usage: include('text-field', { field: 'email', label: 'Email', type: 'email',
-  //   autocomplete: 'email', optional: false, hint: '...', multiline: false, rows: 5 })
+  //   autocomplete: 'email', optional: false, required: false, hint: '...', multiline: false, rows: 5 })
+  // required adds the attribute for assistive technology; the form itself is
+  // checked on the server (novalidate), which shows the error summary.
+  // requiredWhen: 'field:value,value' lets public/js/inquiry-form.js switch it.
   // Reads `values`, `errors` and `limits` from the page.
   const inputId = `f-${field}`;
   const fieldError = errors[field];
@@ -9,12 +12,13 @@
   const describedBy = [hintId, errorId].filter(Boolean).join(' ');
   const maxLength = limits[field];
   const fieldValue = values[field] || '';
+  const extraAttrs = (locals.required ? ' required' : '') + (locals.requiredWhen ? ` data-required-when="${requiredWhen}"` : '');
 %>
 <label class="form-label" for="<%= inputId %>"><%= label %><% if (locals.optional) { %> <span class="form-optional">(optional)</span><% } %></label>
 <% if (locals.hint) { %><p class="form-hint" id="<%= hintId %>"><%= hint %></p><% } %>
 <% if (locals.multiline) { %>
-  <textarea class="form-control<%= fieldError ? ' is-invalid' : '' %>" id="<%= inputId %>" name="<%= field %>" rows="<%= locals.rows || 5 %>"<% if (maxLength) { %> maxlength="<%= maxLength %>"<% } %><% if (describedBy) { %> aria-describedby="<%= describedBy %>"<% } %><% if (fieldError) { %> aria-invalid="true"<% } %>><%= fieldValue %></textarea>
+  <textarea class="form-control<%= fieldError ? ' is-invalid' : '' %>" id="<%= inputId %>" name="<%= field %>" rows="<%= locals.rows || 5 %>"<% if (maxLength) { %> maxlength="<%= maxLength %>"<% } %><%- extraAttrs %><% if (describedBy) { %> aria-describedby="<%= describedBy %>"<% } %><% if (fieldError) { %> aria-invalid="true"<% } %>><%= fieldValue %></textarea>
 <% } else { %>
-  <input class="form-control<%= fieldError ? ' is-invalid' : '' %>" id="<%= inputId %>" name="<%= field %>" type="<%= locals.type || 'text' %>" value="<%= fieldValue %>"<% if (locals.autocomplete) { %> autocomplete="<%= autocomplete %>"<% } %><% if (maxLength) { %> maxlength="<%= maxLength %>"<% } %><% if (describedBy) { %> aria-describedby="<%= describedBy %>"<% } %><% if (fieldError) { %> aria-invalid="true"<% } %>>
+  <input class="form-control<%= fieldError ? ' is-invalid' : '' %>" id="<%= inputId %>" name="<%= field %>" type="<%= locals.type || 'text' %>" value="<%= fieldValue %>"<% if (locals.autocomplete) { %> autocomplete="<%= autocomplete %>"<% } %><% if (maxLength) { %> maxlength="<%= maxLength %>"<% } %><%- extraAttrs %><% if (describedBy) { %> aria-describedby="<%= describedBy %>"<% } %><% if (fieldError) { %> aria-invalid="true"<% } %>>
 <% } %>
 <% if (fieldError) { %><p class="invalid-feedback" id="<%= errorId %>"><span class="visually-hidden">Error: </span><%= fieldError %></p><% } %>

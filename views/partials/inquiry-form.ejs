@@ -2,6 +2,8 @@
   // Shared inquiry form used on Get Involved, audience paths, and Contact.
   const path = locals.audiencePath || null;
   const showWhen = (field, ...allowed) => (allowed.includes(values[field]) ? '' : ' hidden disabled');
+  // Organization and role are required for foundations and businesses (lib/validation.js).
+  const forOrganization = ['funder', 'business'].includes(values.inquiryType);
   const describe = (field, hintId) => {
     const ids = [hintId, errors[field] && `f-${field}-error`].filter(Boolean).join(' ');
     return (ids ? ` aria-describedby="${ids}"` : '') + (errors[field] ? ' aria-invalid="true"' : '');
@@ -19,7 +21,7 @@
 
   <div class="mb-4">
     <label class="form-label" for="f-inquiryType">I’m getting in touch as</label>
-    <select class="form-select<%= errors.inquiryType ? ' is-invalid' : '' %>" id="f-inquiryType" name="inquiryType" data-controls-conditions<%- describe('inquiryType') %>>
+    <select class="form-select<%= errors.inquiryType ? ' is-invalid' : '' %>" id="f-inquiryType" name="inquiryType" required data-controls-conditions<%- describe('inquiryType') %>>
       <option value="" disabled hidden<%= !values.inquiryType ? ' selected' : '' %>>Choose one</option>
       <% inquiryTypes.forEach((type) => { %>
         <option value="<%= type.value %>"<%= values.inquiryType === type.value ? ' selected' : '' %>><%= type.label %></option>
@@ -31,7 +33,7 @@
   <div class="mb-4">
     <label class="form-label" for="f-supportType">Ways to help</label>
     <p class="form-hint" id="f-supportType-hint">Choose the option that best matches what you have in mind.</p>
-    <select class="form-select<%= errors.supportType ? ' is-invalid' : '' %>" id="f-supportType" name="supportType" data-controls-conditions<%- describe('supportType', 'f-supportType-hint') %>>
+    <select class="form-select<%= errors.supportType ? ' is-invalid' : '' %>" id="f-supportType" name="supportType" required data-controls-conditions<%- describe('supportType', 'f-supportType-hint') %>>
       <option value="" disabled hidden<%= !values.supportType ? ' selected' : '' %>>Choose one</option>
       <% supportTypes.forEach((type) => { %>
         <option value="<%= type.value %>"<%= values.supportType === type.value ? ' selected' : '' %>><%= type.label %></option>
@@ -42,9 +44,10 @@
 
   <fieldset class="conditional" data-show-when="inquiryType:donor,funder"<%= showWhen('inquiryType', 'donor', 'funder') %>>
     <legend class="visually-hidden">Giving details</legend>
-    <label class="form-label" for="f-givingRange">Estimated giving range (USD) <span class="form-optional">(optional)</span></label>
-    <p class="form-hint" id="f-givingRange-hint">This helps our team suggest options. No payment is taken here.</p>
-    <select class="form-select<%= errors.givingRange ? ' is-invalid' : '' %>" id="f-givingRange" name="givingRange"<%- describe('givingRange', 'f-givingRange-hint') %>>
+    <label class="form-label" for="f-givingRange">Estimated giving range (USD)</label>
+    <p class="form-hint" id="f-givingRange-hint">This helps our team suggest options. Not sure? Choose “Prefer to discuss”. No payment is taken here.</p>
+    <select class="form-select<%= errors.givingRange ? ' is-invalid' : '' %>" id="f-givingRange" name="givingRange" required<%- describe('givingRange', 'f-givingRange-hint') %>>
+      <option value="" disabled hidden<%= !values.givingRange ? ' selected' : '' %>>Choose a range</option>
       <% givingRanges.forEach((range) => { %>
         <option value="<%= range.value %>"<%= values.givingRange === range.value ? ' selected' : '' %>><%= range.label %></option>
       <% }) %>
@@ -54,7 +57,7 @@
 
   <fieldset class="conditional" data-show-when="supportType:equipment"<%= showWhen('supportType', 'equipment') %>>
     <legend class="visually-hidden">Equipment details</legend>
-    <%- include('text-field', { field: 'equipmentDescription', label: 'What would you like to offer?', multiline: true, rows: 3, hint: 'For phones, include the model, condition, and how many.' }) %>
+    <%- include('text-field', { field: 'equipmentDescription', label: 'What would you like to offer?', required: true, multiline: true, rows: 3, hint: 'For phones, include the model, condition, and how many.' }) %>
     <div class="form-check mt-3">
       <input class="form-check-input" type="checkbox" id="f-wantsInstructions" name="wantsInstructions" value="yes"<%= values.wantsInstructions ? ' checked' : '' %>>
       <label class="form-check-label" for="f-wantsInstructions">Send me donation instructions if the item is suitable. <span class="form-optional">(optional)</span></label>
@@ -74,14 +77,14 @@
   <fieldset class="conditional" data-show-when="inquiryType:university"<%= showWhen('inquiryType', 'university') %>>
     <legend class="visually-hidden">University details</legend>
     <div class="row g-3">
-      <div class="col-md-6"><%- include('text-field', { field: 'university', label: 'University' }) %></div>
-      <div class="col-md-6"><%- include('text-field', { field: 'program', label: 'Program or department' }) %></div>
+      <div class="col-md-6"><%- include('text-field', { field: 'university', label: 'University', required: true }) %></div>
+      <div class="col-md-6"><%- include('text-field', { field: 'program', label: 'Program or department', required: true }) %></div>
     </div>
   </fieldset>
 
   <fieldset class="mt-4" id="f-pillars" tabindex="-1"<%- errors.pillars ? ' aria-describedby="f-pillars-error"' : '' %>>
     <legend class="form-label">Areas of interest</legend>
-    <p class="form-hint">Choose any that apply.</p>
+    <p class="form-hint">Choose at least one. If you’re unsure, choose “Not sure yet”.</p>
     <div class="check-grid">
       <% pillarInterests.forEach((pillar) => { %>
         <div class="form-check">
@@ -94,15 +97,15 @@
   </fieldset>
 
   <div class="row g-3 mt-2">
-    <div class="col-md-6"><%- include('text-field', { field: 'name', label: 'Name', autocomplete: 'name' }) %></div>
-    <div class="col-md-6"><%- include('text-field', { field: 'email', label: 'Email', type: 'email', autocomplete: 'email' }) %></div>
+    <div class="col-md-6"><%- include('text-field', { field: 'name', label: 'Name', autocomplete: 'name', required: true }) %></div>
+    <div class="col-md-6"><%- include('text-field', { field: 'email', label: 'Email', type: 'email', autocomplete: 'email', required: true }) %></div>
     <div class="col-md-6"><%- include('text-field', { field: 'phone', label: 'Phone', type: 'tel', autocomplete: 'tel', optional: true }) %></div>
     <div class="col-md-6"></div>
-    <div class="col-md-6"><%- include('text-field', { field: 'organization', label: 'Organization', autocomplete: 'organization', hint: 'Required for foundations and businesses. Leave blank if you’re contacting us as an individual.' }) %></div>
-    <div class="col-md-6"><%- include('text-field', { field: 'role', label: 'Your role', autocomplete: 'organization-title', hint: 'Required for foundations and businesses. For example: director, program officer.' }) %></div>
+    <div class="col-md-6"><%- include('text-field', { field: 'organization', label: 'Organization', autocomplete: 'organization', required: forOrganization, requiredWhen: 'inquiryType:funder,business', hint: 'Required for foundations and businesses. Leave blank if you’re contacting us as an individual.' }) %></div>
+    <div class="col-md-6"><%- include('text-field', { field: 'role', label: 'Your role', autocomplete: 'organization-title', required: forOrganization, requiredWhen: 'inquiryType:funder,business', hint: 'Required for foundations and businesses. For example: director, program officer.' }) %></div>
     <div class="col-md-6">
       <label class="form-label" for="f-country">Country</label>
-      <select class="form-select<%= errors.country ? ' is-invalid' : '' %>" id="f-country" name="country" autocomplete="country-name"<%- describe('country') %>>
+      <select class="form-select<%= errors.country ? ' is-invalid' : '' %>" id="f-country" name="country" autocomplete="country-name" required<%- describe('country') %>>
         <option value="" disabled hidden<%= !values.country ? ' selected' : '' %>>Choose your country</option>
         <% countryGroups.common.forEach((name) => { %><option value="<%= name %>"<%= values.country === name ? ' selected' : '' %>><%= name %></option><% }) %>
         <option disabled>──────────</option>
@@ -114,11 +117,11 @@
   </div>
 
   <div class="mt-4">
-    <%- include('text-field', { field: 'message', label: 'Message', multiline: true, rows: 4, hint: 'Briefly tell us what you have in mind and how we can follow up.' }) %>
+    <%- include('text-field', { field: 'message', label: 'Message', required: true, multiline: true, rows: 4, hint: 'Briefly tell us what you have in mind and how we can follow up.' }) %>
   </div>
 
   <div class="form-check mt-4">
-    <input class="form-check-input<%= errors.consent ? ' is-invalid' : '' %>" type="checkbox" id="f-consent" name="consent" value="yes"<%= values.consent ? ' checked' : '' %><%- errors.consent ? ' aria-describedby="f-consent-error" aria-invalid="true"' : '' %>>
+    <input class="form-check-input<%= errors.consent ? ' is-invalid' : '' %>" type="checkbox" id="f-consent" name="consent" value="yes" required<%= values.consent ? ' checked' : '' %><%- errors.consent ? ' aria-describedby="f-consent-error" aria-invalid="true"' : '' %>>
     <label class="form-check-label" for="f-consent">SR&amp;C may contact me about this inquiry. See our <a href="/privacy">privacy policy</a>.</label>
     <%- errorText('consent') %>
   </div>

@@ -17,6 +17,9 @@ const latestBy = (rows, field) => {
 };
 const count = (value) => value !== '' && value != null && Number.isSafeInteger(Number(value)) && Number(value) >= 0 ? Number(value) : 0;
 
+/** Today's date in Honiara, as YYYY-MM-DD. */
+const siteToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Guadalcanal', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+
 /** The last day of a report's month ("2026-11" → "2026-11-30"): entries after it are new. */
 function reportEnd(report) {
   if (!report || !/^\d{4}-\d{2}$/.test(report.period || '')) return null;
@@ -30,7 +33,7 @@ function reportEnd(report) {
  * module; evidence and identities stay private.
  */
 async function publicFieldResults(report) {
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Guadalcanal', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const today = siteToday();
   const since = reportEnd(report);
   const query = require('../db/knex')('field_entry').whereNull('deleted_at').where('review_status', 'accepted').where('entry_date', '<=', today)
     .whereIn('entry_type', ['school_payment', 'water_station', 'business_update']);
@@ -63,4 +66,4 @@ function calculateFieldResults(input, today, since = null) {
   };
 }
 
-module.exports = { publicFieldResults, calculateFieldResults, reportEnd };
+module.exports = { publicFieldResults, calculateFieldResults, reportEnd, siteToday };

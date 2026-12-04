@@ -35,7 +35,6 @@ const navGroups = [
 const organization = {
   founded: 2025,
   founders: 'Corey and Janis Lindley',
-  employees: '110 local',
   tagline: 'Rising Together, Caring Forever',
   legalStatus: 'Registered under the Charitable Trust Act of the Solomon Islands, CT 134 of 2026.',
   vision:
@@ -78,14 +77,14 @@ const organization = {
     { title: 'Funding sources', text: 'Funded mainly by Orchard Charities to date, supplemented by other donors and potential Church grants. SR&C plans to expand its donor base over time and to generate revenue of its own.' },
     { title: 'Transparent reporting', text: 'Cash-based accounting, with monthly reports submitted to donors and authorities.' },
     { title: 'Accountability', text: 'All expenditures are reviewed and approved to ensure responsible stewardship.' },
-    { title: 'Who is paid', text: 'SR&C’s founders and its supporters in the United States volunteer their time and are not paid. SR&C’s paid staff are its 110 local employees in the Solomon Islands, because creating local jobs is part of SR&C’s mission.' },
+    { title: 'Who is paid', text: 'SR&C’s founders and its supporters in the United States volunteer their time and are not paid. SR&C’s paid staff are its {{local-employees}} local employees in the Solomon Islands, because creating local jobs is part of SR&C’s mission.' },
   ],
   // How SR&C is run (Company Profile and presentation)
   howItsRun: [
     { title: 'Who we serve', text: 'Members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands, and others in the wider community when Church leaders direct.' },
     { title: 'How needs are found', text: 'Local Church leaders, Relief Society sisters and ministering visits identify the families most in need.' },
     { title: 'How decisions are made', text: 'A committee guides decisions in consultation with donors and partners.' },
-    { title: 'Who does the work', text: 'A local team based in Honiara, with 110 local employees, all members of the Church, including many local priesthood leaders.' },
+    { title: 'Who does the work', text: 'A local team based in Honiara, with {{local-employees}} local employees, all members of the Church, including many local priesthood leaders.' },
   ],
   // Future planning (Company Profile) and next steps (presentation)
   lookingAhead: [
@@ -242,17 +241,20 @@ const pillars = [
 // story about a named person needs a consent record (see the staff Stories tool).
 // photoKey: a photo from data/photos.js. body: one string per paragraph.
 const PROGRAM_DATA = 'From SR&C’s Company Profile and program data, November 2026.';
+// Stories whose figures are {{key}} placeholders, filled from the latest
+// approved results (data/impact.js fillFigures).
+const LIVE_FIGURES = 'From SR&C’s Company Profile. Figures are SR&C’s latest approved results.';
 const stories = [
   {
     slug: 'school-fees-977',
     pillar: 'education',
-    title: '977 children in school this year.',
+    title: '{{children-in-school}} children in school this year.',
     body: [
       'In the Solomon Islands, families pay school fees, and without help many children simply can’t attend.',
-      'This year SR&C kept 977 children and youth in school, paying fees from nursery to Form 7, in part through its role as an authorized provider of Church P-13 education funds. For families with no income, SR&C also supplies uniforms, books and school supplies, and mentors students to encourage both academic and spiritual growth.',
+      'This year SR&C kept {{children-in-school}} children and youth in school, paying fees from nursery to Form 7, in part through its role as an authorized provider of Church P-13 education funds. For families with no income, SR&C also supplies uniforms, books and school supplies, and mentors students to encourage both academic and spiritual growth.',
     ],
     photoKey: 'children-boat-beach',
-    source: PROGRAM_DATA,
+    source: LIVE_FIGURES,
   },
   {
     slug: 'home-rebuilt',
@@ -268,13 +270,13 @@ const stories = [
   {
     slug: 'wash-105',
     pillar: 'basic-needs',
-    title: 'Safe water and sanitation at 105 homes.',
+    title: 'Safe water and sanitation at {{wash-stations}} homes.',
     body: [
-      'SR&C has built 105 WASH stations at members’ homes. Each one has a water tank, a toilet, a shower and a sink, and together they give more than 450 people safe water and sanitation.',
+      'SR&C has built {{wash-stations}} WASH stations at members’ homes. Each one has a water tank, a toilet, a shower and a sink, and together they give {{people-served}} people safe water and sanitation.',
       'Local SR&C crews do the building, so the work also creates jobs.',
     ],
     photoKey: 'donated-water-tanks',
-    source: PROGRAM_DATA,
+    source: LIVE_FIGURES,
   },
   {
     slug: 'food-support-65',
@@ -292,10 +294,10 @@ const stories = [
     title: 'A job first, then a business.',
     body: [
       'SR&C once made more than 600 microloans to members who had taken the Church’s Starting and Growing a Business class. Most of those businesses didn’t succeed: most borrowers had never held a job, and business money often went to family needs.',
-      'So SR&C changed its approach. Today it employs 110 local people, all members of the Church and many of them local priesthood leaders, on the crews that build WASH stations and repair homes. Next come two 6-month pilots for businesses SR&C will own: a café and shave ice shop led by its women’s team, and a farming and gardens business.',
+      'So SR&C changed its approach. Today it employs {{local-employees}} local people, all members of the Church and many of them local priesthood leaders, on the crews that build WASH stations and repair homes. Next come two 6-month pilots for businesses SR&C will own: a café and shave ice shop led by its women’s team, and a farming and gardens business.',
     ],
     photoKey: 'concrete-crew',
-    source: PROGRAM_DATA,
+    source: LIVE_FIGURES,
   },
 ];
 
@@ -507,14 +509,15 @@ const otherWays = [
 // ------------------------------------------------------------ Accountability
 
 // Where support goes: SR&C's program areas with their real figures (SR&C
-// program data, November 2026). A spending breakdown can be added once SR&C
+// program data, November 2026; {{key}} figures follow the approved results,
+// see fillFigures in data/impact.js). A spending breakdown can be added once SR&C
 // publishes financial statements.
 const supportAreas = [
-  { title: 'School fees and supplies', value: '977', text: 'children and youth kept in school this year, from nursery to Form 7.' },
-  { title: 'Clean water and sanitation', value: '105', text: 'WASH stations built at members’ homes, serving 450+ people.' },
+  { title: 'School fees and supplies', value: '{{children-in-school}}', text: 'children and youth kept in school this year, from nursery to Form 7.' },
+  { title: 'Clean water and sanitation', value: '{{wash-stations}}', text: 'WASH stations built at members’ homes, serving {{people-served}} people.' },
   { title: 'Food support', value: '65', text: 'widows and single mothers receiving food, with no way to earn a living and no family to help.' },
   { title: 'Safe homes', value: null, text: 'Homes repaired and rebuilt for widows, the elderly and single parents, and reinforced against cyclones.' },
-  { title: 'Local jobs', value: '110', text: 'local employees on SR&C crews and projects.' },
+  { title: 'Local jobs', value: '{{local-employees}}', text: 'local employees on SR&C crews and projects.' },
 ];
 
 // Contact details from the SRCA Company Profile. Each detail has one or more

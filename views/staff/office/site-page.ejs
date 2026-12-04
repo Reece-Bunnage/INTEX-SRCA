@@ -29,6 +29,7 @@
         <% if (config.sectionGroup) { %>
           <h2 id="f-sections">Page sections</h2>
           <p class="muted">Open a section to change it. The buttons inside move or remove it; nothing is saved until you choose Save draft. Removed something by mistake? Leave without saving, or restore an older version under More options.</p>
+          <p class="muted">To quote a result, type {{children-in-school}}, {{wash-stations}}, {{people-served}} or {{local-employees}}: the website shows the latest approved figure, so the text never falls out of date.</p>
           <% if (errors.sections) { %><p class="field-error"><%= errors.sections %></p><% } %>
           <input type="hidden" name="sections" value="<%= JSON.stringify(values.sections.map(({id, type}) => ({id, type}))) %>">
           <% if (sectionDone === 'remove') { %><p class="notice notice--warning" role="status" tabindex="-1" autofocus>Section removed. Choose Save draft to keep this change.</p><% } %>

@@ -14,6 +14,7 @@ const records = require('../data/work-records');
 const supporters = require('../data/supporters');
 const emailTemplates = require('../data/email-templates');
 const stories = require('../data/stories');
+const impact = require('../data/impact');
 const staff = require('../data/staff');
 const mfa = require('../data/mfa');
 const audit = require('../data/audit');
@@ -727,7 +728,7 @@ router.get('/office/stories/:id/preview', requireStaff('content.view'), async (r
   res.set('X-Robots-Tag', 'noindex');
   res.render('pages/our-work-pillar', {
     ...data,
-    stories: [{ ...draft, isPreview: true }, ...data.stories.filter((item) => item.slug !== story.slug)],
+    stories: [impact.fillFigures({ ...draft, isPreview: true }, data.results), ...data.stories.filter((item) => item.slug !== story.slug)],
     previewBanner: {
       text: `Preview of “${draft.title}” (not published). This is how it would appear on the ${pillar.title} page.`,
       backHref: `/office/stories/${story.id}`,

@@ -638,6 +638,19 @@ test('the phone gets specific errors, and only for its assigned work', async () 
   assert.ok((await res.json()).problems.includes('We could not find your location. Add the community name.'));
   res = await postJson('/work/api/records', newRecord({ kind: 'water_station' }), worker); // Joseph isn't assigned water work
   assert.ok((await res.json()).problems.includes('This record type isn’t assigned to you.'));
+  // Metrics each entry type needs: people served for a water station, sales for a business update.
+  const water = (details) => newRecord({ kind: 'water_station', details: { household: 'Family K.', stage: 'Started work', ...details }, photoIds: [], photosExpected: 0 });
+  res = await postJson('/work/api/records', water({}), await sessionCookie(5));
+  assert.ok((await res.json()).problems.includes('Enter how many people will use the water station.'));
+  res = await postJson('/work/api/records', water({ peopleServed: 0 }), await sessionCookie(5));
+  assert.ok((await res.json()).problems.includes('Enter how many people will use the water station.'));
+  const business = (details) => newRecord({ kind: 'business_update', details: { business: 'Bakery', employees: 3, salesCurrency: 'SBD', ...details }, photoIds: [], photosExpected: 0 });
+  for (const sales of [undefined, '', ' ', -5, 'lots']) {
+    res = await postJson('/work/api/records', business({ sales }), await sessionCookie(1));
+    assert.ok((await res.json()).problems.includes('Enter this month’s sales (0 if there were none).'), `sales ${JSON.stringify(sales)}`);
+  }
+  res = await postJson('/work/api/records', business({ sales: 0 }), await sessionCookie(1));
+  assert.notEqual(res.status, 422, 'no sales this month is a valid answer');
   res = await postJson('/work/api/records', newRecord(), '');
   assert.equal(res.status, 401);
 });

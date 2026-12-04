@@ -193,6 +193,15 @@ unused `university_application` table (from migration 003) along with four
 other tables the app never used: `work_item`, `business_profile`,
 `metric_type` and `entry_metric`.
 
+**Figures in page text.** Stories and website-editor copy quote results as
+`{{children-in-school}}`, `{{wash-stations}}`, `{{people-served}}` or
+`{{local-employees}}`; the site fills in the same calculated figure the
+results cards show (`fillFigures` in `data/impact.js`), so text can't fall out
+of date. Migration `019_story_live_figures.sql` switches the three published
+stories that typed those numbers to the placeholders, as new story versions.
+**Deploy the code first**, then apply 019: older code prints the placeholders
+as written.
+
 All migrations through `012_donor_updates.sql` have been applied to AWS
 (checked December 3, 2026). Deployment never runs them; run each new one on
 AWS before deploying code that needs it.

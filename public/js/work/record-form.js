@@ -317,13 +317,13 @@ function validate(step) {
     if (record.kind === 'water_station') {
       if (!d.household) errors['f-household-water'] = 'Enter the family or household.';
       if (!d.stage) errors['f-stage'] = 'Choose how far the work has got.';
-      if (d.peopleServed && !/^\d{1,3}$/.test(d.peopleServed)) errors['f-peopleServed'] = 'Enter the number of people, like 6.';
+      if (!/^\d{1,3}$/.test(String(d.peopleServed ?? '')) || Number(d.peopleServed) < 1) errors['f-peopleServed'] = 'Enter how many people will use it, like 6.';
     }
     if (record.kind === 'home_visit' && !d.household) errors['f-household-visit'] = 'Enter the family or household.';
     if (record.kind === 'business_update') {
       if (!d.business) errors['f-business'] = 'Choose the business.';
-      if (!/^\d{1,4}$/.test(d.employees || '')) errors['f-employees'] = 'Enter how many people work there now, like 3.';
-      if (d.sales && !isNumber(d.sales)) errors['f-sales'] = 'Enter sales using numbers only, like 850.';
+      if (!/^\d{1,4}$/.test(String(d.employees ?? ''))) errors['f-employees'] = 'Enter how many people work there now, like 3.';
+      if (!isNumber(d.sales) || Number(String(d.sales).replace(/,/g, '')) < 0) errors['f-sales'] = 'Enter this month’s sales using numbers only, like 850. Enter 0 if there were none.';
     }
     if (!record.occurredOn) errors['f-occurredOn'] = 'Enter the date.';
     else if (record.occurredOn > config.today) errors['f-occurredOn'] = 'This date is in the future. Check the date.';

@@ -22,7 +22,8 @@ const mapData = (places) =>
 
 async function homePageData(pageContent, snapshot) {
   snapshot ||= await sitePages.publicSnapshot('home');
-  pageContent ||= snapshot.pageContent;
+  const results = impact.getHeadlineResults(snapshot);
+  pageContent = impact.fillFigures(pageContent || snapshot.pageContent, results);
   const places = impact.getPlaces(snapshot);
   return {
     pageContent, pageTitle: pageContent.pageTitle, pageDescription: pageContent.pageDescription,
@@ -30,7 +31,7 @@ async function homePageData(pageContent, snapshot) {
     hero: { ...getSlot('home-hero'), photo: getPhoto(pageContent.heroPhoto) },
     organization: content.organization,
     pillars: content.pillars,
-    results: impact.getHeadlineResults(snapshot),
+    results,
     places,
     mapPlaces: mapData(places),
     story: {
@@ -47,7 +48,8 @@ router.get('/', async (req, res) => {
 // ---------------------------------------------------- About SRCA group
 
 async function aboutPageData(pageContent) {
-  pageContent ||= (await sitePages.publicSnapshot('about')).pageContent;
+  const snapshot = await sitePages.publicSnapshot('about');
+  pageContent = impact.fillFigures(pageContent || snapshot.pageContent, impact.getHeadlineResults(snapshot));
   return {
     pageContent, pageTitle: pageContent.pageTitle, pageDescription: pageContent.pageDescription,
     founders: { ...getSlot('about-founders'), photo: getPhoto(pageContent.foundersPhoto) },
@@ -90,14 +92,15 @@ router.get('/our-work', async (req, res) => {
  */
 async function pillarPageData(pillar, pageContent, snapshot) {
   snapshot ||= await sitePages.publicSnapshot(pillar.slug);
-  pageContent ||= snapshot.pageContent;
   const results = impact.getHeadlineResults(snapshot);
+  pageContent = impact.fillFigures(pageContent || snapshot.pageContent, results);
   return {
     pageContent, pageTitle: pageContent.pageTitle,
     pageDescription: pageContent.pageDescription,
     pillar,
     otherPillars: content.pillars.filter((other) => other.slug !== pillar.slug),
-    stories: await stories.publishedStories(pillar.slug),
+    // Stories quote figures as {{key}} so they match the results card above them.
+    stories: impact.fillFigures(await stories.publishedStories(pillar.slug), results),
     pillarPhotos: getPillarPhotos(pillar.slug),
     headerPhoto: getPhoto(pageContent.headerPhoto),
     stat: results.stats.find((s) => s.pillar === pillar.slug),
@@ -126,12 +129,15 @@ router.get('/impact/:pillar', (req, res, next) => {
 // ------------------------------------------------------- Accountability
 
 async function accountabilityPageData(pageContent) {
-  pageContent ||= (await sitePages.publicSnapshot('accountability')).pageContent;
+  const snapshot = await sitePages.publicSnapshot('accountability');
+  const results = impact.getHeadlineResults(snapshot);
+  pageContent = impact.fillFigures(pageContent || snapshot.pageContent, results);
   return {
     pageContent, pageTitle: pageContent.pageTitle,
     pageDescription: pageContent.pageDescription,
     organization: content.organization,
-    supportAreas: content.supportAreas,
+    supportAreas: impact.fillFigures(content.supportAreas, results),
+    results,
   };
 }
 router.get('/accountability', async (req, res) => {
