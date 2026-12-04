@@ -135,7 +135,9 @@ export function enhanceMap(root, places, onSelect) {
       canvas.classList.add('is-loading');
       canvas.inert = true;
       if (!canvas.clientWidth || !canvas.clientHeight) throw new Error('Map layout unavailable');
-      map = L.map(canvas, { scrollWheelZoom: false, minZoom: 5, maxZoom: 13, maxBounds: [[-15, 150], [-2, 170]], maxBoundsViscosity: 0.8 });
+      // Opens on the Solomon Islands; zooming out shows the region around them
+      // (Papua New Guinea, Australia, New Zealand), so visitors can place them.
+      map = L.map(canvas, { scrollWheelZoom: false, minZoom: 3, maxZoom: 13, maxBounds: [[-50, 105], [10, 185]], maxBoundsViscosity: 0.8 });
       group = L.layerGroup().addTo(map);
       const resetView = () => map?.fitBounds([[-11.8, 155.4], [-6.2, 163]], { padding: [16, 16], animate: false });
       overview.onclick = resetView;
