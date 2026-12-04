@@ -6,7 +6,7 @@
  * is an enhancement only.
  */
 
-import { enhanceMap } from './real-map.js';
+import { enhanceMap, rippleMarker } from './real-map.js';
 
 const escapeText = (value) => document.createTextNode(String(value ?? ''));
 
@@ -58,7 +58,10 @@ document.querySelectorAll('[data-impact-map]').forEach((map) => {
     markers.forEach((marker) => {
       const active = marker.dataset.place === slug;
       marker.classList.toggle('is-active', active);
-      if (active) marker.setAttribute('aria-current', 'true');
+      if (active) {
+        marker.setAttribute('aria-current', 'true');
+        rippleMarker(marker);
+      }
       else marker.removeAttribute('aria-current');
     });
     panel.querySelector('.place-card')?.remove();

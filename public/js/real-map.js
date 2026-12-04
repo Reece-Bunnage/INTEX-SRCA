@@ -4,6 +4,20 @@
  * No prefetching, offline tile downloads, geolocation or backend services.
  */
 let leafletLoading;
+const markerRipples = new WeakMap();
+
+// Animate shadows rather than transforms: Leaflet uses transforms to position
+// markers. Repeated selections restart the ripple instead of stacking effects.
+export function rippleMarker(marker) {
+  if (!marker?.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  markerRipples.get(marker)?.cancel();
+  markerRipples.set(marker, marker.animate([
+    { boxShadow: '0 0 0 0 rgba(162, 71, 48, .4), 0 0 0 0 rgba(162, 71, 48, .25)' },
+    { boxShadow: '0 0 0 10px rgba(162, 71, 48, .2), 0 0 0 4px rgba(162, 71, 48, .2)', offset: 0.45 },
+    { boxShadow: '0 0 0 24px rgba(162, 71, 48, 0), 0 0 0 15px rgba(162, 71, 48, 0)' },
+  ], { duration: 950, easing: 'ease-out' }));
+}
+
 function loadLeaflet() {
   if (window.L) return Promise.resolve(window.L);
   if (!leafletLoading) leafletLoading = new Promise((resolve, reject) => {
@@ -179,7 +193,11 @@ export function enhanceMap(root, places, onSelect) {
 
   root.addEventListener('map-place-selected', (event) => {
     activeSlug = event.detail.slug;
-    rendered.forEach((item) => item.element?.classList.toggle('is-active', item.places.some((place) => place.slug === activeSlug)));
+    rendered.forEach((item) => {
+      const active = item.places.some((place) => place.slug === activeSlug);
+      item.element?.classList.toggle('is-active', active);
+      if (active) rippleMarker(item.element?.querySelector('.real-map-marker__face'));
+    });
   });
   root.addEventListener('map-kind-selected', (event) => {
     currentKind = event.detail.kind;

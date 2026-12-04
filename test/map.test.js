@@ -48,7 +48,7 @@ function environment({ online = true, saveData = false, libraryAvailable = true 
   };
   const document = { createElement: () => new Element(), head: { append: (script) => script.onerror() }, activeElement: null };
   const code = readFileSync(require.resolve('../public/js/real-map.js'), 'utf8')
-    .replace('export function enhanceMap', 'function enhanceMap');
+    .replaceAll('export function ', 'function ');
   const context = vm.createContext({ window, document, navigator: { onLine: online, connection: { saveData } },
     setTimeout: (callback) => { const id = nextTimer++; timers.set(id, callback); return id; },
     clearTimeout: (id) => timers.delete(id),
