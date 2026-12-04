@@ -1067,6 +1067,14 @@ img {
   color: var(--srca-text-muted);
 }
 
+/* Get Involved: the English meaning of the Pijin heading, a little bigger
+   and in the site's red. */
+.page-lead__translation {
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--srca-accent);
+}
+
 .page-meta {
   display: flex;
   flex-wrap: wrap;
