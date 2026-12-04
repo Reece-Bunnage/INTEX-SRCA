@@ -6,9 +6,15 @@
       <p class="eyebrow">About Us</p>
       <h1 class="page-title"><%= pageContent.heading %></h1>
       <p class="page-lead"><%= pageContent.intro %></p>
-      <p class="about-tagline">“<%= organization.tagline %>”</p>
     </div>
   </section>
+
+  <%# The motto, larger, lined up with the text above. %>
+  <div class="container">
+    <div class="about-motto">
+      <p class="about-tagline">“<%= organization.tagline %>”</p>
+    </div>
+  </div>
 
   <!-- Who we are -->
   <%- include('../partials/cms-sections', { sections: pageContent.sections }) %>

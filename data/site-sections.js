@@ -25,13 +25,19 @@ const types = {
       ["copy1", "Text: Our history", 3000],
       ["copy2", "Heading: Our founders", 180],
       ["copy3", "Text: SR&C was founded in 2025 by Corey and Janis Lindley, wi", 3000],
-      ["biography", "Founders biography (one paragraph per line)", 7000]
+      ["biography", "Founders biography (one paragraph per line)", 7000],
+      ["lead1", "Bold words to start paragraph 1", 80],
+      ["lead2", "Bold words to start paragraph 2", 80],
+      ["quote", "Big quote (shown after paragraph 1)", 400]
     ],
     "defaults": {
       "copy1": "Our history",
       "copy2": "Our founders",
       "copy3": "SR&C was founded in 2025 by Corey and Janis Lindley, with the support of local Solomon Islander citizens.",
-      "biography": "Corey and Janis Lindley have spent decades helping families around the world build lives of dignity and self-reliance. Together, and with the support of local Solomon Islander citizens, they founded and continue to fund SR&C to solve the complex set of humanitarian issues they observed while living in the Solomon Islands on an 18-month mission for The Church of Jesus Christ of Latter-day Saints.\nCorey built his career scaling multiple billion-dollar businesses in the wellness industry, including Nu Skin Enterprises, where he was CFO, and doTERRA International, where he served as both CFO and CEO. Janis previously founded and supports several charities, including Bridle Up Hope Mapleton, an equine therapy non-profit that creates life-changing experiences for girls and women.\nThey love the people of the Solomon Islands and feel a deep sense of stewardship over the resources they have been blessed with. They are committed to using a portion of those resources to help uplift communities in the Solomon Islands."
+      "biography": "Corey and Janis Lindley have spent decades helping families around the world build lives of dignity and self-reliance. Together, and with the support of local Solomon Islander citizens, they founded and continue to fund SR&C to solve the complex set of humanitarian issues they observed while living in the Solomon Islands on an 18-month mission for The Church of Jesus Christ of Latter-day Saints.\nCorey built his career scaling multiple billion-dollar businesses in the wellness industry, including Nu Skin Enterprises, where he was CFO, and doTERRA International, where he served as both CFO and CEO. Janis previously founded and supports several charities, including Bridle Up Hope Mapleton, an equine therapy non-profit that creates life-changing experiences for girls and women.",
+      "lead1": "Why they started SR&C.",
+      "lead2": "Their background.",
+      "quote": "They love the people of the Solomon Islands and feel a deep sense of stewardship over the resources they have been blessed with."
     }
   },
   "about-3": {

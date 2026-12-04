@@ -1,15 +1,21 @@
   <section class="section pt-0" aria-labelledby="who-title">
     <div class="container">
       <div class="row gy-5 gx-lg-5 align-items-center">
-        <div class="col-lg-6 about-copy">
-          <h2 id="who-title"><%= section.content.copy1 %></h2>
-          <p><%= section.content.copy2 %></p>
-
-          <h2><%= section.content.copy3 %></h2>
-          <p><%= pageContent.mission %></p>
-
-          <h2><%= section.content.copy4 %></h2>
-          <p><%= section.content.copy5 %></p>
+        <%# Who we are, our mission and who receives support, each in its own card
+            with a red heading and a red line down the side. %>
+        <div class="col-lg-6 about-cards">
+          <article class="about-card">
+            <h2 id="who-title"><%= section.content.copy1 %></h2>
+            <p><%= section.content.copy2 %></p>
+          </article>
+          <article class="about-card">
+            <h2><%= section.content.copy3 %></h2>
+            <p><%= pageContent.mission %></p>
+          </article>
+          <article class="about-card">
+            <h2><%= section.content.copy4 %></h2>
+            <p><%= section.content.copy5 %></p>
+          </article>
         </div>
         <div class="col-lg-6">
           <figure class="photo-frame">

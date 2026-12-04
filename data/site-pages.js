@@ -36,7 +36,7 @@ const definitions = {
     photoFields: [['teamPhoto', 'Team photo'], ['foundersPhoto', 'Founders photo']],
     defaults: {
       pageTitle: 'About Us', pageDescription: 'Who SR&C is: our history, mission, leadership, legal status and partners.',
-      heading: 'Helping families build lives with dignity and self-reliance.',
+      heading: 'Strong families. Stronger islands.',
       intro: 'Solomon Rise and Care Association (SR&C) supports families in the Solomon Islands through education, safer homes, clean water, and humanitarian assistance.',
       mission: 'SR&C’s mission is to help families access education, safe and dignified housing, clean water, and support during emergencies. Its work is guided by faith, humility, and a goal of lasting change, one family at a time.',
       teamPhoto: slots['about-team'].photo, foundersPhoto: slots['about-founders'].photo,

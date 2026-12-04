@@ -3050,3 +3050,44 @@ section[aria-labelledby="areas-title"] { padding-top: 1.5rem; }
   text-align: center;
 }
 .islands__closing strong { color: var(--srca-accent); }
+
+/* About: Our founders. Darker, slightly bigger text, bold lead-ins and a big
+   quote with the red line, so the story is easy to skim. */
+.founders-story p:not(.eyebrow):not(.about-lead) { font-size: 1.08rem; color: var(--srca-text); }
+/* "Our founders" and the bold words in green. */
+.founders-story h2,
+.founders-story__lead { color: var(--srca-primary); }
+/* The small "Our history" line above the heading, in red. */
+.founders-story .eyebrow { color: var(--srca-accent); }
+.founders-story__quote {
+  margin: 0 0 1.75rem;
+  padding-left: 1.25rem;
+  border-left: 4px solid var(--srca-accent);
+  font-family: var(--srca-font-heading);
+  font-size: clamp(1.3rem, 1.1rem + 0.8vw, 1.6rem);
+  font-style: italic;
+  line-height: 1.4;
+  color: var(--srca-primary);
+}
+
+/* About, top of the page: the motto, larger and left-aligned, and the three
+   intro cards. */
+.about-motto { padding: 0.5rem 0 2.25rem; }
+.about-motto .about-tagline {
+  margin: 0;
+  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
+}
+.about-cards { display: grid; gap: 1rem; }
+.about-card {
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--srca-border);
+  border-left: 5px solid var(--srca-primary);
+  border-radius: 1rem;
+  background: var(--srca-surface);
+}
+.about-card h2 {
+  margin: 0 0 0.4rem;
+  font-size: 1.5rem;
+  color: var(--srca-primary);
+}
+.about-card p { margin: 0; font-size: 1.05rem; color: var(--srca-text); }

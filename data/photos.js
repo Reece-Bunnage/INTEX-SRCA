@@ -52,6 +52,8 @@ const photo = (name, width, height, alt, caption, extra = {}) => ({
 
 const photos = {
   // People and places
+  // Home cover: web copies saved at quality 85 with light sharpening, and the
+  // page loads the 1280px copy on computers, so it looks crisp.
   'village-waterfront': photo('village-waterfront', 1280, 960,
     'A waterfront village with stilt houses and a long wooden jetty, backed by palm-covered hills.',
     'A waterfront village in the Solomon Islands.'),

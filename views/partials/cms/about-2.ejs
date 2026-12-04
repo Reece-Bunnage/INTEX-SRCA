@@ -1,3 +1,10 @@
+<%# About: Our founders. The biography is one paragraph per line; the first
+    two paragraphs start with short bold words, and a big quote sits after
+    paragraph 1, so people who skim still get the story. All edited in the
+    Website editor. (Pages saved before these fields existed use the defaults.) %>
+<% const c = section.content; const d = cmsSectionTypes['about-2'].defaults;
+   const pick = (name) => c[name] === undefined ? d[name] : c[name];
+   const leads = [pick('lead1'), pick('lead2')]; %>
   <section class="section pt-0" aria-labelledby="founders-title">
     <div class="container">
       <div class="row gy-5 gx-lg-5 align-items-start">
@@ -7,12 +14,15 @@
             <% if (founders.photo) { %><figcaption><%= founders.photo.caption %></figcaption><% } %>
           </figure>
         </div>
-        <div class="col-lg-7 about-copy">
-          <p class="eyebrow"><%= section.content.copy1 %></p>
-          <h2 id="founders-title"><%= section.content.copy2 %></h2>
-          <p class="about-lead"><%= section.content.copy3 %></p>
-          <% section.content.biography.split('\n').filter(Boolean).forEach((paragraph) => { %>
-            <p><%= paragraph %></p>
+        <div class="col-lg-7 about-copy founders-story">
+          <p class="eyebrow"><%= c.copy1 %></p>
+          <h2 id="founders-title"><%= c.copy2 %></h2>
+          <p class="about-lead"><%= c.copy3 %></p>
+          <% c.biography.split('\n').filter(Boolean).forEach((paragraph, i) => { %>
+            <p><% if (leads[i]) { %><strong class="founders-story__lead"><%= leads[i] %></strong> <% } %><%= paragraph %></p>
+            <% if (i === 0 && pick('quote')) { %>
+              <blockquote class="founders-story__quote">“<%= pick('quote') %>”</blockquote>
+            <% } %>
           <% }) %>
         </div>
       </div>

@@ -38,7 +38,7 @@
           <%# The lead photo. The photo partial shows a labelled placeholder if no photo with permission is chosen; eager: true loads it straight away because it is at the top of the page. %>
           <figure class="hero-art">
             <div class="hero-art__frame">
-              <%- include('../partials/photo', { photo: hero.photo, hint: hero.hint, eager: true, sizes: '(min-width: 1200px) 620px, (min-width: 992px) 50vw, 100vw' }) %>
+              <%- include('../partials/photo', { photo: hero.photo, hint: hero.hint, eager: true, sizes: '(min-width: 992px) 900px, 100vw' }) %>
             </div>
             <%# A decorative "stamp" over the photo corner. %>
             <p class="hero-art__stamp"><span class="eyebrow">The Happy Isles</span>Rising together,<br>caring forever.</p>
