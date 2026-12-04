@@ -18,7 +18,10 @@ const request = async (path, role = 'editor', fields) => fetch(base + path, {
   ...(fields ? { body: new URLSearchParams(Object.entries(fields).map(([k, v]) => [k, Array.isArray(v) ? JSON.stringify(v) : v])) } : {}),
 });
 const tokens = async (key) => ({ baseVersion: (await pages.latest(key)).version, publicationGeneration: (await pages.publication(key)).generation });
-const save = async (key, changes = {}) => pages.save(key, { ...pages.baseline(key), baseVersion: (await pages.latest(key))?.version || 0, ...changes }, 2);
+const save = async (key, changes = {}) => {
+  const current = await pages.latest(key);
+  return pages.save(key, { ...(current?.content || pages.baseline(key)), baseVersion: current?.version || 0, ...changes }, 2);
+};
 const publish = async (key, enabled = true) => pages.setPublication(key, await tokens(key), 2, enabled);
 
 test('all public pages publish saved revisions, retain history and withdraw to original content', async () => {

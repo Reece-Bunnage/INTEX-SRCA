@@ -20,7 +20,10 @@ const request = async (path, role = 'editor', fields) => fetch(base + path, {
   headers: { ...(role ? { cookie: await sessionCookie(role) } : {}), ...(fields ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}) },
   ...(fields ? { body: new URLSearchParams(Object.entries(fields).map(([name, value]) => [name, Array.isArray(value) ? JSON.stringify(value) : value])) } : {}),
 });
-const draft = async (key, extra = {}) => ({ ...pages.baseline(key), baseVersion: (await pages.latest(key)).version, ...extra });
+const draft = async (key, extra = {}) => {
+  const current = await pages.latest(key);
+  return { ...current.content, baseVersion: current.version, ...extra };
+};
 // The editor form as the browser would submit it: inputs, textareas and selected options.
 const decodeHtml = (text) => text.replace(/&quot;/g, '"').replace(/&#34;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 function formFields(html, action = '/office/website/about') {

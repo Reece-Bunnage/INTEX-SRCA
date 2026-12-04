@@ -107,8 +107,11 @@ const BASELINE_NOTE = 'Imported from the current website';
 async function ensureBaseline(key) {
   const config = definition(key);
   if (!config || (config.kind && !config.seed)) return;
+  const photoContext = require('../lib/photo-context');
+  const defaults = photoContext.getStore() ? baseline(key)
+    : photoContext.run(await require('./site-photos').permissions(), () => baseline(key));
   await db('site_page_revision')
-    .insert({ page_key: key, version: 1, content: JSON.stringify(baseline(key)), change_note: BASELINE_NOTE })
+    .insert({ page_key: key, version: 1, content: JSON.stringify(defaults), change_note: BASELINE_NOTE })
     .onConflict(['page_key', 'version']).ignore();
 }
 
