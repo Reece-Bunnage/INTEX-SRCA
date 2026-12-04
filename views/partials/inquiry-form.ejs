@@ -42,7 +42,7 @@
     <%- errorText('supportType') %>
   </div>
 
-  <fieldset class="conditional" data-show-when="supportType:financial;inquiryType:donor,funder"<%= values.supportType === 'financial' && ['donor', 'funder'].includes(values.inquiryType) ? '' : ' hidden disabled' %>>
+  <fieldset class="conditional" data-show-when="supportType:financial"<%= showWhen('supportType', 'financial') %>>
     <legend class="visually-hidden">Giving details</legend>
     <label class="form-label" for="f-givingRange">Estimated giving range (USD)</label>
     <p class="form-hint" id="f-givingRange-hint">This helps our team suggest options. Not sure? Choose “Prefer to discuss”. No payment is taken here.</p>

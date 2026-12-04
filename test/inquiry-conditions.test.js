@@ -19,7 +19,7 @@ test('giving range follows the way to help for every audience, including storage
   for (const { value: inquiryType } of content.inquiryTypes) {
     for (const { value: supportType } of content.supportTypes) {
       const scenario = `${inquiryType}/${supportType}`;
-      const needsRange = supportType === 'financial' && ['donor', 'funder'].includes(inquiryType);
+      const needsRange = supportType === 'financial';
       const missing = validateInquiry({ ...base, inquiryType, supportType });
       assert.equal(Boolean(missing.errors.givingRange), needsRange, scenario);
       const submitted = validateInquiry({ ...base, inquiryType, supportType, givingRange: '500-1999' });
@@ -41,7 +41,7 @@ test('rendered questions use the same conditions for every audience and way to h
         countryGroups: { common: ['United States'], other: [] },
       });
       for (const [rule, visible] of [
-        ['supportType:financial;inquiryType:donor,funder', supportType === 'financial' && ['donor', 'funder'].includes(inquiryType)],
+        ['supportType:financial', supportType === 'financial'],
         ['supportType:equipment', supportType === 'equipment'],
         ['supportType:proposal', supportType === 'proposal'],
         ['inquiryType:university', inquiryType === 'university'],
@@ -67,7 +67,7 @@ test('equipment and university details keep their existing conditional requireme
 });
 
 test('changing either dropdown updates giving question visibility and submission eligibility', () => {
-  const section = { dataset: { showWhen: 'supportType:financial;inquiryType:donor,funder' }, querySelectorAll: () => [] };
+  const section = { dataset: { showWhen: 'supportType:financial' }, querySelectorAll: () => [] };
   const callbacks = [];
   const controls = ['inquiryType', 'supportType'].map(() => ({
     value: '', addEventListener: (_event, callback) => callbacks.push(callback),
@@ -87,7 +87,7 @@ test('changing either dropdown updates giving question visibility and submission
       controls[0].value = inquiryType;
       controls[1].value = supportType;
       callbacks.forEach((update) => update());
-      const visible = supportType === 'financial' && ['donor', 'funder'].includes(inquiryType);
+      const visible = supportType === 'financial';
       assert.equal(section.hidden, !visible, `${inquiryType}/${supportType}`);
       assert.equal(section.disabled, !visible);
     }

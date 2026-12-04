@@ -258,7 +258,7 @@ test('legacy donor and business pages redirect to the current prefilled inquiry 
     assert.ok(page.includes(`<option value="${support}" selected>`));
     assert.match(page, /id="inquiry"/);
     assert.match(page, /data-show-when="inquiryType:university" hidden disabled/, 'university fields hidden');
-    if (type === 'donor') assert.match(page, /data-show-when="supportType:financial;inquiryType:donor,funder"\s*>/, 'giving range shown for donors offering funds');
+    if (type === 'donor') assert.match(page, /data-show-when="supportType:financial"\s*>/, 'giving range shown when offering funds');
     const equipment = await get(`/get-involved/${slug}?support=equipment`);
     assert.equal(equipment.headers.get('location'), `/get-involved?type=${type}&support=equipment#inquiry`);
     const invalidSupport = await get(`/get-involved/${slug}?support=invalid`);
@@ -283,7 +283,7 @@ test('university inquiry page retains its form and university fields', async () 
   assert.match(page, /<option value="university" selected>/);
   assert.match(page, /data-show-when="inquiryType:university"\s*>/, 'university fields shown');
   assert.match(page, /id="f-program"/);
-  assert.match(page, /data-show-when="supportType:financial;inquiryType:donor,funder" hidden disabled/, 'giving range hidden');
+  assert.match(page, /data-show-when="supportType:financial" hidden disabled/, 'giving range hidden for a partnership');
 });
 
 test('other ways in pre-fill the general form from the link', async () => {
@@ -335,8 +335,8 @@ test('conditional fields follow inquiry identity and the chosen way to help', as
   const equipment = await (await post('/get-involved', validInquiry({ supportType: 'equipment' }))).text();
   assert.ok(equipment.includes('Describe the phone or equipment you would like to donate.'));
 
-  for (const inquiryType of ['donor', 'funder']) {
-    const noRange = await (await post('/get-involved', validInquiry({ inquiryType, organization: 'Org', role: 'Director', givingRange: '' }))).text();
+  for (const inquiryType of ['donor', 'funder', 'university', 'business', 'volunteer', 'other']) {
+    const noRange = await (await post('/get-involved', validInquiry({ inquiryType, organization: 'Org', role: 'Director', university: 'Example University', program: 'Engineering', givingRange: '' }))).text();
     assert.ok(noRange.includes('Choose a giving range, or “Prefer to discuss”.'), `${inquiryType}: giving range required`);
   }
   const volunteer = await post('/get-involved', validInquiry({ inquiryType: 'volunteer', supportType: 'skills', givingRange: '' }));
