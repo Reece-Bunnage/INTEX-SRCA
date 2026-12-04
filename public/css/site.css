@@ -2968,6 +2968,15 @@ img.place-card__image,
 /* A green section with waves (Our values, Solomon Islands): white space
    between the bottom wave and the Get Involved band below. */
 .waves-wrap { margin-bottom: clamp(3rem, 6vw, 5rem); }
+/* When a green wave section sits between two other sections (About: pillars,
+   values, more about SR&C), pull them closer so the gaps aren't so big. */
+.section:has(+ .waves-wrap) { padding-bottom: 2rem; }
+.waves-wrap:has(+ .section) { margin-bottom: 0; }
+.waves-wrap + .section { padding-top: 2.5rem; }
+.waves-wrap > .section--tint { padding-block: 2.5rem; }
+/* About: bring the three pillars up closer to the founders above them. */
+section[aria-labelledby="founders-title"] { padding-bottom: 1.5rem; }
+section[aria-labelledby="areas-title"] { padding-top: 1.5rem; }
 .islands__head { max-width: 52rem; margin: 0 auto 3rem; text-align: center; }
 .islands__title { margin: 0; font-family: var(--srca-font-heading); line-height: 1; }
 .islands__before { display: block; font-size: clamp(1.4rem, 1.1rem + 1vw, 2rem); font-style: italic; color: var(--srca-text-muted); }
